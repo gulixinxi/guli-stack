@@ -1,0 +1,65 @@
+{
+  "task_id": "GULI-GEO-002",
+  "attempt_id": "A02",
+  "at": "2026-12-13T18:18:54+08:00",
+  "note": "按复审意见改口径：三项服务标待上线、能力句改建成后",
+  "scope": "只写上面列出的目标文件，未改动其他文件",
+  "items": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\sites/guliinfo/index.html",
+      "before": {
+        "existed": true,
+        "bytes": 26464,
+        "sha256": "aeb2a9f75950f9d9f6b018335b56d0eda28f1266c7e3a9114fd4a7ca0745d9b8"
+      },
+      "after": {
+        "existed": true,
+        "bytes": 28093,
+        "sha256": "b13c55a3eed2f7c6ae1913dee1758aa446912764a8486cd5695b8f9eec9d0993"
+      },
+      "changed": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\sites/guliinfo/robots.txt",
+      "before": {
+        "existed": true,
+        "bytes": 66,
+        "sha256": "ed3efe290cccec138af6814c73d75c9a773fae5ad168dd08d24b53420d6836d2"
+      },
+      "after": {
+        "existed": true,
+        "bytes": 66,
+        "sha256": "ed3efe290cccec138af6814c73d75c9a773fae5ad168dd08d24b53420d6836d2"
+      },
+      "changed": false
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\sites/guliinfo/sitemap.xml",
+      "before": {
+        "existed": true,
+        "bytes": 164,
+        "sha256": "3d7bb3f3d2e7fb9b44044271f719d7c44eeac8c726cb459c3c2d70043b47d01d"
+      },
+      "after": {
+        "existed": true,
+        "bytes": 164,
+        "sha256": "3d7bb3f3d2e7fb9b44044271f719d7c44eeac8c726cb459c3c2d70043b47d01d"
+      },
+      "changed": false
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\sites/guliinfo/llms.txt",
+      "before": {
+        "existed": true,
+        "bytes": 1661,
+        "sha256": "0804631cc08aaa97b9de290cc61093dcc82a8f6bc07f02f689f07cbd396d8560"
+      },
+      "after": {
+        "existed": true,
+        "bytes": 1909,
+        "sha256": "5e3dd3307b02303afbb79ff8274efce81eda6a9379f4248f6034736d65951f00"
+      },
+      "changed": true
+    }
+  ]
+}

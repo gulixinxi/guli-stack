@@ -1,0 +1,44 @@
+{
+  "task_id": "GULI-LOCAL-011",
+  "project_id": "LOCAL",
+  "task_type": "content",
+  "title": "鸿源便利店本周特卖内容包（抖音+朋友圈+小红书）",
+  "assigned_agent": "谷粒·执行01",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\knowledge\\LOCAL-PROMO.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\knowledge\\LOCAL-PROMO.md": "673556E48EFB4D54E292D922A7662DE7DB79F1E3C5E80B0DFC23CC8B02E52DDA"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": []
+  },
+  "forbidden_scope": {
+    "notes": "imported task: original scope recorded in its own evidence",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "事实只取 LOCAL-PROMO.md：地址「百盛小区南 80 米路西」、电话 13081446617、主推 方山苹果/惠和南瓜/洋葱/蜜薯，一字不差",
+    "全文无价格数字，统一写「到店问价」",
+    "不编活动规则、不承诺客流/爆单/排名",
+    "抖音口播 100–150 字（汉字+数字按位，不含标点）；朋友圈每条 60–120 字；小红书标题≤20 字、正文 150–400 字、5 个标签",
+    "出处未确认的品质/口感/时令/产地描述一律不许出现"
+  ],
+  "execution_status": "FAILED",
+  "approval_status": "none",
+  "attempt_id": "A03",
+  "created_at": "2026-11-25T20:18:20+08:00",
+  "updated_at": "2026-11-25T20:19:43+08:00",
+  "owner_agent": "qingchun",
+  "checks": [],
+  "review_required": 1,
+  "review_verdict": "REJECT",
+  "review_by": "谷粒·复审01",
+  "review_at": "2026-11-25T20:19:43+08:00",
+  "depends_on": [],
+  "weight": "standard",
+  "parent_attempt": "A02"
+}

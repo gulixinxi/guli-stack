@@ -1,0 +1,38 @@
+{
+  "task_id": "GULI-GASLI-013",
+  "attempt_id": "A01",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "单图上传：store/update 收 image 文件，public disk 落 marketing/YYYYMM，相对路径入 image 列，MIME 限 jpg/png/webp，≤5MB，非法抛校验错误不落库，media_json 不启用",
+    "展示：列表缩略图 object-fit:cover，编辑回显已传图，无图不占位，内置稿不带图",
+    "删除：编辑可勾选 remove_image 置 null，不立即物理删文件，内置稿不可改图",
+    "副本引用：copy 时 image 引用源相对路径，源无图则 null",
+    "权限：staff 拦截，owner/mgr 可写，内置稿只读，审计并入 material.create/update",
+    "回归与边界：不建新表、不改列结构、不接云存储、不动交易链路、会员端不展示、不接 Fresns"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "39ccb3af-c398-4bb2-b73b-16365fe40971",
+  "finish_reason": "stop",
+  "prompt_sha256": "0B40516220E98B16DE75DA78790C1288776B0CA478E65355D253EE5E663D93D0",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-013\\A01\\out\\Web__MaterialController.php",
+      "name": "Web__MaterialController.php",
+      "bytes": 13156,
+      "sha256": "7FC7D26C9140D7C4CFF62BE0C76A9F3C2D3641D37010B810366FD75847C9187A",
+      "mtime": "2026-12-13T22:27:27+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-013\\A01\\out\\materials__index.blade.php",
+      "name": "materials__index.blade.php",
+      "bytes": 12499,
+      "sha256": "3BD561C8817F4ECEF298A71A66315DE27F7925D2E8054F6C346080E817517C1C",
+      "mtime": "2026-12-13T22:27:27+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-13T22:27:44+08:00"
+}

@@ -1,0 +1,32 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A05",
+  "reviewer": "GPT",
+  "reviewer_model": "gpt-6.1-terra",
+  "verdict": "REJECT",
+  "reasons": [
+    "缺少改前基线或完整变更记录，无法核实“不写采样逻辑、不建库、不动 PRD 与派单表”；按证据不足处理。",
+    "账本状态需对齐：A05 ledger.jsonl 第 5 行记录 COMPLETED，而 request.json 第 33、55–57 行仍记 FAILED、REJECT，且时间早于本次补档；不能仅凭现有记录确认状态已完整更新。"
+  ],
+  "checked": [
+    "2026-12-13 18:03:07 +08:00，Get-FileHash：A05/out/questions.json 与 data/geo/questions.json 均为 12489 bytes、493 行、SHA256 33B0191A544E83BF5D7D0DE2A82A9B74D18483BD860290AFD38FD918C7AFEBE0，与派单指纹一致。",
+    "独立解析并与题库-v1草案.md 逐条比较：80 个唯一编号，类别 24/24/20/12，等级 73/3/2/2；题干、类别、等级无差异，version=1。草案 SHA256 为 82144C284507900FB214C7FCABF834DAF200C3AEFD43FC6B73966A53977096C8，与 request.json 一致。",
+    "按文件声明的规范化口径复算题库 SHA256 为 2cca2d557229fa768ff11bbeb8f95bd2c954c580475be96620655a64d17dd974，与文件内 hash 一致。",
+    "与 A04 的差异及依据：A05 已把带有效哈希的目标文件列入交付指纹表，ledger.jsonl 第 2 行登记了源文件与副本的同一 SHA256；A04 关于交付关联的证据缺口已补。但 A04 已指出的改前基线缺口本次仍未解决，故仍为 REJECT。"
+  ],
+  "raw_reply": "{\"verdict\":\"REJECT\",\"reasons\":[\"缺少改前基线或完整变更记录，无法核实“不写采样逻辑、不建库、不动 PRD 与派单表”；按证据不足处理。\",\"账本状态需对齐：A05 ledger.jsonl 第 5 行记录 COMPLETED，而 request.json 第 33、55–57 行仍记 FAILED、REJECT，且时间早于本次补档；不能仅凭现有记录确认状态已完整更新。\"],\"checked\":[\"2026-12-13 18:03:07 +08:00，Get-FileHash：A05/out/questions.json 与 data/geo/questions.json 均为 12489 bytes、493 行、SHA256 33B0191A544E83BF5D7D0DE2A82A9B74D18483BD860290AFD38FD918C7AFEBE0，与派单指纹一致。\",\"独立解析并与题库-v1草案.md 逐条比较：80 个唯一编号，类别 24/24/20/12，等级 73/3/2/2；题干、类别、等级无差异，version=1。草案 SHA256 为 82144C284507900FB214C7FCABF834DAF200C3AEFD43FC6B73966A53977096C8，与 request.json 一致。\",\"按文件声明的规范化口径复算题库 SHA256 为 2cca2d557229fa768ff11bbeb8f95bd2c954c580475be96620655a64d17dd974，与文件内 hash 一致。\",\"与 A04 的差异及依据：A05 已把带有效哈希的目标文件列入交付指纹表，ledger.jsonl 第 2 行登记了源文件与副本的同一 SHA256；A04 关于交付关联的证据缺口已补。但 A04 已指出的改前基线缺口本次仍未解决，故仍为 REJECT。\"]}",
+  "sent_at": "2026-12-13T18:02:57+08:00",
+  "reply_at": "2026-12-13T18:03:57+08:00",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "20eeb77e903bc052",
+  "prompt_sha256": "FD6AE32CCE76C0B5BE30EBE9DBD475AEBE790EDBD793109513C6FF36C25C3E86",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A05\\out\\questions.json",
+      "name": "questions.json",
+      "bytes": 12489,
+      "sha256": "33B0191A544E83BF5D7D0DE2A82A9B74D18483BD860290AFD38FD918C7AFEBE0",
+      "mtime": "2026-12-13T18:02:50+08:00"
+    }
+  ]
+}

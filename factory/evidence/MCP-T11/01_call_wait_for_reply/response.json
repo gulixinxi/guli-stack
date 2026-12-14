@@ -1,0 +1,18 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"done\":true,\"working\":false,\"messages\":[],\"after\":1795565204141}"
+      }
+    ],
+    "structuredContent": {
+      "done": true,
+      "working": false,
+      "messages": [],
+      "after": 1795565204141
+    }
+  }
+}

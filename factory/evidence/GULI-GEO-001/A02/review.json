@@ -1,0 +1,42 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A02",
+  "reviewer": "GPT",
+  "reviewer_model": "gpt-6.1-terra",
+  "verdict": "REJECT",
+  "reasons": [
+    "缺少明确的 projectId，无法接单；项目事实应在对应项目群复审。"
+  ],
+  "checked": [
+    "NOT_RUN：本地文件、指纹、题目与验收标准均未核验。"
+  ],
+  "raw_reply": "{\"verdict\":\"REJECT\",\"reasons\":[\"缺少明确的 projectId，无法接单；项目事实应在对应项目群复审。\"],\"checked\":[\"NOT_RUN：本地文件、指纹、题目与验收标准均未核验。\"]}",
+  "sent_at": "2026-12-13T17:36:50+08:00",
+  "reply_at": "2026-12-13T17:36:57+08:00",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "20eeb77e903bc052",
+  "prompt_sha256": "A53461C8689B1E3BE9744DCF289CE85BD77A31C361167795DD254D1F29772515",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A02\\work\\result_from_executor.json",
+      "name": "result_from_executor.json",
+      "bytes": 13207,
+      "sha256": "E8A3BF4BE3AD7485CAD32B3A19D07E5325314CE509A04EAC6FCE15D40C3AF67A",
+      "mtime": "2026-12-13T17:27:44+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A02\\work\\raw_reply.txt",
+      "name": "raw_reply.txt",
+      "bytes": 10537,
+      "sha256": "9DC2ACC77ABBB405D479AF2C7698AE45826DD8DA128A848B19908BC9ACCE21EC",
+      "mtime": "2026-12-13T17:27:44+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A02\\work\\prompt.txt",
+      "name": "prompt.txt",
+      "bytes": 15372,
+      "sha256": "54B68DDE4EF48B91A9FE8A690AB8024814F172B82CF080544C26DD4BA725B9F5",
+      "mtime": "2026-12-13T17:25:53+08:00"
+    }
+  ]
+}

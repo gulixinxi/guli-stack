@@ -1,0 +1,66 @@
+# Guli Bot P1.1 验收报告
+
+| 项 | 值 |
+|---|---|
+| 版本 | `0.3.10-guli.4`（A1–A18 在 `.3`，A19–A20 在 `.4`） |
+| 验收日期 | 2026-11-27 |
+| 结论 | **通过，带范围说明** |
+| 测试状态 | `D:\guli\projects\guli-bot\p11-e2e\state.json`（真实 state 副本） |
+| 真实 state（副本验收时） | `C:\Users\Administrator\.dsh\bot\state.json`，sha256 `6d59e1eebd3d8870398108a0e2494166b540cf72bfa756a91afb6354224155bf`，revision 1064，副本验收阶段未被改写 |
+| 真实写回 | 2026-11-27 13:56 已单独执行 1 张，见 `GULI-BOT-P1.1-REAL-WRITE.md`；当前 state revision 1065、sha256 `ea45d674...0e4fe` |
+| 单包 | `D:\guli\projects\guli-bot\package\guli-bot-0.3.10-guli.4.tgz`，1,019,613 bytes，SHA-256 `D53C2E3B7A1C7BC9C9233565D4436861074CFABCA50AFEF1CEC8895CF2F31193` |
+| 独立 profile | `C:\Users\Administrator\.dsh\profiles\guli-p10`，已安装 `guli.4` |
+
+## 结论
+
+P1.1 的单卡写回链路已打通：注册表准入、Owner 通过/打回、Bot 提交自己的任务、revision 校验、幂等、`state.lock` 拒绝、备份、9 字段审计、审计失败回滚、移动端详情和操作按钮，都有实测结果。
+
+范围说明：
+
+1. 本报告的 A1–A18 是副本验收；真实 `state.json` 在该阶段未被改写。随后按 Owner 指令执行了 1 张真实写回：`t1` 通过，revision 1064 → 1065，见 `GULI-BOT-P1.1-REAL-WRITE.md`。
+2. 真实桌面 DSH 持 `state.lock` 时，写回按设计返回 `STATE_LOCKED` 423；真实写回时已退出桌面并由独立 `guli-p10` Web 执行。
+3. Owner 限定是“本地单用户 profile + 服务端 actor 校验 + DSH connection 路由”，没有做多用户密码/密钥身份认证；P1.1 仍不是多租户权限系统。
+4. 当前问题卡为 0，历史 question 只进测试、不进页面；问题卡回答入口本轮未开放。
+5. profile 回滚沿用 P1.0 的“移出 bundle + 移出 node_modules + 恢复 profile”演练，本轮没有重复做一次完整回滚。
+6. `.4` 只改界面显示名和内联审批意见；内部 `actor` 仍是 `Owner`，审计和权限比较不变。
+7. 注册表的登记/启用仍走 CLI，没有搬进页面；问题卡回答入口仍未开放。
+
+## A1–A20
+
+| 编号 | 检查项 | 实测结果 | 结论 |
+|---|---|---|---|
+| A1 | 单包装载 | profile 为 `0.3.10-guli.4`；`client.js` 64,001 bytes；`writer.js`、`registry.js`、`registry` CLI 都在包内 | 通过 |
+| A2 | 注册表 | `guli-projects.json` 两条 `active`：`GULI-SITE`、`LIBRETAIL`；registry sha256 `5d1125c50d0812dc30f88b209c13c9111fcc6ac30fb1a6a08c17cac1e34c6d15` | 通过 |
+| A3 | 先登记、后启用 | 合成未登记群：3 张卡 + `PROJECT_NOT_REGISTERED` 警告；登记为 `pending`：仍 3 张；置 `active`：4 张 | 通过 |
+| A4 | P1.1 首页 | 模式 `P1.1 · 单卡写回`；3 张卡；详情有「通过」「打回」各 1 个 | 通过 |
+| A5 | Owner 通过 | `t1`：`reported → done`；revision `1064 → 1065`；卡片 3 → 2；审计 1 条 | 通过 |
+| A6 | Owner 打回 | `t2`：`reported → pending`；revision `1065 → 1066`；reason 保留；卡片 2 → 1；审计 1 条 | 通过 |
+| A7 | 非 Owner 审批 | 返回 `FORBIDDEN_ACTOR` 403，未写 state | 通过 |
+| A8 | 打回无原因 | 返回 `REASON_REQUIRED` 400，未写 state | 通过 |
+| A9 | Bot 提交自己的任务 | `t4` 所属 Bot 提交：`pending → reported`；revision `1064 → 1065`；卡片 3 → 4 | 通过 |
+| A10 | Bot 提交别人的任务 | 返回 `FORBIDDEN_ACTOR` 403 | 通过 |
+| A11 | revision 过期 | 返回 `REVISION_CONFLICT` 409，带当前 revision | 通过 |
+| A12 | 幂等 | 同 key 重试返回 `duplicate=true`、同一 `auditId`；同 key 不同 item 返回 `IDEMPOTENCY_CONFLICT` 409 | 通过 |
+| A13 | 状态锁 | 真实 state 被 PID 48344 持锁时返回 `STATE_LOCKED` 423，未写 | 通过 |
+| A14 | 移动端 | 390×844：`scrollWidth=390`、`clientWidth=390`；详情打开；「通过」「打回」都在 | 通过 |
+| A15 | 审计字段 | 9 个必备字段齐全：`actor/action/itemId/from/to/revision/reason/idempotencyKey/timestamp`；另有 auditId、前后 revision、前后 sha、backupPath | 通过 |
+| A16 | 审计失败回滚 | 审计路径不可写：返回 `AUDIT_WRITE_FAILED`；revision 仍 1064；state sha 仍 `6d59...55bf`；未留下半写状态 | 通过 |
+| A17 | 副本验收阶段真实 state 未动 | 当时 sha256 `6d59...55bf`，size 100,123，mtime `2026-11-27T06:19:47.3564619+08:00`，`state.lock` 仍由 PID 48344 持有 | 通过 |
+| A18 | 页面错误 | 端到端页面无 console error、无 pageerror；无表单 submit | 通过 |
+| A19 | 显示名 | 顶部、详情、选项、页脚都显示“最终审批人”；内部 `actor` 仍为 `Owner`，权限比较和审计不变 | 通过 |
+| A20 | 内联审批意见 | 详情出现 `#decisionNote` 文本域；打回不填原因被前端拦截；填写后 `t2` `reported → pending`，revision `1065 → 1066`，审计 reason 正确；`dialogs=0`，无 console error | 通过 |
+
+## 关键证据
+
+- 通过后：`dsh-p11-after-approve.png`；打回后：`dsh-p11-after-reject.png`；移动端：`dsh-p11-detail-390.png`。
+- 审计：`D:\guli\projects\guli-bot\p11-e2e\guli-audit.jsonl`，2 条；第一条 `approve`、第二条 `reject`。
+- 备份：`state.json.guli-backup-2026-11-27T05-18-06-670Z-aud-20261127T05180-36ed1401.json` 等。
+- 锁拒绝：真实 state 返回 `STATE_LOCKED`，holderPid 48344。
+- 注册表 CLI：`register` 默认 `pending`，`activate` 后才 `active`；`list` 可核对。
+- `.4` 内联意见：`dsh-guli4-inline.png`；打回后：`dsh-guli4-after-reject.png`；测试脚本 `p11-test/e2e-inline.cjs`。
+
+## 已知范围
+
+- 副本验收阶段未写真实 state；真实写回已单独执行 1 张（`t1`），真实 `t2/t3` 仍为 `reported`。
+- 问题卡回答、注册表页面登记/启用、批量操作、阶段自动放行、联网升级不在本轮。
+- P1.1 没有多用户身份认证；Owner 是本地单用户语义；界面显示为“最终审批人”，内部 actor 仍是 `Owner`。

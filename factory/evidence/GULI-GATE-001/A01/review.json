@@ -1,0 +1,29 @@
+{
+  "task_id": "GULI-GATE-001",
+  "attempt_id": "A01",
+  "reviewer": "试点审查",
+  "reviewer_model": "MiniMax-M3.1-Flash",
+  "verdict": "PASS",
+  "reasons": [
+    "result_from_executor.json 含 fields 数组，8 个字段每项均带中文 meaning 与 definition，口径清晰可读",
+    "营业额/订单笔数/客单价/新增会员数/会员消费占比/储值余额变动/洗车工位数/高峰时段 八项必需字段全覆盖，无缺项",
+    "各字段 definition 与输入 gate_daily_brief.txt 描述一致（营业额含退款冲减、客单价=营业额÷订单笔数、会员消费占比=会员消费实收÷营业额、储值为充值减消费与退款的净变动），无矛盾或编造",
+    "不含手机号等个人信息字段，且无含糊的“其他”字段",
+    "raw_reply.txt 为单个 JSON 对象，字段内容与 result_from_executor.json 一致，含 task_id，符合输出格式要求"
+  ],
+  "checked": [
+    "fields 数组存在且每项含 name/meaning/definition",
+    "八项必需字段逐项比对",
+    "个人信息字段检查",
+    "“其他”字段检查",
+    "与输入需求逐条一致性比对",
+    "raw_reply.txt 与 result_from_executor.json 内容一致性",
+    "JSON 格式与 task_id 字段检查"
+  ],
+  "raw_reply": "{\"verdict\":\"PASS\",\"reasons\":[\"result_from_executor.json 含 fields 数组，8 个字段每项均带中文 meaning 与 definition，口径清晰可读\",\"营业额/订单笔数/客单价/新增会员数/会员消费占比/储值余额变动/洗车工位数/高峰时段 八项必需字段全覆盖，无缺项\",\"各字段 definition 与输入 gate_daily_brief.txt 描述一致（营业额含退款冲减、客单价=营业额÷订单笔数、会员消费占比=会员消费实收÷营业额、储值为充值减消费与退款的净变动），无矛盾或编造\",\"不含手机号等个人信息字段，且无含糊的“其他”字段\",\"raw_reply.txt 为单个 JSON 对象，字段内容与 result_from_executor.json 一致，含 task_id，符合输出格式要求\"],\"checked\":[\"fields 数组存在且每项含 name/meaning/definition\",\"八项必需字段逐项比对\",\"个人信息字段检查\",\"“其他”字段检查\",\"与输入需求逐条一致性比对\",\"raw_reply.txt 与 result_from_executor.json 内容一致性\",\"JSON 格式与 task_id 字段检查\"]}",
+  "sent_at": "2026-11-25T10:04:00+08:00",
+  "reply_at": "2026-11-25T10:04:16+08:00",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "ce751620ba0c005e",
+  "prompt_sha256": "1B8BBF31C5B77AEF9C5AA0F268B18AF1D4650ADB83328A12FDBCD635EB1EF21E"
+}

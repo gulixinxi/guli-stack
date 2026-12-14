@@ -1,0 +1,70 @@
+{
+  "task_id": "GULI-GASLI-013",
+  "project_id": "GULI-GASLI",
+  "task_type": "code",
+  "title": "R3-② 素材富媒体/海报：私有模板单图上传存储、缩略图展示与删除",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R3-02-素材富媒体海报-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R3-02-素材富媒体海报-设计稿.md": "5E797A68F9E71633CBEF683C035BC80494663584B2B29596B121AB4DBC570D5F",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "单图上传：私有模板 store/update 收 image 文件，public disk 落 marketing/YYYYMM，相对路径入 image 列；MIME 限 jpg/png/webp，单张 ≤5MB，非法格式或超限抛校验错误不落库；media_json 本期不启用",
+    "展示：素材库列表有图显示缩略图(object-fit cover)，查看/编辑回显已传图，无图不占位；内置稿不带图",
+    "删除：私有模板编辑可勾选移除已传图，image 置 null；不立即物理删文件；内置稿不可改图",
+    "副本引用：copy 时源有图则副本引用同一相对路径，不重复上传占盘；源无图副本 image=null",
+    "权限：仅 owner/mgr 可上传/更换/删除私有模板图，staff 只读；内置稿只读；审计并入 material.create/update 既有动作",
+    "回归：文本模板复制/另存/启停/编辑不破坏；改动文件 php -l 全过；列表/查看 200；非法上传被拒；图片不进剪贴板、不自动回填提醒或团购 note",
+    "边界：不建新表、不改 marketing_templates 列结构；不做设计器/AI 生图/视频/点赞收藏转发；不代发群发、不接短信订阅企微 ISV；不动团购交易/卡券积分/预约支付/对账分账；会员端不展示素材图；不接云存储；不动 Fresns、两线无互通、不新增分销佣金"
+  ],
+  "checks": [
+    {
+      "type": "json_has_keys",
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "upload_storage",
+        "image_display",
+        "copy_reference",
+        "permissions_boundary",
+        "boundary_respected"
+      ]
+    }
+  ],
+  "depends_on": [
+    "GULI-GASLI-012"
+  ],
+  "weight": "heavy",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-13T22:16:41+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

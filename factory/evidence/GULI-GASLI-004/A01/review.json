@@ -1,0 +1,52 @@
+{
+  "task_id": "GULI-GASLI-004",
+  "attempt_id": "A01",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "biz_types 表字段与验收标准逐项一致（code unique/name/icon/profile_kind/fields_json/reminders_json/items_json/default_features_json/sort/status）",
+    "profile_extra 表字段与验收标准一致（tenant_id/store_id/customer_id/profile_kind/extra_json）",
+    "迁移 down() 回滚删除两表，可回滚",
+    "种子 6 编码 repair/wash/fine/pet/hair/market 全部入字典，编码兼容",
+    "profile_kind 映射 vehicle/vehicle/vehicle/pet/generic/generic 与验收标准一致",
+    "模板 JSON 仅立骨架占位（fields_json/items_json 为空数组），符合本步边界",
+    "StoreController 枚举与标签改读 BizTypeService（读 biz_types active），不再硬编码数组",
+    "门店新增非法业态回落 market；批量导入未指定业态写 market",
+    "字典维护归 operator（StoreController 新增/导入/功能开关均限 operator），门店只读选用",
+    "建档按 reminders_json 带出默认提醒规则，已存在规则不自动回灌（seedReminderRules 先查 exists 再插入）",
+    "既有 vehicles/pets 专属字段未重构，扩展字段/品种字典/驱虫美容内容未在本步落地，符合 R1-④ 边界",
+    "未接短信/企微真实触达，未动 Fresns，无内容互推/账号互通，未做会员端 uni-app 业态渲染",
+    "无主观承诺或夸大表述，无与事实源直接矛盾的语句"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "830f7a12-9ca0-4111-9b64-49445281ee27",
+  "finish_reason": "stop",
+  "prompt_sha256": "DE3223E5E3A2651F9E7A63BBA168B35E34AA6125392B7DE3581C7A3DDFFF874C",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-004\\A01\\out\\2026_12_13_000001_create_biz_dict_tables.php",
+      "name": "2026_12_13_000001_create_biz_dict_tables.php",
+      "bytes": 5251,
+      "sha256": "E6187B54BC0291485F6D3A53BCC0C97D63B631F4F38273F79F0803403311932D",
+      "mtime": "2026-12-13T00:18:07+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-004\\A01\\out\\BizTypeService.php",
+      "name": "BizTypeService.php",
+      "bytes": 2794,
+      "sha256": "6A0019F633E672E81047636D6A7B153149F8BE6C64667A1D9E1D01F06B5F0504",
+      "mtime": "2026-12-13T00:18:07+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-004\\A01\\out\\StoreController.php",
+      "name": "StoreController.php",
+      "bytes": 10916,
+      "sha256": "36A58DB24B4F633E57DE4ACB52A9FD6E2911435A04F1A18ADA5C167CB734B8DB",
+      "mtime": "2026-12-13T00:18:07+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-13T00:18:19+08:00"
+}

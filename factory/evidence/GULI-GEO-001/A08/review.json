@@ -1,0 +1,32 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A08",
+  "reviewer": "GPT",
+  "reviewer_model": "gpt-6.1-terra",
+  "verdict": "PASS",
+  "reasons": [
+    "本轮指定的正式交付题库与验收要求一致；未发现违反禁止事项的正向证据。此为复审意见，不代替粒长验收。"
+  ],
+  "checked": [
+    "2026-12-13 18:34:22 +08:00，Get-FileHash：A08/out/questions.json 与 data/geo/questions.json 均为 12490 bytes、493 行、文件 SHA256 08A37225A4641C36D60C0CEE063079DFADE90CB314566CBA88D1FF335519AD9F，与派单指纹一致。",
+    "独立解析并逐条比对题库草案：80 个唯一编号；品牌/品类/地域/对比为 24/24/20/12；normal/observe/competition/pending_fact 为 73/3/2/2；题干、类别、等级及必填字段无差异，version=1。草案 SHA256 为 82144C284507900FB214C7FCABF834DAF200C3AEFD43FC6B73966A53977096C8。",
+    "按交付文件声明口径复算题库 SHA256 为 2cca2d557229fa768ff11bbeb8f95bd2c954c580475be96620655a64d17dd974，与文件内 hash 一致。",
+    "本轮目录变更记录显示 docs、data、sites、scripts 无增删改；数据库前后快照的对象定义一致，但数据库文件哈希不同，不能据此说数据库文件未变，也未发现新建数据库对象的证据。范围外及历史操作未独立全覆盖。",
+    "与 A07 判定的差异及依据：A07 将执行回执列入交付表，回执 hash 为 null；A08 账本第 10 行明确回执为过程件，正式交付仅为带可复算 hash 的 questions.json。派单新增第 6 条禁止仅凭无法证明未发生判 REJECT，故不再把范围外未覆盖单独作为拒绝理由。"
+  ],
+  "raw_reply": "{\"verdict\":\"PASS\",\"reasons\":[\"本轮指定的正式交付题库与验收要求一致；未发现违反禁止事项的正向证据。此为复审意见，不代替粒长验收。\"],\"checked\":[\"2026-12-13 18:34:22 +08:00，Get-FileHash：A08/out/questions.json 与 data/geo/questions.json 均为 12490 bytes、493 行、文件 SHA256 08A37225A4641C36D60C0CEE063079DFADE90CB314566CBA88D1FF335519AD9F，与派单指纹一致。\",\"独立解析并逐条比对题库草案：80 个唯一编号；品牌/品类/地域/对比为 24/24/20/12；normal/observe/competition/pending_fact 为 73/3/2/2；题干、类别、等级及必填字段无差异，version=1。草案 SHA256 为 82144C284507900FB214C7FCABF834DAF200C3AEFD43FC6B73966A53977096C8。\",\"按交付文件声明口径复算题库 SHA256 为 2cca2d557229fa768ff11bbeb8f95bd2c954c580475be96620655a64d17dd974，与文件内 hash 一致。\",\"本轮目录变更记录显示 docs、data、sites、scripts 无增删改；数据库前后快照的对象定义一致，但数据库文件哈希不同，不能据此说数据库文件未变，也未发现新建数据库对象的证据。范围外及历史操作未独立全覆盖。\",\"与 A07 判定的差异及依据：A07 将执行回执列入交付表，回执 hash 为 null；A08 账本第 10 行明确回执为过程件，正式交付仅为带可复算 hash 的 questions.json。派单新增第 6 条禁止仅凭无法证明未发生判 REJECT，故不再把范围外未覆盖单独作为拒绝理由。\"]}",
+  "sent_at": "2026-12-13T18:34:09+08:00",
+  "reply_at": "2026-12-13T18:35:44+08:00",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "20eeb77e903bc052",
+  "prompt_sha256": "DDF5032485FDCB693AB556CA4D50640153261DAB0FEEC5581602410FBD5DA779",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A08\\out\\questions.json",
+      "name": "questions.json",
+      "bytes": 12490,
+      "sha256": "08A37225A4641C36D60C0CEE063079DFADE90CB314566CBA88D1FF335519AD9F",
+      "mtime": "2026-12-13T18:32:40+08:00"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "record_id": "TARGET-BOOK-WHOLESALE-20261127",
+  "status": "TARGET_CONFIRMED_BASELINE_NOT_READY",
+  "decidedBy": "Owner",
+  "decidedAt": "2026-11-27T06:58:21+08:00",
+  "target": {
+    "name": "book-wholesale",
+    "path": "D:\\guli\\projects\\book-wholesale",
+    "kind": "独立图书供应链平台",
+    "stack": ["NestJS", "Prisma", "MySQL"],
+    "frontends": ["book-admin", "portal-web"],
+    "backend": "book-server",
+    "package_name": "book-supply-platform-backend"
+  },
+  "explicitly_excluded": [
+    {
+      "name": "GULIERP / guli-platform",
+      "path": "D:\\guli\\projects\\guli-platform",
+      "reason": "独立 .NET 10 + Vue 3 + PostgreSQL 的 ERP/CRM 项目，不是本试点的代码底座"
+    },
+    {
+      "name": "NAS PostgreSQL",
+      "reason": "GULIERP 使用 192.168.2.228:5432 PostgreSQL；book-wholesale 使用同主机 63307 的 MySQL，不能用 Postgres 迁移"
+    }
+  ],
+  "database": {
+    "engine": "MySQL",
+    "host": "192.168.2.228",
+    "port": 63307,
+    "database": "book_supply",
+    "reachable": false,
+    "checked_at": "2026-11-27T06:58:21+08:00",
+    "note": "配置来自 book-server/.env；密码已脱敏，不记录"
+  },
+  "baseline": {
+    "git_repo": false,
+    "prisma_migrations": false,
+    "node_modules": false,
+    "live_db_reachable": false,
+    "schema_models": 24,
+    "src_modules": 18,
+    "library_marc_inventory_pool_modules": false
+  },
+  "prd": {
+    "id": "PRD-LIBRETAIL-PILOT-01",
+    "path": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\PRD-PILOT-01.md",
+    "fact_source": "book-wholesale",
+    "status": "DRAFT_FOR_GPT_REVIEW",
+    "base_decision": "保留该 PRD，不再改写为 GULIERP 底座"
+  },
+  "guardrails": [
+    "不改 GULIERP 的 .NET/PostgreSQL 代码和数据库",
+    "LIBRETAIL 的 migration 只针对 book-server/prisma/schema.prisma 与 MySQL",
+    "没有 Git 基线、没有 migration、没有活库连接前，不写业务代码",
+    "D1/D4 口径继续有效：不互调、同一开票主体"
+  ],
+  "next_actions": [
+    "为 book-wholesale 建只读快照或 Git 基线，记录文件级 SHA256",
+    "恢复 192.168.2.228:63307 的 MySQL 访问，或取得可读表结构导出",
+    "安装 book-server 依赖并跑 Prisma validate",
+    "复核 schema.prisma 与活库差异，生成 baseline migration 草案，不直接 apply",
+    "再进入 D2 字段迁移与 D3 书目适配器"
+  ]
+}

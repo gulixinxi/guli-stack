@@ -1,0 +1,22 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A07",
+  "before_at": "2026-12-13T18:25:39+08:00",
+  "after_at": "2026-12-13T18:28:05+08:00",
+  "scope": [
+    "docs",
+    "data",
+    "sites",
+    "scripts"
+  ],
+  "added": [],
+  "removed": [],
+  "modified": [
+    "data/geo/questions.json"
+  ],
+  "note": "只归位 data/geo/questions.json，未改 PRD 与派单表",
+  "counts": {
+    "before": 345,
+    "after": 345
+  }
+}

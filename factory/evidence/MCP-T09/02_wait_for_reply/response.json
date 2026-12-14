@@ -1,0 +1,25 @@
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"done\":true,\"working\":false,\"messages\":[{\"kind\":\"bot\",\"from\":\"试点审查\",\"text\":\"ACK GULI-MCP-VERIFY-001\",\"time\":1795565180699}],\"after\":1795565180699}"
+      }
+    ],
+    "structuredContent": {
+      "done": true,
+      "working": false,
+      "messages": [
+        {
+          "kind": "bot",
+          "from": "试点审查",
+          "text": "ACK GULI-MCP-VERIFY-001",
+          "time": 1795565180699
+        }
+      ],
+      "after": 1795565180699
+    }
+  }
+}

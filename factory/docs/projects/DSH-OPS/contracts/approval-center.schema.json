@@ -1,0 +1,425 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://guli.local/schemas/dsh-ops/approval-center.schema.json",
+  "title": "DSH-OPS Approval Center",
+  "description": "多项目待确认中心数据契约。项目=群；问题、审批、决策、证据都必须带 projectId；Meta-Kim 的合同、能力、规划、复审、沉淀字段随任务携带。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "generatedAt",
+    "projects",
+    "pendingItems",
+    "decisions",
+    "evidence",
+    "gatePolicies"
+  ],
+  "properties": {
+    "version": {
+      "const": "1.0"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sample": {
+      "type": "boolean",
+      "default": false
+    },
+    "projects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Project"
+      }
+    },
+    "pendingItems": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PendingItem"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Decision"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      }
+    },
+    "gatePolicies": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "$ref": "#/$defs/GatePolicy"
+      }
+    }
+  },
+  "$defs": {
+    "Project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "status",
+        "owner",
+        "groupId",
+        "contractRef",
+        "weightPolicy",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_-]{2,31}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": ["active", "paused", "closed"]
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "groupId": {
+          "type": "string",
+          "pattern": "^session-[a-zA-Z0-9-]+$"
+        },
+        "contractRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "weightPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["light", "standard", "heavy"],
+          "properties": {
+            "light": { "type": "string", "minLength": 1 },
+            "standard": { "type": "string", "minLength": 1 },
+            "heavy": { "type": "string", "minLength": 1 }
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "PendingItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "projectId",
+        "taskId",
+        "kind",
+        "weight",
+        "sourceBotId",
+        "groupId",
+        "title",
+        "detail",
+        "options",
+        "defaultOption",
+        "blockingSince",
+        "createdAt",
+        "status",
+        "gateStatus",
+        "answerEndpoint",
+        "evidenceRefs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^pi-[a-zA-Z0-9_-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taskId": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_-]{2,63}$"
+        },
+        "kind": {
+          "enum": ["question", "approval", "decision"]
+        },
+        "weight": {
+          "enum": ["light", "standard", "heavy"]
+        },
+        "sourceBotId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "groupId": {
+          "type": "string",
+          "pattern": "^session-[a-zA-Z0-9-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "detail": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "defaultOption": {
+          "type": ["string", "null"]
+        },
+        "blockingSince": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "enum": ["open", "answered", "superseded", "closed"]
+        },
+        "gateStatus": {
+          "description": "任务在 Meta-Kim 闸门中的状态；决定是否必须带 reviewRef，和问题卡是否已回答解耦。",
+          "enum": ["not_started", "running", "waiting_review", "verified", "stopped"]
+        },
+        "answerEndpoint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contractRef": {
+          "type": ["string", "null"]
+        },
+        "planRef": {
+          "type": ["string", "null"]
+        },
+        "dedupeRef": {
+          "type": ["string", "null"]
+        },
+        "capabilityRef": {
+          "type": ["string", "null"]
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "parallelGroup": {
+          "type": ["string", "null"]
+        },
+        "reviewRef": {
+          "type": ["string", "null"]
+        },
+        "preReviewRef": {
+          "type": ["string", "null"]
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "supersededBy": {
+          "type": ["string", "null"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "approval" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "properties": { "options": { "minItems": 2 } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "weight": { "enum": ["standard", "heavy"] } },
+            "required": ["weight"]
+          },
+          "then": {
+            "properties": {
+              "contractRef": { "type": "string", "minLength": 1 },
+              "planRef": { "type": "string", "minLength": 1 },
+              "dedupeRef": { "type": "string", "minLength": 1 },
+              "capabilityRef": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "weight": { "enum": ["standard", "heavy"] },
+              "gateStatus": { "const": "verified" }
+            },
+            "required": ["weight", "gateStatus"]
+          },
+          "then": {
+            "properties": {
+              "reviewRef": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "status": { "const": "superseded" } },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": { "supersededBy": { "type": "string", "minLength": 1 } }
+          }
+        }
+      ]
+    },
+    "Decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projectId",
+        "decisionKey",
+        "value",
+        "decidedBy",
+        "decidedAt",
+        "status",
+        "supersededBy",
+        "evidenceRefs",
+        "source"
+      ],
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decisionKey": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_-]{2,31}:[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+$"
+        },
+        "value": {
+          "type": ["string", "number", "boolean", "object", "array", "null"]
+        },
+        "decidedBy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decidedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "enum": ["active", "superseded", "closed"]
+        },
+        "supersededBy": {
+          "type": ["string", "null"]
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "source": {
+          "enum": ["owner", "bot", "gpt", "system"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "status": { "const": "superseded" } },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": { "supersededBy": { "type": "string", "minLength": 1 } }
+          }
+        }
+      ]
+    },
+    "Evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "ref", "capturedAt"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ev-[a-zA-Z0-9_-]+$"
+        },
+        "type": {
+          "enum": ["file", "command", "sql", "review", "url", "text"]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reviewVerdict": {
+          "type": ["string", "null"],
+          "enum": ["PASS", "REJECT", null]
+        },
+        "reviewerModel": {
+          "type": ["string", "null"]
+        },
+        "executorModel": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "GatePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "weight",
+        "contractRequired",
+        "capabilityRequired",
+        "planRequired",
+        "reviewRequired",
+        "lessonsRequired",
+        "requiredGates"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^POLICY-[A-Z0-9_-]+$"
+        },
+        "weight": {
+          "enum": ["light", "standard", "heavy"]
+        },
+        "contractRequired": { "type": "boolean" },
+        "capabilityRequired": { "type": "boolean" },
+        "planRequired": { "type": "boolean" },
+        "reviewRequired": { "type": "boolean" },
+        "lessonsRequired": { "type": "boolean" },
+        "requiredGates": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "Critical",
+              "Fetch",
+              "Thinking",
+              "Execution",
+              "Review",
+              "MetaReview",
+              "Verification",
+              "Evolution"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

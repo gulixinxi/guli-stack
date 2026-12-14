@@ -1,0 +1,99 @@
+{
+  "task_id": "GULI-GASLI-015",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "R3-④ 档案编辑回填表单：为已建档车辆/宠物补独立编辑表单、数据回填与 update 落库。客户姓名/来源可改，手机与等级不动；扩展属性改走 ProfileExtraService::replace() 全量重建，清空已填字段不残留旧键；staff 限名下、跨门店 403，审计 vehicle.update/pet.update。代码由 MainAgent（豆包）在云主机沙箱提交推送，本机仓经 GitHub main 同步到同一提交 db80183。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "db80183",
+  "parent_commit": "ebdc26f",
+  "changed_files": [
+    {
+      "path": "gasli-server/app/Http/Controllers/Web/CustomerController.php",
+      "change": "modified",
+      "role": "新增 vehicleEdit（取客户与首辆车、staff 名下 403、回填主表列与 vehicle extra）与 vehicleUpdate（校验姓名/来源/车辆列，更新 customers.name+source 与 vehicles 行，extra->replace 全量重建 vehicle 扩展，审计 vehicle.update）；手机、等级、归属人不写回。"
+    },
+    {
+      "path": "gasli-server/app/Http/Controllers/Web/MemberServiceController.php",
+      "change": "modified",
+      "role": "新增 petEdit（取宠物与主人、staff 名下 403、回填主表列与 pet extra、品种字典）与 petUpdate（校验主人姓名/宠物名/日期/体重，更新 customers.name+source 与 pets 行，extra->replace 全量重建 pet 扩展，审计 pet.update）；主人绑定与手机不动。"
+    },
+    {
+      "path": "gasli-server/app/Services/ProfileExtraService.php",
+      "change": "modified",
+      "role": "新增 replace() 全量重建：按提交值整体覆盖某 kind 的 extra_json，未提交旧键一并清除；空值不落键；重建后无非空属性时删除该 kind 行，不留空壳。remember() 合并逻辑保留给建档用。"
+    },
+    {
+      "path": "gasli-server/resources/views/customers/show.blade.php",
+      "change": "modified",
+      "role": "车辆面板与宠物面板工具栏在已有档案时分别出「编辑车辆」「编辑宠物」入口链接；按业态分支渲染，无档案不显入口。"
+    },
+    {
+      "path": "gasli-server/resources/views/customers/vehicle-edit.blade.php",
+      "change": "added",
+      "role": "车辆独立编辑表单：客户姓名/来源可改，手机号只读掩码展示；车牌/品牌/型号/里程/上次保养/年检/保险 + 排量/发动机/颜色/购车年份回填，old() 优先回落既有记录与 extra。"
+    },
+    {
+      "path": "gasli-server/resources/views/members/pet-edit.blade.php",
+      "change": "added",
+      "role": "宠物独立编辑表单：主人姓名/来源可改，主人手机号只读掩码；宠物名/品种(datalist)/生日/性别/体重/绝育/体型/疫苗/套餐/驱虫/备注回填，old() 优先回落既有宠物与 extra。"
+    },
+    {
+      "path": "gasli-server/routes/web.php",
+      "change": "modified",
+      "role": "注册 GET /customers/{id}/vehicle/edit 与 POST /customers/{id}/vehicle/update；GET /members/pets/{id}/edit 与 POST /members/pets/{id}/update，均 whereNumber，挂 web_admin 中间件组。"
+    }
+  ],
+  "vehicle_edit_form": {
+    "fields": ["客户姓名 name", "来源 source", "车牌 plate_no", "品牌 brand", "型号 model", "里程 mileage", "上次保养 last_service_at", "年检 inspect_due", "保险 insure_due", "排量 displacement", "发动机 engine", "颜色 color", "购车年份 purchase_year"],
+    "readonly": ["手机号（掩码展示，不提交）", "等级 level（不写回）", "归属人 owner_user_id（不写回）"],
+    "validation": "沿用 store() 口径：姓名必填≤20，车牌≤10，品牌/型号≤20，里程整数 0–999999，日期 date，年份 1950–2100，排量≤20/发动机≤30/颜色≤20。",
+    "self_test": "本地 serve 登录 mgr 13800000002/store cg，造临时客户+车辆+vehicle extra（2.0T/自测发动机/白色/2020）；GET /customers/167/vehicle/edit 返回 200，姓名/车牌/品牌/车型/排量/发动机/颜色/年份全部回填；提交改名「自测客户已改」、品牌「更新品牌」、里程 200、颜色黑色、年份 2021，排量与发动机留空。"
+  },
+  "pet_edit_form": {
+    "fields": ["主人姓名 customer_name", "来源 source", "宠物名 name", "品种 breed", "生日 birthday", "性别 gender", "体重 weight", "绝育 neutered", "体型 size", "疫苗到期 vaccine_due", "套餐到期 wash_due", "驱虫到期 deworm_due", "备注 remark"],
+    "readonly": ["主人手机号（掩码展示，不提交）", "主人归属门店与归属人（不写回）"],
+    "validation": "沿用 petStore() 口径：主人姓名≤20，宠物名必填≤12，生日/疫苗/套餐/驱虫日期 Y-m-d，体重 0–200 数字；性别/绝育/体型下拉，品种字典 datalist 可手填。",
+    "self_test": "挂同一临时客户造宠物（豆豆·泰迪·2022-05-01·公/4.5/已绝育/小型）；GET /members/pets/6/edit 返回 200，名/品种/生日/性别/体重/绝育/体型回填；提交主人名「主人已改」、宠物名「豆豆改」、品种柯基、生日 2022-06-01、性别母、绝育未绝育，体重与体型留空，备注「改后备注」。"
+  },
+  "extra_replace_rebuild": {
+    "method": "ProfileExtraService::replace(tenantId, storeId, customerId, kind, extra)",
+    "semantic": "提交值整体覆盖该 kind 的 extra_json；未在本次提交的旧键删除；空字符串/null 不落键；clean 为空时删除该 kind 行。",
+    "vehicle_check": "提交后 vehicle extra 仅剩 color=黑色、purchase_year=2021；旧 displacement/engine 键已删除，未残留。",
+    "pet_check": "提交后 pet extra 仅剩 gender=母、neutered=未绝育；旧 weight/size 键已删除，未残留。",
+    "isolation": "vehicle 与 pet 两行 extra 互不影响；建档仍走 remember() 合并，未改其语义。"
+  },
+  "permission_audit": {
+    "read_permission": "edit 取客户/宠物后，staff 角色校验 owner_user_id 必须是本人，否则 abort(403)；owner/mgr 不受名下限制。",
+    "write_permission": "update 复用同一名下判定；不存在档案 404，无车辆/宠物则回详情页提示。",
+    "audit_actions": ["vehicle.update（object vehicle:<id> | customer:<id>）", "pet.update（object pet:<id> | 主人 | 宠物名）"],
+    "self_test": "登 staff 13800000003/store cg，访问非本人名下车辆编辑 GET 403、宠物编辑 GET 403；mgr 同路径 200。"
+  },
+  "regression_ok": {
+    "compiler": "php -l 三个控制器/服务/路由无语法错误；php artisan view:cache 全量 Blade 编译通过，随后 view:clear 清缓存，编译产物未入库。",
+    "pages": "customers/create、members/pets/create、customers 列表、members 列表、客户详情 GET 均 200；建档与提醒链路代码未改。",
+    "untouched_paths": "未改 DueService/MemberPushService 提醒与订阅消息链路；未改卡券/积分/优惠券/预约排班/团购订单结算；未改会员端 uni-app；未改任何迁移与表结构。",
+    "cleanup": "自测临时客户 167、车辆 36、宠物 6、两行 profile_extra、5 条自测 admin.login/update 审计已全部删除；收尾复核 vehicles=35、pets=0、profile_extra=0，恢复基线，既有演示数据未受影响。"
+  },
+  "boundary_respected": [
+    "不改 vehicles/pets/profile_extra/customers 表结构，不新增主表列，不做多车/多宠建档与按实体隔离的 extra 存储",
+    "不改手机号加密/哈希与查重、不做会员绑定核对变更；手机在编辑表单只读",
+    "不做客户等级手工定级；不做 generic 通用行业档案属性编辑",
+    "不接短信真实服务商/企微 ISV/小程序订阅消息真实下发；编辑不向会员推送消息",
+    "不动团购活动/订单/支付/退款/对账/分账、积分、卡券、优惠券、预约排班、素材库链路",
+    "不动信息线 Fresns；两线无内容互推、无账号互通；不新增分销/拉人头/佣金"
+  ],
+  "verification": {
+    "php_env": "PHP 8.3.9，Laravel 10.50.4，sqlite 本地库",
+    "diff_scan": "7 文件：5 modified + 2 added，+491/-2；无 var_dump/console.log/TODO 调试残留；.env 与 database.sqlite 未入库",
+    "commit": "db80183，parent ebdc26f，已推送 origin main，client 仓 fast-forward 对齐"
+  },
+  "open_items_next": [
+    "多车/多宠建档与按 vehicle_id/pet_id 隔离 extra 存储属后续批次",
+    "手机号变更（重算加密/hash、查重与会员绑定核对）留独立专单",
+    "generic 通用行业档案属性编辑、会员端 uni-app 自助资料修改留二阶段",
+    "真实短信/企微 ISV/订阅消息下发、团购支付退款对账分账仍依赖资质后置"
+  ]
+}

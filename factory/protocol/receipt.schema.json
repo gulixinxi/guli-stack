@@ -1,0 +1,87 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://guli.local/protocol/receipt.schema.json",
+    "title": "Guli Task Protocol v0.1 - Machine Receipt",
+    "description": "执行器产出的机器回执。禁止人工转录；source 必须为 executor 自产。",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "task_id",
+        "attempt_id",
+        "executor",
+        "exit_code",
+        "started_at",
+        "finished_at",
+        "outputs",
+        "observed_identity",
+        "source"
+    ],
+    "properties": {
+        "task_id": { "type": "string" },
+        "attempt_id": { "type": "string" },
+        "executor": {
+            "type": "string",
+            "description": "回执执行器键；与 task.envelope.executor 归一后保持一致。本地脚本已实现：codex、minimax-api、deepseek-api、mock。",
+            "enum": ["codex", "minimax-api", "deepseek-api", "mock", "workbuddy", "doubao", "dsh-agent", "minimax", "deepseek"]
+        },
+        "exit_code": { "type": "integer" },
+        "started_at": { "type": "string" },
+        "finished_at": { "type": "string" },
+        "outputs": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["path", "bytes", "sha256"],
+                "properties": {
+                    "path": { "type": "string" },
+                    "bytes": { "type": "integer" },
+                    "sha256": { "type": "string", "pattern": "^[A-F0-9]{64}$" }
+                },
+                "additionalProperties": false
+            }
+        },
+        "observed_identity": {
+            "type": "object",
+            "required": ["pid", "machine_fp", "python_version"],
+            "properties": {
+                "pid": { "type": "integer" },
+                "ppid": { "type": ["integer", "null"] },
+                "machine_fp": { "type": "string", "minLength": 8 },
+                "host_fp": { "type": "string" },
+                "user_fp": { "type": "string" },
+                "python_version": { "type": "string" },
+                "cwd": { "type": "string" },
+                "model_provider": { "type": ["string", "null"] },
+                "collected_at": { "type": "string" }
+            },
+            "additionalProperties": false
+        },
+        "claimed_identity": { "type": ["object", "null"] },
+        "stdout_sha256": { "type": ["string", "null"] },
+        "stderr_sha256": { "type": ["string", "null"] },
+        "observer": {
+            "type": "string",
+            "enum": ["executor-process", "factory-relay"],
+            "description": "谁产出了这份回执；factory-relay 表示由工厂从 MCP 传输载荷落盘"
+        },
+        "transport": {
+            "type": ["object", "null"],
+            "description": "仅 mcp-relay 需要：传输证据（端点、令牌指纹、原始响应路径、时间戳）",
+            "properties": {
+                "endpoint": { "type": "string" },
+                "token_fp": { "type": "string", "minLength": 8 },
+                "evidence_dir": { "type": "string" },
+                "sent_at": { "type": "string" },
+                "reply_at": { "type": "string" },
+                "after": { "type": "integer" },
+                "reply_from": { "type": ["string", "null"] }
+            },
+            "additionalProperties": false
+        },
+        "source": {
+            "type": "string",
+            "enum": ["executor-emitted", "mcp-relay", "manual-transcription"],
+            "description": "manual-transcription 不得用于自动 VERIFIED；mcp-relay 必须带完整 transport 证据"
+        }
+    }
+}

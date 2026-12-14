@@ -1,0 +1,19 @@
+【工单】GULI-DIRECT-001 / A01
+任务：M3-C 直连执行器验证：DeepSeek API 库存统计
+验收标准：
+- 回执必须是单个 JSON，含 task_id/sku/stock_total/low_stock_count/out_of_stock_count
+- 低库存标准：stock 小于 6 算低库存；stock 等于 0 算缺货
+数据（内联，勿读其他文件、勿访问网络）：
+[m3_stock.csv]
+name,stock
+小米,12
+苹果,5
+面粉,0
+输出要求：
+1) 只输出一个 JSON 对象，不要代码块标记，不要解释。
+2) JSON 必须包含字段：task_id、sku、stock_total、low_stock_count、out_of_stock_count。
+3) task_id 必须等于 "GULI-DIRECT-001"
+3) sku 必须等于 3
+3) stock_total 必须等于 17
+3) low_stock_count 必须等于 2
+3) out_of_stock_count 必须等于 1

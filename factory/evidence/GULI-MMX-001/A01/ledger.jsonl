@@ -1,0 +1,6 @@
+{"actor": "taskctl", "data": {"stalled_minutes": 3201.9, "status": "COMPLETED"}, "event": "idle_alert", "seq": 1, "ts": "2026-11-27T17:55:59+08:00"}
+{"actor": "taskctl", "data": {"stalled_minutes": 13266.4, "status": "COMPLETED"}, "event": "idle_alert", "seq": 2, "ts": "2026-12-04T17:40:27+08:00"}
+{"actor": "verifier", "data": {"from": "COMPLETED", "note": "7 项核验通过", "to": "VERIFIED"}, "event": "status", "seq": 3, "ts": "2026-12-04T18:50:09+08:00"}
+{"actor": "owner:qingchun", "data": {"approval_id": "direct", "decision": "approve"}, "event": "approval_answered", "seq": 4, "ts": "2026-12-13T19:58:00+08:00"}
+{"actor": "owner:qingchun", "data": {"bundle_hash": "6db1aafb06e4b4ffdad2c22a620c3de8b985fa424c4c569851de24716e721c9c", "decision": "approve", "files": 3, "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-MMX-001\\A01\\approval_bundle.json"}, "event": "approval_bundle", "seq": 5, "ts": "2026-12-13T19:58:00+08:00"}
+{"actor": "owner:qingchun", "data": {"from": "VERIFIED", "note": "Owner 在工作台批量签收（批B/C/D）", "to": "OWNER_APPROVED"}, "event": "status", "seq": 6, "ts": "2026-12-13T19:58:00+08:00"}

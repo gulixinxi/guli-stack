@@ -1,0 +1,403 @@
+{
+  "table": {
+    "sales_order": [
+      {
+        "COLUMN_NAME": "id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "order_no",
+        "COLUMN_TYPE": "varchar(32)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "org_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "channel",
+        "COLUMN_TYPE": "varchar(32)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "LIBRARY"
+      },
+      {
+        "COLUMN_NAME": "status",
+        "COLUMN_TYPE": "varchar(32)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "draft"
+      },
+      {
+        "COLUMN_NAME": "customer_ref",
+        "COLUMN_TYPE": "varchar(100)",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "total_amount",
+        "COLUMN_TYPE": "decimal(12,2)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "0.00"
+      },
+      {
+        "COLUMN_NAME": "created_by",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "created_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      },
+      {
+        "COLUMN_NAME": "updated_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      },
+      {
+        "COLUMN_NAME": "deleted_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": null
+      }
+    ],
+    "sales_order_line": [
+      {
+        "COLUMN_NAME": "id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "order_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "book_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "title_snapshot",
+        "COLUMN_TYPE": "varchar(255)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "isbn_snapshot",
+        "COLUMN_TYPE": "varchar(32)",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "qty",
+        "COLUMN_TYPE": "int",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "price_snapshot",
+        "COLUMN_TYPE": "decimal(10,2)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "allocated_qty",
+        "COLUMN_TYPE": "int",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "0"
+      },
+      {
+        "COLUMN_NAME": "shipped_qty",
+        "COLUMN_TYPE": "int",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "0"
+      },
+      {
+        "COLUMN_NAME": "created_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      }
+    ],
+    "inventory_allocation": [
+      {
+        "COLUMN_NAME": "id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "order_line_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "pool_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "qty",
+        "COLUMN_TYPE": "int",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "status",
+        "COLUMN_TYPE": "varchar(32)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "ALLOCATED"
+      },
+      {
+        "COLUMN_NAME": "created_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      },
+      {
+        "COLUMN_NAME": "updated_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      }
+    ],
+    "marc_record": [
+      {
+        "COLUMN_NAME": "id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "book_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "source",
+        "COLUMN_TYPE": "varchar(50)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "version",
+        "COLUMN_TYPE": "varchar(20)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "raw_marc",
+        "COLUMN_TYPE": "text",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "parsed_json",
+        "COLUMN_TYPE": "json",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "sha256",
+        "COLUMN_TYPE": "varchar(64)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "status",
+        "COLUMN_TYPE": "varchar(32)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "MARC_INCOMPLETE"
+      },
+      {
+        "COLUMN_NAME": "created_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      },
+      {
+        "COLUMN_NAME": "updated_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      }
+    ]
+  },
+  "indexes": {
+    "sales_order": [
+      {
+        "INDEX_NAME": "fk_sales_order_created_by",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "created_by"
+      },
+      {
+        "INDEX_NAME": "idx_sales_order_org_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "org_id"
+      },
+      {
+        "INDEX_NAME": "idx_sales_order_status",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "status"
+      },
+      {
+        "INDEX_NAME": "PRIMARY",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "id"
+      },
+      {
+        "INDEX_NAME": "uq_sales_order_order_no",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "order_no"
+      }
+    ],
+    "sales_order_line": [
+      {
+        "INDEX_NAME": "idx_sales_order_line_book_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "book_id"
+      },
+      {
+        "INDEX_NAME": "idx_sales_order_line_order_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "order_id"
+      },
+      {
+        "INDEX_NAME": "PRIMARY",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "id"
+      }
+    ],
+    "inventory_allocation": [
+      {
+        "INDEX_NAME": "idx_inventory_allocation_order_line_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "order_line_id"
+      },
+      {
+        "INDEX_NAME": "idx_inventory_allocation_pool_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "pool_id"
+      },
+      {
+        "INDEX_NAME": "idx_inventory_allocation_status",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "status"
+      },
+      {
+        "INDEX_NAME": "PRIMARY",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "id"
+      }
+    ],
+    "marc_record": [
+      {
+        "INDEX_NAME": "idx_marc_record_book_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "book_id"
+      },
+      {
+        "INDEX_NAME": "idx_marc_record_status",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "status"
+      },
+      {
+        "INDEX_NAME": "PRIMARY",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "id"
+      }
+    ]
+  },
+  "rows": {
+    "sales_order": 0,
+    "sales_order_line": 0,
+    "inventory_allocation": 0,
+    "marc_record": 20
+  },
+  "totals": {
+    "book_stock_total": 9,
+    "pool_balance_total": 9,
+    "movement_qty_total": 9,
+    "pool_minus_book": 0,
+    "movement_minus_pool": 0
+  },
+  "migrations": [
+    {
+      "migration_name": "20261127000000_baseline",
+      "applied_steps_count": 0,
+      "rolled_back_at": "None"
+    },
+    {
+      "migration_name": "20261127090000_add_purchase_order_type_batch_no",
+      "applied_steps_count": 1,
+      "rolled_back_at": "None"
+    },
+    {
+      "migration_name": "20261127091500_alter_purchase_order_order_type_varchar",
+      "applied_steps_count": 1,
+      "rolled_back_at": "None"
+    },
+    {
+      "migration_name": "20261127094500_add_library_batch",
+      "applied_steps_count": 1,
+      "rolled_back_at": "None"
+    },
+    {
+      "migration_name": "20261127100000_add_organization_inventory_pool",
+      "applied_steps_count": 1,
+      "rolled_back_at": "None"
+    },
+    {
+      "migration_name": "20261127103000_add_sales_allocation",
+      "applied_steps_count": 1,
+      "rolled_back_at": "None"
+    },
+    {
+      "migration_name": "20261127104000_add_marc_record",
+      "applied_steps_count": 1,
+      "rolled_back_at": "None"
+    }
+  ],
+  "business_table_count": 32,
+  "business_column_count": 371,
+  "foreign_key_count": 56,
+  "marc_status": [
+    {
+      "status": "MARC_INCOMPLETE",
+      "total": 2
+    },
+    {
+      "status": "READY",
+      "total": 18
+    }
+  ]
+}

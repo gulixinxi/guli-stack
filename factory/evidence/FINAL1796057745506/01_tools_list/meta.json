@@ -1,0 +1,10 @@
+{
+  "test_id": "FINAL1796057745506",
+  "step": "tools_list",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "http_status": 200,
+  "elapsed_s": 0.037,
+  "rpc_id": 1,
+  "token_fp": "20eeb77e903bc052",
+  "at": "2026-12-01T00:55:49+08:00"
+}

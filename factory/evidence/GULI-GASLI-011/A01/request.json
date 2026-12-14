@@ -1,0 +1,70 @@
+{
+  "task_id": "GULI-GASLI-011",
+  "project_id": "GULI-GASLI",
+  "task_type": "code",
+  "title": "R2-⑤ 短信通道接通：可插拔通知短信服务、提醒短信分支与发送日志（骨架预留，none 降级）",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R2-05-短信通道接通-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R2-05-短信通道接通-设计稿.md": "656953D5A81FB77644532FA7540EEFA3F51A1DD5ECF98BFAF739FC58BBFD39E3",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "通道层复用：把 SmsCodeService 内 aliyun/kaixintong 签名与 HTTP 调用抽成可复用通道客户端，验证码入口与通知入口共用 driver 判定/签名/超时/错误码记录；SmsCodeService 改为复用，发码与校验行为不变；providerReady 口径统一覆盖验证码与通知模板",
+    "新增 NotifySmsService：入参 customer/kind/bizKey/body/params；kind 仅 due 到期 / service 服务通知，promo 营销召回不开放入口；通道未就绪(none/配置不全)返回 skipped，不抛 503、不阻断提醒登记；发送结果写 sms_notify_logs，失败只记服务商错误码与截断返回体，不落明文手机号以外敏感信息、不打印验证码",
+    "新表 sms_notify_logs：id/tenant_id/store_id/customer_id/phone_hash(沿用 Phone::hash)/kind/biz_key/channel/body/result(sent/failed/skipped)/provider_code/error/sent_at/timestamps；不改 member_verify_codes、member_push_logs、reminder_rules/logs 既有结构",
+    "提醒分支接通：DueController::send()/batchSend() 登记 reminder_logs 后，对 channel 含 sms 的事项调 NotifySmsService；按真实结果回写 reminder_logs.result(sent/failed/skipped)；失败不阻断批量循环，逐条记录继续；去重沿用 reminder_logs 唯一键；批量单次仍上限 50、人工触发，不做后台定时自动群发",
+    "通道状态只读展示当前 SMS_DRIVER 与就绪(已配置/未配置)，不回显密钥；config/member.php sms 段补通知模板 code 与通知参数，.env.example 补占位注释；生产 .env 本步不填真实密钥",
+    "合规边界：单会员单周期短信条数设上限(建议≤3)；发送时段 09:00-20:00 Asia/Shanghai 不凌晨发；号码缺失不占额度提示补录，停机记失败不重试同档，换号以最新号为准，已续费终止后续，停用不发；正文禁 最优惠/绝对/保证 等违规广告用语",
+    "不动 MemberPushService 订阅消息链路(本步维持现状)；不动积分/卡券/优惠券/项目目录/预约时段/团购活动与订单/结算/退款/对账/分账；不新增分销/拉人头/佣金；不动信息线 Fresns，两线无互推互通；小程序/会员端本步不做；企微 ISV、便民模块不动"
+  ],
+  "checks": [
+    {
+      "type": "json_has_keys",
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "channel_layer",
+        "notify_service",
+        "log_table",
+        "reminder_flow",
+        "boundary_respected"
+      ]
+    }
+  ],
+  "depends_on": [
+    "GULI-GASLI-010"
+  ],
+  "weight": "heavy",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-13T18:42:44+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

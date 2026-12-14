@@ -1,0 +1,54 @@
+{
+  "task_id": "GULI-SEC-001",
+  "project_id": "GL123",
+  "task_type": "review",
+  "title": "按证据包出具gl123.vip安全风险评估并排修复优先级",
+  "assigned_agent": "谷粒MiniMax",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-SEC-001\\A01\\work\\2026-12-06-安全体检-证据包.md"
+  ],
+  "input_hashes": {
+    "2026-12-06-安全体检-证据包.md": "553BD1A2275DBF35AC89D5A23D23B71E2C6BFE2EE75B1F57CC060FD1C41B182B"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "输出风险清单，按P0-P3分级",
+    "每条给出可利用性与修复动作",
+    "给出总体结论与最优先三件事"
+  ],
+  "execution_status": "ACCEPTED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-12-06T09:25:40+08:00",
+  "updated_at": "2026-12-06T09:26:11+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "result.json",
+      "keys": [
+        "task_id",
+        "findings",
+        "verdict",
+        "top_actions"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 0,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": [],
+  "weight": "standard"
+}

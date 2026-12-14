@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "rooms": {
+    "session-fixture-goal": {
+      "id": "session-fixture-goal",
+      "name": "图书馆配·项目组",
+      "goal": {
+        "id": "goal-fixture",
+        "revision": 3,
+        "status": "complete",
+        "title": "G1 数据与库存底座（无证据夹具）",
+        "objective": "证明无 evidence 的 pass 被拒绝。",
+        "acceptance": "schema 可验证；测试基线可跑；复审 PASS。",
+        "constraints": ["只读夹具"],
+        "stages": [
+          {
+            "id": "s1",
+            "title": "G1 数据与库存底座",
+            "acceptance": "prisma validate 通过；5 条 smoke 全绿；对账 0 差异。",
+            "status": "passed",
+            "tasks": [
+              { "id": "t1", "botId": "bot-arch", "task": "LIB-G1-01 写 schema/ADR", "status": "done" },
+              { "id": "t2", "botId": "bot-accept", "task": "LIB-G1-03 建测试基线/invariant SQL", "status": "done" }
+            ],
+            "reworks": 0,
+            "evidence": "",
+            "passedAt": 1795700000000
+          }
+        ],
+        "current": 0,
+        "nudges": 0,
+        "by": "fixture",
+        "createdAt": 1795699000000,
+        "updatedAt": 1795700000000,
+        "startedAt": 1795699000000,
+        "endedAt": 1795700000000,
+        "events": [],
+        "counter": { "stage": 1, "task": 2 },
+        "summary": "夹具：阶段无证据。",
+        "evidence": "complete：EV-01 type=file ref=docs/projects/LIBRETAIL/ADR-01.md sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  }
+}

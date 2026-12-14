@@ -1,0 +1,892 @@
+【本机直连复审】GULI-BRIDGE-001 / A01
+你只做复审：不执行任务、不改写产物、不调用其他工具。你无法访问文件系统，判定只依据下面内联的原文。
+
+原始目标：供货/求购两视角原型视图规格（GPT 半）
+验收标准：
+- 只产出 supply 供货方、demand 求购方两视角；不做代办视角，不改 HTML 骨架/CSS，不落盘最终 HTML 文件
+- 字段对齐阶段0底稿真实表与接口，不编造表外字段；拿不准填 null
+- 行情卡不留电话不可拨号；货源/基地/活动货主电话优先、代发备选；全稿无支付/成团/购买/钱包入口
+- 回执为单一 JSON，顶层含 task_id/supply/demand/open_questions
+明确不做的事：（按验收标准边界）
+
+事实源（原文内联，逐字核对用）：
+--- gpt-brief.md ｜ 6364 字节 ｜ sha256 EEF2EAFE255D2725AF69809481576CBEDF83745D22EC5B1FB584ABF2B613344C ---
+# GPT 工单规格：供货方 / 求购方两视角原型视图规格（GULI-BRIDGE-001）
+
+> 本文件是派给 GPT Bot 的事实源与切分边界。你只产出 **supply（供货方）** 与 **demand（求购方）** 两个视角的视图规格 JSON；代办视角、HTML 骨架、CSS 样式、状态机与最终合并由本机（豆包）完成，你不要写。
+
+## 1. 背景
+
+信息线自营小程序「谷粒桥信息」，Fresns 壳（Laravel）+ uniapp 前端，仅测试站 gl123-test。开工前要走查三视角原型。现版原型被 Owner 指出四个维度都要校准：视角划分与流程、布局与视觉、字段与业务口径、信息架构。你负责把供货、求购两视角按下面的真实表与口径重新梳理成结构化规格。
+
+## 2. 真实数据锚点（来自阶段 0 只读盘点，禁止编造表外字段）
+
+### 2.1 原生帖信息流 `fs_posts`（供货 / 求购 / 农友动态）
+- 字段：`user_id`、`group_id`(分组)、`title`、`content`、`more_info`(json)、地理标签、计数、`permissions`。
+- 分组 `fs_groups`：17 水果供货、18 蔬菜供货、19 大宗供货、20 采购求购、21 农资农具、22 场地流转、23 农友圈。
+- 方向字段待补：推荐写 `more_info.post_type`，取值 `supply`(供应) / `demand`(求购) / `dynamic`(动态)。
+- 信息流接口：`GET /api/you-ran-api/waterlist`。
+
+### 2.2 行情大厅 `fs_market_quotes`（纯比价）
+- 字段：`category_id`、`title`、`city`/`region_adcode`/`region_name`、`price`、`unit`、`source`、`phone`、`agent_name`/`agent_phone`/`agent_org`。
+- **硬口径：行情纯比价，前台不留电话、不可拨号**；`phone` 与代发字段在行情卡上一律不展示。
+- 接口：`GET /api/marketquote/hall`、`GET /api/marketquote/category/{id}`、`POST /api/marketquote/quotes`、`GET /api/marketquote/my-quotes`。
+
+### 2.3 农场基地 `fs_farms`
+- 字段：`name`、`category_id`/`main_categories`(json)、`supply_periods_json`、`long_supply`、`in_supply`、`region_adcode`/`region_name`/`village`、`phone`、`agent_*`、`intro`、`cover`、`images_json`、`video_url`、`status`、`likes`/`views`。
+- 联系规则：货主电话优先、代发人电话备选。
+- 接口：`GET /api/farm/farms`、`GET /api/farm/my-farms`、`POST /api/farm/farms`。
+
+### 2.4 拼单拼车 `fs_activitys` + 报名 `fs_activityapplys`
+- 字段：`title`/`content`/`filelist`(json)、`category`、经纬度/`place`、`region_adcode`/`region_name`、`playtimefrom`/`playtimeto`、`applynumber`、`phone`、`agent_*`。
+- **硬口径：活动仅报名登记，不在线支付、不成团、不下单**；`refund`/`share` 是旧支付残留，不在原型出现。
+- 接口：`GET /api/activity/activityList`、`GET /api/activity/activityInfo?aid=`、`POST /api/activity/activityApply`、`POST /api/activity/addActivity`。
+
+### 2.5 货源台账 `fs_offers`：后端在、前端不单独做大厅，留作台账备用，原型不设独立大厅入口。
+
+### 2.6 账号身份现状
+- 无经营身份字段；`fs_roles`/`fs_user_roles` 是 Fresns 权限组（管理员/封禁/待审/普通用户），**不是**供货/求购/代办身份，不可复用。
+- 身份偏好落点待拍板：推荐独立偏好表（`active_role`、`role_tags`、`region_adcode`、`category_ids`）；原型只需体现视角偏好，不体现权限。
+
+## 3. 五菜单（底部 tab，固定，不要改）
+
+首页 `home` ｜ 新商机 `resource`（资源中心：基地 / 行情 / 拼单拼车三大厅）｜ 发布 `publish` ｜ 消息 `message` ｜ 我的 `mine`。
+
+## 4. 两视角定义
+
+- **供货方 supply**：农户 / 货主 / 基地主。发货源帖、报价、登记基地、发分货。默认流供应优先；首屏突出「我有货 / 发报价 / 登记基地」。
+- **求购方 demand**：采购 / 商贩。发求购帖、看行情比价。默认流求购 + 行情优先；首屏突出「找货 / 发求购 / 行情大厅」。
+- 视角只影响默认排序、默认筛选与快捷入口，**不授予后台权限**。
+
+## 5. 红线（违反即退回）
+
+1. 不出现在线支付、下单、成团、购物车、会员购买、钱包、推广充值入口。
+2. 行情卡不展示电话、不可拨号；货源 / 基地 / 活动卡可联系，货主电话优先、代发备选。
+3. 不写库表中不存在的字段；拿不准的字段填 `null`，不要编造价格、门店名、电话。
+4. 不做代办视角；不输出代办的入口、聚合或表单。
+5. 价格只做示例区间或面议标注，不承诺收购价 / 售价。
+
+## 6. 回传 JSON 结构（只回这一个 JSON，不要代码块标记、不要解释）
+
+顶层字段：`task_id`、`supply`、`demand`、`open_questions`。
+
+每个视角对象结构：
+
+```
+{
+  "label": "供货方 | 求购方",
+  "home_default": "supply | demand | all",          // 首页默认信息流方向
+  "entries": [                                      // 首屏金刚区快捷入口（3 个左右）
+    {"icon": "emoji", "label": "入口名", "route": "前端页面路径或 #", "table": "落点表或 null"}
+  ],
+  "feed_tabs": [ {"key": "all|supply|demand", "label": "全部|供应|求购"} ],
+  "publish_types": [                                // 发布分流类型（按视角取舍）
+    {"key": "supply-post|demand-post|quote|farm|activity", "name": "类型名", "desc": "一句话说明", "table": "落点表", "fields": ["表单字段1", "字段2"]}
+  ],
+  "mine": ["我的页聚合项1", "聚合项2"],
+  "cards": [                                        // 首屏示例卡片 2-3 张，用于定 UI
+    {"kind": "post|quote|farm|activity", "title": "标题", "region": "地区", "meta": "副标题/数量/时间", "contact": "owner|agent|none"}
+  ],
+  "notes": ["本视角走查批注：对应表/接口、现状缺口"]
+}
+```
+
+`open_questions`：列出仍需 Owner 拍板、原型只能占位的口径项（如身份最终命名、必填字段、信息过期时长、联系方式脱敏策略）。
+
+## 7. 参考文件（可读，绝对路径）
+
+- 盘点底稿：`D:\guli\projects\gl123\docs\2026-12-01-阶段0-身份字段与四域映射底稿.md`
+- 决策备忘：`D:\guli\projects\gl123\docs\2026-12-01-阶段0-开工前决策项细化与推荐.md`
+- 现版原型（待校准）：`D:\guli\projects\gl123\docs\prototype\guli-bridge-roles-prototype.html`
+
+
+--- 2026-12-01-阶段0-身份字段与四域映射底稿.md ｜ 19549 字节 ｜ sha256 9E83A895ECF950EC5FAE9DD9275FCE5AC239D18F3796540980F7EEE66B5ADD6E ---
+# 阶段 0：账号身份字段 · 四域表映射 · 接口对照 · 三视角走查底稿
+
+> 日期：2026-12-01　　范围：**仅测试站 gl123-test**（ECS `110.41.14.119`，库 `gl123_test`，表前缀 `fs_`）
+> 方式：只读 `SELECT / SHOW`，未改库、未改配置、未动生产库 `gl123_vip`
+> 配套方案：`2026-11-30-信息线经营线底座评估与三角色方案.md`（本底稿把其中"待映射 / 待核验"项对照真实库表定稿）
+> 样本数据：账号 2、用户 2、原生帖 267、基地 19、行情 33、活动 5、货源台账 1、活动报名 0
+
+---
+
+## 1. 账号身份字段落点（现状证据）
+
+### 1.1 涉及表
+
+| 表 | 作用 | 与"经营身份"的关系 |
+|---|---|---|
+| `fs_accounts` | 登录账号：`aid`(账号标识)、`type`(账号类型)、`email`、`phone`(手机号)、`country_calling_code`(区号)、`password`、`verify_*`(实名核验一组字段)、`is_enabled` | **无经营身份字段**；`verify_identity_type` 是实名认证类型，不是供货/求购/代办身份 |
+| `fs_users` | 用户资料：`account_id`、`uid`、`username`、`nickname`、`avatar_*`、`bio`、`location`、`verified_status`、`more_info`(json 扩展)、`rank_state` | `more_info` 为 JSON，**可挂偏好但当前全为 NULL**；无 `active_role` / `role_tags` / 偏好地区品类字段 |
+| `fs_account_connects` | 第三方绑定：`account_id`、`connect_platform_id`、`connect_account_id`(微信 openid)、`connect_token`、`connect_username`、`connect_nickname`、`connect_avatar`、`app_fskey` | 存微信 openid，**没有 unionid 字段**；跨主体账号匹配只能靠手机号兜底 |
+| `fs_roles` | Fresns 权限角色：`rid`、`name`、`permissions`(json 权限点) | 现有 4 个：`administrator`(管理员)、`interdiction`(封禁)、`pendingreview`(待审核)、`generaluser`(普通用户)。**这是权限组，不是经营视角**，不可直接复用为供货/求购/代办 |
+| `fs_user_roles` | 用户-权限角色关联：`user_id`、`role_id`、`is_main`(是否主角色)、`expired_at` | 当前 2 个用户都挂 `generaluser`(role_id=4)；同样是权限归属，不含经营身份 |
+| `fs_sell_roles` | 悠然壳付费等级售卖配置：`role_id`、`productid`、`money`、`exnum`、`expired`、`cycle`、`extcredits_id` | **空表**；属付费等级配置，与经营身份无关；信息线本期不开线上购买，保持预留 |
+
+### 1.2 账号样本（测试库）
+
+| account_id | aid | type | 手机 | 邮箱 | 说明 |
+|---|---|---|---|---|---|
+| 1 | testacc001 | 1 | 未绑定 | test@gl123.local | 邮箱测试号（uid 900001 测试用户） |
+| 10 | sDiqD86V | 3 | 未绑定 | 无 | 微信登录号（uid 43843 数智观察），连接表 2 条 openid 记录 |
+
+> 结论：**两个账号都还没绑手机号**；账号侧与用户侧均无经营身份、无偏好落库。
+
+### 1.3 身份层缺口（阶段 1 要补）
+
+| 项 | 现状 | 缺口 | 建议落点（待决策） |
+|---|---|---|---|
+| 当前身份 `active_role` | 无字段、前端无选择/切换代码 | 三视角（供货方 / 求购方 / 代办）无存储与读写 | 候选 A：写入 `fs_users.more_info`(json)；候选 B：新建独立偏好表（见 §6.1） |
+| 身份标签 `role_tags[]` | 无 | 一账号可挂多身份时无标签集合 | 同上 |
+| 偏好地区 `region_code` | `fs_users.location` 仅文本，无 adcode | 无结构化地区偏好 | 偏好表 / `more_info` 扩 `region_adcode` |
+| 偏好品类 `category_ids[]` | 无 | 无品类偏好 | 同上 |
+| 微信 unionid | 连接表仅 openid | 跨主体/跨小程序匹配缺 unionid | 登录链路补存，暂以手机号为匹配键 |
+
+> 前端核查：编辑器、帖子详情、评论详情里出现的 `roleName` 全部是 Fresns 权限头衔（generaluser 等），**没有**供货/求购/代办身份的选择或展示代码。
+
+---
+
+## 2. 四域表 + 台账：结构与视角筛选映射
+
+### 2.1 原生帖信息流（供货 / 求购 / 农友动态）
+
+**主表 `fs_posts`**：`user_id`、`group_id`(分组)、`geotag_id`(地理标签)、`title`、`content`、`is_markdown`、`is_anonymous`、`sticky_state`(置顶)、`digest_state`(加精)、一组计数字段、`more_info`(json)、`permissions`(json)、`rank_state`、`is_enabled`、时间戳、`deleted_at`。
+
+**分组表 `fs_groups`**（`group_id` 即视角归类依据）：
+
+| group_id | gid | 分组名 | 现有帖数 | 视角归类 |
+|---|---|---|---|---|
+| 17 | Fruit01ab | 水果供货 | 95 | 供应 |
+| 18 | Veget01cd | 蔬菜供货 | 44 | 供应 |
+| 19 | Bulk001ef | 大宗供货 | 39 | 供应 |
+| 20 | Buy0001gh | 采购求购 | 73 | **求购** |
+| 21 | Agri001hi | 农资农具 | 8 | 供应 / 工具 |
+| 22 | Land001jk | 场地流转 | 0 | 供应 / 场地 |
+| 23 | Mate001kl | 农友圈 | 8 | 农友动态 |
+
+**映射与缺口**：
+- 供需方向**没有独立字段**，目前靠 `group_id` 推断（17/18/19/21/22 偏供应，20 求购，23 动态）。
+- 帖子联系电话不落在本表，走账号 `phone` 或 `more_info`；原生帖轻结构化（电话/价格/面议/GPS）属任务 #50，尚未做。
+- 视角筛选：现有信息流按分组浏览，无"全部 / 供应 / 求购"显式切换标签。
+
+### 2.2 行情大厅 `fs_market_quotes`
+
+| 字段 | 类型 / 说明 | 视角用途 |
+|---|---|---|
+| `user_id` | 发布人 | 归属 |
+| `category_id` | 品类（挂 `fs_market_categories` 三级字典） | 品类筛选 |
+| `title` | 标题 | 展示 |
+| `city` / `region_adcode` / `region_name` | 地区（adcode 结构化 + 文本） | 地区筛选 |
+| `price` decimal(10,2) / `unit` | 价格 / 单位 | 比价 |
+| `source` | 来源（现状全 `user` 用户自报） | 行情可信度标识 |
+| `phone` / `agent_name` / `agent_phone` / `agent_org` | 货主 / 代发人联系 | **现状 33 条 phone 全空、代发字段全空**（符合"行情纯比价、不留电话、不可拨号"口径） |
+
+缺口：无供需方向字段（行情本身为报价侧）；无行情可信来源标识与时间校验；演示数据不可当真实行情。
+
+### 2.3 农场基地 `fs_farms`
+
+| 字段 | 说明 | 视角用途 |
+|---|---|---|
+| `user_id` | 发布人 | 归属 / 我的基地 |
+| `name` | 基地名称 | 展示 |
+| `category_id` / `main_categories`(json) | 主营品类 | 品类筛选 |
+| `supply_periods_json`(json) / `long_supply`(长期供应) / `in_supply`(供货中) | 供应期与供应状态 | 供应状态标签 |
+| `region_adcode` / `region_name` / `village` | 地区 / 村 | 地区筛选 |
+| `phone` / `agent_name` / `agent_phone` / `agent_org` | 货主电话优先、代发备选 | 联系（19 条 phone 全有，代发字段 0） |
+| `intro` / `cover_file_id` / `images_json` / `video_url` | 介绍 / 封面 / 图集 / 视频 | 展示 |
+| `status` / `reject_reason` / `likes` / `views` | 审核状态 / 驳回原因 / 点赞 / 浏览 | 审核与热度 |
+
+现状：19 条全部 `approved`（已过审）。缺口：地区筛选仅落库，大厅页目前只接品类筛选；无"我的基地"以外的代办代发聚合。
+
+### 2.4 拼单拼车 `fs_activitys` + 报名 `fs_activityapplys`
+
+**主表 `fs_activitys`**：
+
+| 字段 | 说明 | 视角用途 |
+|---|---|---|
+| `title` / `content` / `filelist`(json) | 标题 / 正文 / 图集 | 展示 |
+| `user_id` | 发布人 | 归属 |
+| `category` | 分类（文本） | 分类 |
+| `map_longitude` / `map_latitude` / `map_location`(geometry) / `place` | 经纬度 / 地点 | 位置 |
+| `region_adcode` / `region_name` | 地区 | 地区筛选 |
+| `playtimefrom` / `playtimeto` | 起止时间 | 时间筛选 |
+| `share` / `refund` / `ufield`(json) / `groups`(json) | 分享 / 退款残留 / 自定义表单 / 分组 | 退款字段为旧支付链路残留，信息线不收款 |
+| `applynumber` | 报名人数 | 热度 |
+| `phone` / `agent_name` / `agent_phone` / `agent_org` | 货主 / 代发联系 | 联系（5 条演示数据联系字段全空，待补） |
+
+> 已知遗留：本表**无 `created_at` / `updated_at`**；报名 `fs_activityapplys`：`aid`(活动 id)、`user_id`、`questions`(json 报名表)、`zindex`、`order_sn`、`created_at`。**联系人姓名/电话没有独立列**，存在 `questions` json 与账号 `phone` 里。
+
+缺口：报名联系人未结构化；活动表缺发布/更新时间；旧支付/退款字段待清理（任务 #58 后置）。
+
+### 2.5 货源台账 `fs_offers`（备用，不单独做大厅）
+
+`user_id`、`title`、`qty` / `unit`、`price` / `price_negotiable`(可否面议)、`region_adcode` / `region_name` / `village`、`phone`、`supply_text`、`note`、`status`、`views`、`source`、`agent_*`、`reject_reason`、`reviewed_by` / `reviewed_at`。
+
+现状：1 条 `closed`（已下架），phone 1、代发 0。后端 `/api/offer` 已落地，**前端无大厅页**（台账备用口径，符合方案）。
+
+### 2.6 公共字典表
+
+`fs_market_categories`(行情品类三级)、`fs_farm_categories`(基地分类，复用行情品类)、`fs_region_dict`(四级区划)、`fs_region_category_recommend`(地区推荐品类)、`fs_cities`。
+
+---
+
+## 3. 接口 — 页面 — 表 对照矩阵
+
+> 接口前缀 `/api`；后端均在 ECS 测试站 `plugins/` 各插件 `routes/api.php` 注册。
+
+### 3.1 基地 Farm（插件 `Farm`，控制器 `FarmController` / `RegionController`）
+
+| 接口（方法 路径） | 前端页面 / 组件 | 落点表 |
+|---|---|---|
+| GET `/api/farm/categories` | `pages/farm/hall.vue`、`pages/farm/publish.vue` | `fs_farm_categories` / 行情品类 |
+| POST `/api/farm/upload` | `pages/farm/publish.vue`（上传） | `fs_files` |
+| GET `/api/farm/farms`（大厅） | `pages/farm/hall.vue` | `fs_farms` |
+| GET `/api/farm/my-farms` | `pages/farm/hall.vue`（我的基地） | `fs_farms`（按 `user_id`） |
+| GET `/api/farm/farms/{id}` | `pages/farm/detail.vue` | `fs_farms` |
+| POST `/api/farm/farms` | `pages/farm/publish.vue` | `fs_farms` |
+| POST `/api/farm/farms/{id}/like` | `pages/farm/detail.vue` | `fs_farm_likes` |
+| POST `/api/farm/farms/{id}/report` | （举报） | `fs_farm_reports` |
+| GET `/api/region/children?parent_adcode=` | 地区联动选择 | `fs_region_dict` |
+
+### 3.2 行情 MarketQuote（插件 `MarketQuote`，控制器 `QuoteController`）
+
+| 接口 | 前端页面 / 组件 | 落点表 |
+|---|---|---|
+| GET `/api/marketquote/categories` | `pages/quote/hall.vue`、`pages/quote/publish.vue` | `fs_market_categories` |
+| GET `/api/marketquote/hall` | `components/home-aggregate/home-aggregate.vue`（行情速览）、`pages/quote/hall.vue` | `fs_market_quotes` |
+| GET `/api/marketquote/category/{id}` | `pages/quote/hall.vue`（品类切换） | `fs_market_quotes` |
+| POST `/api/marketquote/quotes` | `pages/quote/publish.vue` | `fs_market_quotes` |
+| GET `/api/marketquote/my-quotes` | `pages/quote/hall.vue`（我的报价） | `fs_market_quotes`（按 `user_id`） |
+
+### 3.3 拼单拼车 Activity（插件 `Activity`，控制器 `ApiController`）
+
+| 接口 | 前端页面 / 组件 | 落点表 |
+|---|---|---|
+| GET `/api/activity/activityList` | `pages/activity/hall.vue`（及旧分包 `pay/activity/list.vue`） | `fs_activitys` |
+| GET `/api/activity/activityInfo?aid=` | `pages/activity/detail.vue`、`pages/activity/publish.vue`、旧分包详情/报名 | `fs_activitys` |
+| GET `/api/activity/applyList` | 旧分包 `pay/activity/detail.vue` | `fs_activityapplys` |
+| GET `/api/activity/picList` | 旧分包 `pay/activity/pics.vue` | `fs_activitypics` |
+| POST `/api/activity/addActivity` | `pages/activity/publish.vue`、旧分包 `editor.vue` | `fs_activitys` |
+| DELETE `/api/activity/delActivity/{aid}` | `pages/activity/detail.vue` | `fs_activitys`（本人下架） |
+| POST `/api/activity/activityApply` | `pages/activity/detail.vue`、旧分包 `apply.vue` | `fs_activityapplys` |
+| POST `/api/activity/addPic` / POST `/api/activity/upload` | 旧分包 `addpic.vue`、`editor.vue` | `fs_activitypics` / `fs_files` |
+| GET `/api/activity/downexl` | 旧分包详情（导出，后置） | `fs_activitys` + `fs_activityapplys` |
+
+### 3.4 货源台账 Offer（插件 `Offer`，控制器 `OfferController`）
+
+| 接口 | 前端 | 落点表 |
+|---|---|---|
+| GET `/api/offer/offers` | 暂无页面（台账备用） | `fs_offers` |
+| GET `/api/offer/my-offers` | 暂无 | `fs_offers`（按 `user_id`） |
+| GET `/api/offer/offers/{id}` | 暂无 | `fs_offers` |
+| POST `/api/offer/offers` | 暂无 | `fs_offers` |
+| POST `/api/offer/offers/{id}/close` | 暂无 | `fs_offers` |
+
+### 3.5 账号 / 绑号 YouRanApi（插件 `YouRanApi`，控制器 `ApiController`）
+
+| 接口 | 前端 | 落点表 |
+|---|---|---|
+| POST `/api/you-ran-api/bind-phone/wechat` | `components/bindphone/bindphone.vue`（微信一键授权） | `fs_accounts.phone`、`fs_account_connects` |
+| POST `/api/you-ran-api/bind-phone/sms` | `components/bindphone/bindphone.vue`（短信备选） | `fs_accounts.phone`、`fs_temp_verify_codes` |
+| POST `/api/you-ran-api/sendsms` | 绑号组件、`login.vue`、`register.vue`、钱包 | `fs_temp_verify_codes` |
+| POST `/api/you-ran-api/accountLogin` | `pages/login/login.vue` | `fs_sessions` / `fs_session_tokens` |
+| POST `/api/you-ran-api/register` | `pages/register/register.vue` | `fs_accounts` / `fs_users` |
+| POST `/api/you-ran-api/getPhoneNumber` | `pages/my/weChatLogin.vue` | 微信手机号授权 |
+| GET `/api/you-ran-api/waterlist` | `components/list-waterfall/list-waterfall.vue`（原生帖流） | `fs_posts` 等 Fresns 表 |
+
+### 3.6 前端五菜单现状
+
+| Tab | 页面 | 现状结构 |
+|---|---|---|
+| 首页 | `pages/navigation/diy_1.vue` | 顶部 diy 切换卡 + `<home-aggregate />`（Banner、三金刚区：行情/拼车/基地、行情速览条）+ `youransns-diy` 信息流 |
+| 新商机 | `pages/navigation/diy_3.vue` | 纯悠然壳 diy json 配置驱动，无业务视角代码 |
+| 发布 | `pages/publish/entry.vue` | 中转占位：已登录直跳 `/pages/editor/editor?type=post&editType=new`（**原生帖编辑器，无类型分流**） |
+| 消息 | `pages/notification/notification.vue` | Fresns 私信 / 评论 / @ / 通知 |
+| 我的 | `pages/my/my.vue`（1558 行） | 社区收藏 / 关注 / 点赞 / 资料等模块；缺业务发布聚合与代发记录 |
+
+---
+
+## 4. 三视角走查与缺口清单
+
+### 4.1 视角定义（沿用方案 §3.1 定稿）
+
+- **供货方**：农户 / 货主 / 基地主；发货源、报价、基地、分货。
+- **求购方**：采购 / 商贩；发求购帖、看行情比价。
+- **代办**：代发 / 村社撮合；代发布供货与求购，带出代发人 `agent_name` / `agent_phone` / `agent_org`。
+
+> 视角只影响默认排序、默认筛选与快捷入口，**不授予后台管理或业务权限**；审核运营沿用 Fresns 后台自带体系。
+
+### 4.2 现状 × 三视角缺口
+
+| 维度 | 供货方 | 求购方 | 代办 | 现状缺口 |
+|---|---|---|---|---|
+| 身份存储 | 无 | 无 | 无 | 缺 `active_role` / `role_tags` / 偏好地区品类（§1.3） |
+| 默认信息流 | 供应 / 货源 / 基地优先 | 求购 + 行情优先 | 供需混排 | 首页信息流无按身份排序或默认筛选；原生帖靠 `group_id` 归类 |
+| 首屏快捷入口 | 我有货、发报价、登记基地 | 找货 / 发求购、行情大厅、品类筛选 | 代发布、我的代发 | 金刚区仅行情/拼车/基地三入口，无身份化快捷操作 |
+| 顶部筛选标签 | 全部 / 供应 / 求购（默认供应） | 全部 / 供应 / 求购（默认求购） | 全部 / 供应 / 求购（混排） | 大厅仅品类筛选，无供需类型切换、无地区联动标签 |
+| 可发布类型 | 货源 / 报价 / 基地 / 活动分货 | 求购帖 | 代发布（带代发人三件套） | 发布 tab 只进原生帖编辑器；报价/基地/活动入口分散在各大厅；未按身份聚合分流 |
+| 我的页模块 | 我发布的货源 / 基地 / 报价 / 参与活动 | 收藏、浏览记录、我发的求购 | 代发记录、代发联系人 | 缺业务发布聚合与"我的代发"；代办代发无聚合接口/页面 |
+| 联系规则 | 货源/基地/活动可拨号，货主优先、代发备选 | 同左 | 同左；行情卡一律不可拨号 | 行情 phone 已留空（符合）；基地 phone 已有；活动/台账演示联系字段待补；报名联系人在 `questions` json 未结构化 |
+| 代发字段 | — | — | `agent_name` / `agent_phone` / `agent_org` | 四表（基地/行情/活动/台账）字段已贯通读写；缺"代发记录"聚合 |
+
+### 4.3 前端走查结论
+
+- 首页聚合组件 `home-aggregate.vue`：Banner 静态渐变 + 三金刚区 + 行情速览条（调 `/api/marketquote/hall?limit=5`），**无身份判断、无供需筛选**。
+- 发布中转 `entry.vue`：未登录提示后回首页；已登录直接进原生帖编辑器，**没有"发供货 / 发求购 / 发报价 / 登基地 / 拼单拼车"类型选择**。
+- 大厅筛选：基地大厅仅 `category_id`；行情大厅仅品类卡切换；活动大厅无地区/类型筛选标签。
+- 原生帖与业务四域目前是**异构并存**，首页聚合只挂了行情速览条，货源 / 基地 / 活动在信息流里未做统一候选集与排序。
+
+---
+
+## 5. 口径核对（与前期锁定口径一致性）
+
+- 信息线不收款：活动表 `refund` / `share` 等旧支付字段为残留，报名不在线支付、不成团；本期不清理（#58 后置）。
+- 行情纯比价：`fs_market_quotes.phone` 现状为空，前台不留电话、不可拨号。
+- 会员/信息费线下记账：`fs_sell_roles` 空表，前端会员中心/钱包/推广等旧链路本期不在信息线开放购买入口。
+- 台账备用：`fs_offers` 后端接口在、前端无大厅页，符合"Offer 留台账备用、不单独做大厅"。
+
+---
+
+## 6. 待决策项（阶段 1 开工前需拍板）
+
+### 6.1 身份偏好落点（技术选型）
+
+- **方案 A**：写入 `fs_users.more_info`(json)，轻量、不改表；缺点是结构化查询 / 索引弱，多身份与偏好品类检索不便。
+- **方案 B**：新建用户偏好表（`user_id`、`active_role`、`role_tags` json、`region_adcode`、`category_ids` json、`updated_at`）；结构清晰、可扩展，代价是一次插件迁移建表。
+- 倾向：若阶段 1 就要做按身份默认流 + 偏好地区品类筛选，建议 **B**；仅先做身份标识展示可先用 A 预留。
+
+### 6.2 原生帖供需方向
+
+- 维持 `group_id` 推断供应 / 求购；还是给 `fs_posts`（或 `more_info`）加显式 `post_type`（supply / demand）字段，降低分组归类的耦合。
+
+### 6.3 结构性遗留
+
+- `fs_activitys` 补 `created_at` / `updated_at`；
+- 报名表 `fs_activityapplys` 联系人姓名 / 电话是否结构化出列；
+- 活动 / 台账演示数据联系字段补齐与真实数据校验；
+- 微信 unionid 是否在登录链路补存（跨主体匹配兜底）。
+
+### 6.4 沿用方案 §5.2 的产品决策（未变）
+
+三身份最终命名与是否一账号多选；首页模块首屏优先级；供需必填字段 / 价格单位 / 信息过期时长；联系方式防骚扰；认证与审核责任；行情来源与运营位；会员等级名称权益与线上支付时点；试点县域与上线指标。
+
+---
+
+## 附：本次盘点只读脚本（工作区，未在服务器落地）
+
+`stage0_probe.py`（表清单 / 账号 / 四域结构）、`stage0_probe2.py`（角色表 / 连接表 / 分组 / 样例）、`stage0_probe3~5.py`（插件目录与路由）、`stage0_probe6~7.py`（分组帖量 / 报名表 / 联系字段填充 / 账号样本）。
+
+
+--- 2026-12-01-阶段0-开工前决策项细化与推荐.md ｜ 9360 字节 ｜ sha256 D3ACC84A0617147E72BEEDBEDC7FAA1255D1FFA7851C820BCB512CF7F97E6265 ---
+# 开工前决策项细化与推荐（阶段 0 产出）
+
+> 日期：2026-12-01　依据：`2026-12-01-阶段0-身份字段与四域映射底稿.md`（仅 gl123-test 实测）
+> 用法：每条列出现状、可选方案、利弊、我的推荐与落地动作；你在"推荐"列拍板或改选即可。
+> 底线口径：信息线自营不收款；身份只影响默认流/筛选/入口，**不改权限**；行情纯比价不留电话；会员等级本期只预留不开购买。
+
+---
+
+## 决策 1：身份偏好存哪里（技术落点，最关键）
+
+**现状**：`fs_users.more_info`(json) 全空；`fs_roles`/`fs_user_roles` 是 Fresns 权限组（管理员/封禁/待审/普通用户），不是经营身份；库内无 `active_role`、`role_tags`、偏好地区品类字段。
+
+| 方案 | 做法 | 利 | 弊 |
+|---|---|---|---|
+| A 写 `fs_users.more_info`(json) | 把 `active_role`、`role_tags`、`region_adcode`、`category_ids` 塞进现有 json 字段 | 零建表、改动最小、不动核心表 | 无法对身份/地区/品类建索引做 SQL 筛选；偏好一多 json 解析变重；后续迁移成本后置 |
+| B 新建独立偏好表（**推荐**） | 插件 migration 建 `user_preferences`：`user_id`、`active_role`、`role_tags`(json)、`region_adcode`、`category_ids`(json)、`updated_at` | 结构清晰、可索引、默认流与偏好筛选好做；与 Fresns 权限体系完全隔离；后续扩字段不挤 json | 多一个插件迁移与读写接口；阶段 1 多一点后端工作量 |
+| C 复用 `fs_roles`/`fs_user_roles` 挂三身份 | 把供货/求购/代办当成角色塞进权限组 | 不用新表 | **不推荐**：权限组带 `permissions` 权限点，混入会污染发帖/评论/封禁判断；身份与权限耦合，违背"身份不改权限"口径 |
+
+**推荐：B（独立偏好表）**。理由：阶段 1 就要做"按身份默认流 + 偏好地区/品类筛选"，查询会越来越多，独立表干净、可索引，且不碰 Fresns 自带权限。若你想先只上一个身份标识展示、把筛选推到阶段 2，可先用 A 预留，后期再迁 B。
+
+**✅ 已拍板（2026-12-01）：选 B 独立偏好表。** 首版身份**单选**（多选二期），表结构按裁剪版落地：
+
+| 字段 | 类型 | 首版用途 |
+|---|---|---|
+| `user_id` | int，关联 `fs_users.uid`，唯一 | 一人一行 |
+| `active_role` | varchar | 当前身份：`farmer` 农户 / `buyer` 货主 / `agent` 代办 / `farm` 基地农场 / `service` 农资服务商 |
+| `role_tags` | json，默认空 | 二期多选身份用，首版留列不填 |
+| `region_adcode` | varchar，可空 | 偏好地区国标码，二期筛选用，先留空 |
+| `category_ids` | json，默认空 | 偏好品类，二期用，先留列 |
+| `updated_at` | 时间戳 | 记录改身份时间 |
+
+**落地动作（选 B）**：
+1. 在信息线插件（或新增 `UserPreference` 插件）写 migration 建 `fs_user_preferences`；
+2. 后端加读/写偏好接口（跟随账号登录态）；
+3. 前端首次引导与"我的 → 身份切换"读写身份；`active_role` 决定默认视角；`role_tags` 二期再开放多选。
+
+---
+
+## 决策 2：原生帖怎么标"供应 / 求购"方向
+
+**现状**：`fs_posts` 无方向字段，靠 `group_id` 推断——17 水果供货、18 蔬菜供货、19 大宗供货、21 农资农具、22 场地流转偏供应；20 采购求购；23 农友圈动态。
+
+| 方案 | 做法 | 利 | 弊 |
+|---|---|---|---|
+| A 维持分组推断 | 不加字段，应用层按 `group_id` 映射方向 | 零改动 | 分组可增删，归类靠口头约定；新分组容易漏；首页统一候选集要在代码里反复映射，易出错 |
+| B `more_info` 加显式 `post_type`（**推荐**） | 发帖时按所选分组/模板写入 `more_info.post_type`：`supply`(供应) / `demand`(求购) / `dynamic`(动态)；筛选直接读该字段 | 不改 Fresns 核心表结构；方向显式、筛选与排序直接可用；分组继续只做栏目展示 | 旧帖需一次性回填映射；`more_info` 读取侧要解析 |
+| C 主表加列 `post_type` | 直接给 `fs_posts` 加结构化列 | 最规范、可索引 | 改 Fresns 核心表，框架升级时有覆盖/冲突风险；**不推荐动核心表** |
+
+**✅ 已拍板（2026-12-01）：选 B `more_info.post_type`。** 轻量、不动核心表，方向显式可控；上线前用现有分组映射跑一次回填脚本。
+
+**落地动作**：① 编辑器/发布模板选定分组时带出 `post_type`；② 列表/首页筛选优先读 `post_type`，缺省回退分组推断；③ 写一次性回填脚本覆盖存量帖。
+
+---
+
+## 决策 3：活动（拼单拼车）结构性遗留
+
+### 3.1 活动表补时间戳 —— ✅ 已定：补
+
+**现状**：`fs_activitys` 没有 `created_at` / `updated_at`，排序、最近发布、信息过期都缺依据。
+
+- **已定：补 `created_at`、`updated_at`**（migration 加列，存量数据用 `id` 顺序或报名时间回填）。这是硬伤，不补后面"最新排序/过期清理/首屏时间"都做不了。
+
+### 3.2 报名表联系人是否结构化
+
+**现状**：`fs_activityapplys` 只有 `questions`(json) 存报名表，联系人姓名/电话混在 json 里，无独立列。
+
+| 方案 | 做法 | 利 | 弊 |
+|---|---|---|---|
+| A 继续放 `questions` json | 不拆列 | 灵活、不改表 | 联系人列表展示、校验、导出、防骚扰都要解析 json；缺联系人时不易校验 |
+| B 拆两列（**推荐**） | 加 `apply_name`、`apply_phone` 两列，其余问卷仍存 `questions` json | 联系人可直接展示/校验/导出；信息线报名要联系到人，结构化更稳 | 一次迁移 + 报名表单与详情适配 |
+
+**✅ 已定：B（拆 `apply_name` / `apply_phone`）**，问卷其余项保留 json。
+
+### 3.3 演示数据联系字段补齐
+
+活动 5 条、台账 1 条的 `phone`/代发字段为空，属数据问题，不是架构问题；开发前用真实或规范演示数据补齐即可，不阻塞拍板。
+
+---
+
+## 决策 4：微信 unionid 是否补存
+
+**现状**：`fs_account_connects` 只存 openid（`connect_account_id`），无 unionid；当前两个测试账号都未绑手机号。
+
+| 方案 | 做法 | 利 | 弊 |
+|---|---|---|---|
+| A 本期不补，只靠手机号匹配 | 登录链路不动 | 零改动 | 后续跨主体/跨小程序打通时，openid 随主体变，匹配会断 |
+| B 轻量补存 unionid（**推荐**） | 微信登录回调把 unionid 写进 `fs_account_connects.more_info`（不加主表列） | 为后续账号打通留口；改动小、不动表结构 | 需在微信登录回调取并落库；个别场景未拿到 unionid 时留空兜底 |
+
+**✅ 已定：B（存 `more_info`，不加列）**。信息线现阶段单主体小程序，短期靠手机号匹配；补 unionid 是低成本留口，避免以后返工。
+
+---
+
+## 决策 5：产品口径项（需你定，不阻塞原型走查）
+
+这些不影响技术骨架，但影响阶段 1 页面文案与规则，原型里先按占位方案呈现，定稿后替换：
+
+1. **三身份最终命名**：✅ 已定五类单选——`farmer` 农户 / `buyer` 货主 / `agent` 代办 / `farm` 基地农场 / `service` 农资服务商；
+2. **一账号是否可多身份**：✅ 已定首版**单选**（只存 `active_role`），多选二期开放 `role_tags`；
+3. **首页模块首屏优先级**：行情速览、Banner/运营位、快捷金刚区、信息流的先后；
+4. **供需必填字段 / 价格单位 / 信息过期时长**：哪些必填、价格是否允许面议、信息多少天过期；
+5. **联系方式防骚扰**：展示策略（脱敏？点击呼叫？仅登录可见？）；
+6. **认证与审核责任**：实名/企业认证展示规则，内容审核由谁在 Fresns 后台处理；
+7. **行情来源与运营位负责人**：用户自报行情的可信度标识，运营位谁来维护；
+8. **会员等级**：名称、权益额度，以及是否/何时开线上支付（信息线本期不开，列经营线二期）；
+9. **试点县域与上线指标**：试点范围、有效发布量、首屏点击、联系转化、空结果率、举报率、7 日回访。
+
+---
+
+## 推荐汇总
+
+| # | 决策 | 推荐 | 性质 |
+|---|---|---|---|
+| 1 | 身份偏好落点 | **✅ 已定 B 独立偏好表**（首版单选，余字段留二期） | 技术，已定 |
+| 2 | 原生帖方向 | **✅ 已定 B `more_info.post_type` + 存量回填** | 技术，已定 |
+| 3.1 | 活动表时间戳 | **✅ 已定 补 `created_at`/`updated_at`** | 技术，已定 |
+| 3.2 | 报名联系人 | **✅ 已定 B 拆 `apply_name`/`apply_phone`** | 技术，已定 |
+| 4 | 微信 unionid | **✅ 已定 B 存 `more_info`，不加列** | 技术，已定 |
+| 5 | 产品口径 9 项 | 原型占位呈现，逐条定稿 | 产品，可与开发并行 |
+
+## 工厂协助建议
+
+- 原型与底稿先由本机（MainAgent）产出，保证贴合真实库表字段；
+- 完成后在 `guli-factory` 派一单 **GPT 复审**（执行 MiniMax → 复审 GPT，不同家族规则；工厂里 `codex` 只是执行器外壳，底层模型即 GPT），按底稿口径核对原型是否越权、是否违背"不收款/行情不留电话/身份不改权限"；
+- 日常执行类小活（回填脚本、迁移、表单适配）走 `minimax-api`，复审走 GPT 家族，写审不得同模型。
+
+
+--- guli-bridge-roles-prototype.html ｜ 24162 字节 ｜ sha256 2AD1DD29FEFBF248016A0ACCC388B958824F2CE8BE55C5FF324D355214D1ECAA ---
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>谷粒桥信息 · 三视角可点击原型（阶段 1 走查稿）</title>
+<style>
+  :root{
+    --green:#2E8B57; --green-2:#26bba8; --green-3:#50c27c;
+    --bg:#F8F8F8; --card:#FFF; --text:#303133; --sub:#909399; --line:#EFEFEF;
+    --red:#F56C6C; --blue:#409EFF; --orange:#E6A23C;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#E9EDF0;color:var(--text);min-height:100vh}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+  h1{font-size:20px;color:var(--green);margin-bottom:6px}
+  .sub{font-size:13px;color:var(--sub);margin-bottom:16px;line-height:1.7}
+
+  /* 身份切换 */
+  .role-bar{position:sticky;top:0;z-index:20;background:#E9EDF0;padding:10px 0 14px}
+  .role-bar .rb-title{font-size:12.5px;color:#555;margin-bottom:8px}
+  .role-switch{display:flex;gap:8px;flex-wrap:wrap}
+  .role-switch button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 15px;font-size:13.5px;cursor:pointer;color:var(--text)}
+  .role-switch button.active{background:var(--green);color:#fff;border-color:var(--green)}
+
+  .stage{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;align-items:flex-start}
+  .phone{width:390px;background:var(--bg);border-radius:34px;box-shadow:0 14px 40px rgba(0,0,0,.18);overflow:hidden;height:780px;display:flex;flex-direction:column;border:1px solid #eee;flex:0 0 390px}
+  .statusbar{height:36px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:600}
+  .navbar{padding:4px 18px 10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;position:relative}
+  .screen{flex:1;overflow-y:auto;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+  .tabbar{height:66px;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;padding-bottom:10px}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#909399;cursor:pointer}
+  .tab .ico{font-size:20px;line-height:1}
+  .tab.active{color:var(--green)}
+
+  .banner{margin:12px 16px 0;border-radius:18px;padding:22px 20px;color:#fff;background:linear-gradient(120deg,var(--green-2),var(--green-3),#7ac453)}
+  .banner .bt{font-size:16px;font-weight:700}.banner .bs{font-size:11.5px;opacity:.92;margin-top:6px}
+  .role-tag-me{display:inline-block;margin-top:8px;font-size:11px;background:rgba(255,255,255,.22);border-radius:8px;padding:3px 9px}
+
+  .grid{display:flex;background:#fff;border-radius:16px;margin:12px 16px 0;padding:18px 0}
+  .grid .g{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer}
+  .grid .gi{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:25px}
+  .grid .gn{font-size:12px;color:var(--green)}
+
+  .card{background:#fff;border-radius:16px;margin:12px 16px 0;padding:14px}
+  .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .card-title{font-size:14px;font-weight:600;color:var(--green)}
+  .card-more{font-size:11.5px;color:var(--sub)}
+  .chip-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+  .chip{flex:0 0 140px;background:var(--bg);border-radius:12px;padding:12px}
+  .chip .ct{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip .cp{margin-top:6px}.chip .cn{font-size:16px;font-weight:700;color:var(--red)}.chip .cu{font-size:10.5px;color:var(--sub);margin-left:4px}
+  .chip .cr{font-size:10.5px;color:var(--sub);margin-top:5px}
+  .chip .no-call{font-size:10px;color:#c0c4cc;margin-top:5px}
+
+  .feed-tabs{display:flex;background:#fff;margin:12px 16px 0;border-radius:16px 16px 0 0}
+  .feed-tabs .ft{flex:1;text-align:center;padding:12px 0;font-size:13px;color:var(--sub);cursor:pointer}
+  .feed-tabs .ft.active{color:var(--green);font-weight:600;border-bottom:2px solid var(--green)}
+  .post{padding:13px 16px;border-bottom:1px solid var(--line);background:#fff}
+  .post:last-child{border-bottom:0}
+  .pu{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex:0 0 36px}
+  .pn{font-size:13px;font-weight:600}.pt{font-size:10.5px;color:var(--sub)}
+  .pc{font-size:13.5px;line-height:1.6}
+  .pmeta{margin-top:7px;display:flex;gap:14px;font-size:10.5px;color:var(--sub);align-items:center}
+  .badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:8px;margin-right:5px}
+  .b-self{background:rgba(46,139,87,.12);color:var(--green)}.b-agent{background:rgba(64,158,255,.12);color:var(--blue)}
+  .btn-call{margin-left:auto;border:1px solid var(--green);color:var(--green);background:#fff;border-radius:12px;padding:4px 11px;font-size:11px;cursor:pointer}
+  .call-agent{color:var(--blue);border-color:var(--blue)}
+
+  .hall-card{display:flex;gap:11px;background:#fff;border-radius:16px;margin:12px 16px 0;padding:11px}
+  .cover{width:88px;height:88px;border-radius:12px;background:linear-gradient(135deg,#d8ecd9,#bfe3c6);display:flex;align-items:center;justify-content:center;font-size:30px;flex:0 0 88px}
+  .fn{font-size:14px;font-weight:600}.fmeta{font-size:11.5px;color:var(--sub);margin-top:5px}
+  .tag-mini{font-size:10px;background:var(--bg);color:var(--sub);border-radius:6px;padding:2px 7px;margin-right:5px}
+
+  .pub-type{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px 16px}
+  .pub-item{background:#fff;border-radius:16px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;border:1.5px solid transparent}
+  .pub-item.active{border-color:var(--green)}
+  .pub-item .pi{font-size:28px}.pub-item .pn2{font-size:13px;font-weight:600}
+  .form-box{background:#fff;border-radius:16px;margin:0 16px 14px;padding:14px}
+  .form-row{margin-bottom:12px}
+  .form-row label{display:block;font-size:12px;color:var(--sub);margin-bottom:6px}
+  .form-row .inp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:#bbb;background:var(--bg)}
+  .form-row .inp.req::after{content:" *";color:var(--red)}
+  .form-note{font-size:11px;color:var(--sub);line-height:1.6;margin-top:6px}
+  .btn-solid{background:var(--green);color:#fff;border-radius:14px;padding:11px 0;font-size:14px;border:0;width:100%;cursor:pointer}
+
+  .me-head{background:linear-gradient(135deg,var(--green-2),var(--green-3));padding:26px 20px 34px;color:#fff}
+  .me-head .row{display:flex;align-items:center;gap:13px}
+  .me-head .nick{font-size:19px;font-weight:700}.me-head .uid{font-size:11.5px;opacity:.9;margin-top:3px}
+  .me-roles{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .me-roles .mr{font-size:11px;background:rgba(255,255,255,.22);border-radius:9px;padding:4px 10px}
+  .me-grid{display:flex;flex-wrap:wrap;background:#fff;border-radius:16px;margin:-18px 16px 0;padding:14px 0}
+  .me-grid .mg{flex:0 0 25%;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:#555;padding:8px 0;cursor:pointer}
+  .me-grid .mg .gi{font-size:20px}
+  .me-menu{background:#fff;border-radius:16px;margin:12px 16px 0;overflow:hidden}
+  .me-row{display:flex;align-items:center;gap:11px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .me-row:last-child{border-bottom:0}.me-row .mi{font-size:18px;width:24px;text-align:center}.me-row .ml{flex:1;font-size:13.5px}.me-row .arrow{color:#c0c4cc}
+
+  .notes{flex:0 0 330px;background:#fff;border-radius:16px;padding:16px 18px}
+  .notes h3{font-size:14px;color:var(--green);margin-bottom:10px}
+  .notes .block{margin-bottom:14px}
+  .notes .bt2{font-size:12.5px;font-weight:600;margin-bottom:6px}
+  .notes ul{margin-left:16px}.notes li{font-size:12px;line-height:1.7;margin:4px 0;color:#444}
+  .notes .tag{display:inline-block;font-size:10px;background:rgba(46,139,87,.1);color:var(--green);border-radius:6px;padding:1px 7px;margin-right:4px}
+  .notes .warn{color:var(--orange)}
+  .placeholder{padding:60px 24px;text-align:center;color:var(--sub);font-size:13px;line-height:1.8}
+  @media (max-width:900px){.notes{flex:1 1 330px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>谷粒桥信息 · 三视角可点击原型（阶段 1 开工前走查稿）</h1>
+  <div class="sub">切换顶部身份，观察首页默认流、快捷入口、筛选标签与"我的"页差异；底部五菜单可点。示例数据仅用于定 UI 与流程，字段对应真实测试库表。口径：信息线不收款；身份不改权限；行情纯比价不留电话；货源/基地/活动货主电话优先、代发备选。</div>
+
+  <div class="role-bar">
+    <div class="rb-title">当前身份（视角偏好，不授予后台权限）</div>
+    <div class="role-switch" id="roleSwitch"></div>
+  </div>
+
+  <div class="stage">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span>📶 📡 🔋</span></div>
+      <div class="navbar" id="navbar"></div>
+      <div class="screen" id="screen"></div>
+      <nav class="tabbar" id="tabbar"></nav>
+    </div>
+    <aside class="notes" id="notes"></aside>
+  </div>
+</div>
+
+<script>
+/* ================= 数据（对应测试库真实表字段） ================= */
+const QUOTES=[
+  {title:"西红柿 硬粉通货",price:"2.4",unit:"元/斤",region:"潍坊·昌乐",cat:"蔬菜"},
+  {title:"黄瓜 刺瓜",price:"1.8",unit:"元/斤",region:"潍坊·寿光",cat:"蔬菜"},
+  {title:"大姜 水洗姜",price:"3.2",unit:"元/斤",region:"潍坊·安丘",cat:"大宗"}
+];
+const FARMS=[
+  {name:"绿丰蔬菜种植基地",tags:["大棚蔬菜","西红柿"],region:"潍坊·昌乐",emoji:"🌾",contact:"货主 · 王老板"},
+  {name:"丰源草莓采摘园",tags:["草莓","采摘"],region:"潍坊·寿光",emoji:"🍓",contact:"代发 · 李经理"}
+];
+const ACTS=[
+  {title:"【分货】青州蔬菜拼车 周三发车",region:"青州→昌乐",tag:"分货",time:"2小时前",contact:"货主 · 张婶"},
+  {title:"【拼车】昌乐返程空车 求捎带",region:"昌乐→寿光",tag:"拼车",time:"5小时前",contact:"代发 · 李经理"}
+];
+const FEEDS=[
+  {name:"王老板",tag:"货主",type:"supply",time:"10分钟前",region:"昌乐",text:"昌乐大棚西红柿硬粉通货大量上市，欢迎看货，量大从优。"},
+  {name:"李经理",tag:"代发",type:"demand",time:"1小时前",region:"安丘",text:"代采购生姜 20 吨，附近产区优先，有意请电话联系。"},
+  {name:"张婶",tag:"货主",type:"supply",time:"3小时前",region:"寿光",text:"黄瓜明天可摘，大棚现摘现发，需要的老板留言。"},
+  {name:"赵采购",tag:"货主",type:"demand",time:"昨天",region:"昌乐",text:"求购大宗土豆 30 吨，要求散装、价格随行就市。"},
+  {name:"农友圈",tag:"动态",type:"dynamic",time:"昨天",region:"潍坊",text:"今日昌乐产区天气晴好，适合下地看货。"}
+];
+
+/* 身份配置：默认流 / 入口 / 我的聚合 */
+const ROLES={
+  none:{label:"未选择",def:"all",
+    entries:[["📈","行情大厅","/pages/quote/hall"],["🚚","拼单拼车","/pages/activity/hall"],["🌾","农场基地","/pages/farm/hall"]],
+    mine:["我的发布","我收藏的帖子","我关注的人","绑定设置"],
+    note:"未选身份按本地最新供需混排，引导选择但不阻断浏览。"},
+  supply:{label:"供货方",def:"supply",
+    entries:[["📦","我有货","#"],["📈","发报价","/pages/quote/publish"],["🌾","登记基地","/pages/farm/publish"]],
+    mine:["我发布的货源","我的基地","我的报价","参与的活动"],
+    note:"默认流供应优先；首屏突出我有货 / 发报价 / 登基地。"},
+  demand:{label:"求购方",def:"demand",
+    entries:[["🔍","找货","#"],["✍️","发求购","#"],["📈","行情大厅","/pages/quote/hall"]],
+    mine:["我的收藏","浏览记录","我发的求购"],
+    note:"默认流求购 + 行情比价优先；快捷入口找货 / 发求购 / 行情。"},
+  agent:{label:"代办",def:"all",
+    entries:[["🔁","代发布","#"],["🗂️","我的代发","#"]],
+    mine:["代发记录","代发联系人信息"],
+    note:"供需混排不占满首屏；代发布带出代发人姓名 / 电话 / 组织（agent_* 字段）。"}
+};
+
+const VIEWS=[
+  {key:"home",label:"首页"},
+  {key:"resource",label:"新商机"},
+  {key:"publish",label:"发布"},
+  {key:"message",label:"消息"},
+  {key:"mine",label:"我的"}
+];
+const TABS=[["home","🏠","首页"],["resource","🗂️","新商机"],["publish","＋","发布"],["message","🔔","消息"],["mine","👤","我的"]];
+
+let state={role:"none",view:"home",filter:null,pubType:null};
+
+/* ================= 渲染 ================= */
+function render(){
+  renderRole(); renderNav(); renderTab(); renderScreen(); renderNotes();
+}
+
+function renderRole(){
+  const el=document.getElementById("roleSwitch");
+  el.innerHTML=Object.keys(ROLES).map(k=>
+    `<button class="${state.role===k?'active':''}" onclick="setRole('${k}')">${ROLES[k].label}</button>`).join("");
+}
+function renderNav(){
+  const v=VIEWS.find(x=>x.key===state.view);
+  document.getElementById("navbar").textContent=v.label;
+}
+function renderTab(){
+  document.getElementById("tabbar").innerHTML=TABS.map(t=>
+    `<div class="tab ${state.view===t[0]?'active':''}" onclick="setView('${t[0]}')"><span class="ico">${t[1]}</span><span>${t[2]}</span></div>`).join("");
+}
+
+function feedList(){
+  const r=ROLES[state.role];
+  let f=FEEDS;
+  const fil=state.filter||r.def;
+  if(fil!=="all") f=f.filter(p=>p.type===fil);
+  return f.map(p=>`
+    <div class="post">
+      <div class="pu"><div class="avatar">${p.name[0]}</div>
+        <div><div class="pn">${p.name} <span class="badge ${p.tag==='代发'?'b-agent':'b-self'}">${p.tag}</span></div>
+        <div class="pt">${p.region} · ${p.time}</div></div>
+      </div>
+      <div class="pc">${p.text}</div>
+      <div class="pmeta">
+        <span>📍 ${p.region}</span><span>👍 3</span><span>💬 1</span>
+        ${p.type!=='dynamic'?`<button class="btn-call" onclick="event.stopPropagation()">${p.tag==='代发'?'代发联系':'货主联系'}</button>`:""}
+      </div>
+    </div>`).join("");
+}
+
+function homeHtml(){
+  const r=ROLES[state.role];
+  const tabs=[["all","全部"],["supply","供应"],["demand","求购"]];
+  const fil=state.filter||r.def;
+  return `
+    <div class="banner">
+      <div class="bt">谷粒桥信息 · 县域农品供需平台</div>
+      <div class="bs">供货 / 求购 / 行情 / 拼单拼车，一站对接</div>
+      <div class="role-tag-me">当前视角：${r.label}</div>
+    </div>
+    <div class="grid">${r.entries.map(e=>`<div class="g" onclick="go('${e[2]}')"><div class="gi" style="background:rgba(46,139,87,.12)">${e[0]}</div><div class="gn">${e[1]}</div></div>`).join("")}</div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">行情速览</span><span class="card-more">更多 ›</span></div>
+      <div class="chip-row">${QUOTES.map(q=>`<div class="chip"><div class="ct">${q.title}</div><div class="cp"><span class="cn">${q.price}</span><span class="cu">${q.unit}</span></div><div class="cr">${q.region}</div><div class="no-call">比价 · 不留电话</div></div>`).join("")}</div>
+    </div>
+    <div class="feed-tabs">${tabs.map(t=>`<div class="ft ${fil===t[0]?'active':''}" onclick="setFilter('${t[0]}')">${t[1]}</div>`).join("")}</div>
+    ${feedList()}
+    <div style="height:16px"></div>`;
+}
+
+function resourceHtml(){
+  return `
+    <div class="card"><div class="card-head"><span class="card-title">资源中心</span><span class="card-more">三大独立大厅</span></div></div>
+    ${FARMS.map(f=>`<div class="hall-card"><div class="cover">${f.emoji}</div><div style="flex:1"><div class="fn">${f.name}</div><div class="fmeta">${f.tags.map(t=>`<span class="tag-mini">${t}</span>`).join("")}</div><div class="fmeta">📍 ${f.region} · ${f.contact}</div></div></div>`).join("")}
+    ${ACTS.map(a=>`<div class="hall-card"><div class="cover">🚚</div><div style="flex:1"><div class="fn">${a.title}</div><div class="fmeta"><span class="tag-mini">${a.tag}</span>${a.region}</div><div class="fmeta">🕐 ${a.time} · ${a.contact}</div></div></div>`).join("")}
+    <div class="card"><div class="card-title" style="margin-bottom:6px">行情大厅</div><div class="fmeta">按品类 / 地区筛选，纯比价，前台不展示电话。</div></div>
+    <div style="height:16px"></div>`;
+}
+
+const PUB_TYPES=[
+  {k:"supply-post",icon:"📦",name:"发供货帖",desc:"原生帖 · 货源供应"},
+  {k:"demand-post",icon:"🔍",name:"发求购",desc:"原生帖 · 采购需求"},
+  {k:"quote",icon:"📈",name:"我要报价",desc:"行情报价 fs_market_quotes"},
+  {k:"farm",icon:"🌾",name:"登记基地",desc:"农场基地 fs_farms"},
+  {k:"activity",icon:"🚚",name:"分货拼车",desc:"fs_activitys · 报名不成团"},
+  {k:"agent-publish",icon:"🤝",name:"代发布",desc:"代办 · 代发人三件套"}
+];
+function publishHtml(){
+  const pt=state.pubType;
+  let form="";
+  if(pt==="agent-publish"){
+    form=`<div class="form-box">
+      <div class="form-row"><label>代发人姓名 agent_name *</label><div class="inp req">请填写代发人姓名</div></div>
+      <div class="form-row"><label>代发人电话 agent_phone *</label><div class="inp req">请填写代发人电话</div></div>
+      <div class="form-row"><label>代发组织 agent_org</label><div class="inp">村社 / 合作社 / 代办点（选填）</div></div>
+      <div class="form-note">代发布内容同时记录货主信息；联系方式货主优先、代发备选。</div>
+    </div>`;
+  }else if(pt){
+    const map={"supply-post":"供货帖标题 / 描述 / 地区 / 数量单位","demand-post":"求购品类 / 数量 / 期望价格 / 地区","quote":"品类 / 价格 / 单位 / 地区","farm":"基地名称 / 主营品类 / 供应期 / 地区 / 图集","activity":"标题 / 分货或拼车 / 时间 / 地点 / 图集"};
+    form=`<div class="form-box">
+      <div class="form-row"><label>内容字段</label><div class="inp">${map[pt]||""}</div></div>
+      <div class="form-row"><label>地区 region_adcode</label><div class="inp">省 / 市 / 区 / 乡镇联动选择</div></div>
+      <div class="form-note">信息线不在线支付；活动仅报名登记，不成团、不下单。</div>
+    </div>`;
+  }
+  return `
+    <div class="pub-type">${PUB_TYPES.map(p=>`<div class="pub-item ${pt===p.k?'active':''}" onclick="setPub('${p.k}')"><span class="pi">${p.icon}</span><span class="pn2">${p.name}</span><span class="fmeta" style="font-size:10.5px;color:var(--sub)">${p.desc}</span></div>`).join("")}</div>
+    ${form}
+    ${pt?`<div style="padding:0 16px"><button class="btn-solid">提交</button></div>`:""}
+    <div style="height:16px"></div>`;
+}
+
+function messageHtml(){
+  return `
+    <div class="card">
+      <div class="post" style="padding:13px 0"><div class="pu"><div class="avatar">📢</div><div class="pn">系统通知</div></div></div>
+      <div class="post" style="padding:13px 0"><div class="pu"><div class="avatar">@</div><div class="pn">@提及我</div></div></div>
+      <div class="post" style="padding:13px 0"><div class="pu"><div class="avatar">💬</div><div class="pn">评论回复</div></div></div>
+    </div>
+    <div class="post"><div class="pu"><div class="avatar">王</div><div class="pn">王老板</div><div class="pt" style="margin-left:auto">10:20</div></div><div class="pc">明天几点到？</div></div>
+    <div style="height:16px"></div>`;
+}
+
+function mineHtml(){
+  const r=ROLES[state.role];
+  return `
+    <div class="me-head">
+      <div class="row"><div class="avatar" style="width:54px;height:54px;font-size:20px;background:rgba(255,255,255,.25)">测</div>
+        <div><div class="nick">测试用户</div><div class="uid">UID：900001 · 未绑手机号（示例）</div></div></div>
+      <div class="me-roles"><span class="mr">视角：${r.label}</span>${state.role==='agent'?'<span class="mr">代发身份</span>':''}</div>
+    </div>
+    <div class="me-grid">
+      ${r.mine.slice(0,4).map(m=>`<div class="mg"><span class="gi">🗂️</span>${m}</div>`).join("")}
+    </div>
+    <div class="me-menu">
+      <div class="me-row"><span class="mi">⭐</span><span class="ml">我收藏的帖子</span><span class="arrow">›</span></div>
+      <div class="me-row"><span class="mi">👥</span><span class="ml">我关注的人</span><span class="arrow">›</span></div>
+      <div class="me-row"><span class="mi">🔗</span><span class="ml">绑定设置（微信 / 手机）</span><span class="arrow">›</span></div>
+      <div class="me-row"><span class="mi">🔒</span><span class="ml">隐私设置</span><span class="arrow">›</span></div>
+      <div class="me-row"><span class="mi">🚪</span><span class="ml" style="color:var(--red)">退出登录</span><span class="arrow">›</span></div>
+    </div>
+    <div style="height:16px"></div>`;
+}
+
+function renderScreen(){
+  const map={home:homeHtml,resource:resourceHtml,publish:publishHtml,message:messageHtml,mine:mineHtml};
+  document.getElementById("screen").innerHTML=map[state.view]();
+}
+
+/* ================= 批注（对应真实表 / 接口 / 缺口） ================= */
+const NOTES={
+  home:{title:"首页",blocks:[
+    {b:"对应数据",items:["原生帖 fs_posts（group_id 分供货/求购/动态）","行情 fs_market_quotes（/api/marketquote/hall）","信息流 you-ran-api/waterlist"]},
+    {b:"本视角差异",items:[ROLES[state.role].note]},
+    {b:"现状缺口",items:["无 active_role / role_tags 存储","首页无按身份默认流与偏好筛选","行情条已接，货源/基地/活动未统一进候选集"]}
+  ]},
+  resource:{title:"新商机 · 资源中心",blocks:[
+    {b:"三大厅接口",items:["基地 /api/farm/farms · fs_farms","行情 /api/marketquote/hall · fs_market_quotes","拼车 /api/activity/activityList · fs_activitys"]},
+    {b:"口径",items:["行情纯比价、不留电话","活动报名登记，不在线支付不成团","Offer 货源台账后端在、前端不单独做大厅"]}
+  ]},
+  publish:{title:"发布分流",blocks:[
+    {b:"类型落点",items:["供货/求购帖 → fs_posts（more_info.post_type）","报价 → fs_market_quotes","基地 → fs_farms","分货拼车 → fs_activitys","代发布 → 四表 agent_name/agent_phone/agent_org"]},
+    {b:"现状缺口",items:["现发布 tab 直跳原生帖编辑器，无类型选择","代办代发聚合入口缺失","地区三级联动待接（任务 #69）"]}
+  ]},
+  message:{title:"消息",blocks:[
+    {b:"现状",items:["Fresns 私信 / 评论 / @ / 通知","本期不做社交化扩展，沿用自带体系"]}
+  ]},
+  min
+…（截断，原文共 20988 字）
+
+交付物（原文内联）：
+--- result_from_executor.json ｜ 582 字节 ｜ sha256 D5D6F7E2138A0C1F9FB755EB1202C9AEF6C356158177E582D7D50FF01507237A ---
+{
+  "task_id": "GULI-BRIDGE-001",
+  "supply": {
+    "label": "",
+    "home_default": "",
+    "entries": [],
+    "feed_tabs": [],
+    "publish_types": [],
+    "mine": [],
+    "cards": [],
+    "notes": []
+  },
+  "demand": {
+    "label": "",
+    "home_default": "",
+    "entries": [],
+    "feed_tabs": [],
+    "publish_types": [],
+    "mine": [],
+    "cards": [],
+    "notes": []
+  },
+  "open_questions": [
+    "缺少明确的 projectId。",
+    "要求先读取事实源，同时禁止读取文件系统；请提供事实源第 2、5、6 节原文。"
+  ]
+}
+
+机器核验结果（taskctl 直接读文件计算，已入证据。这部分不是给你复算的）：
+（本单未配置机器核验项）
+
+判定规则：
+1) 字数、条数、标签数、地址/电话/商品名是否逐字出现、有没有价格数字——一律以上面的机器核验结果为准。不得自行复算字数，不得以字数超限/不足驳回，也不得推翻机器已判过的项。
+2) 你只判机器判不了的三类：a) 某句能否在事实源里找到依据；b) 主观承诺或夸大（如「不费事」「更稳妥」「最好」）；c) 与事实源直接矛盾。
+3) 同一批事实同一套标准，不临时加严或放宽；新增判据必须写明对应验收标准的哪一条。
+4) 机器核验已判 FAIL 的项，直接 REJECT 并引用机器结论，不要另算。
+
+只输出一行 JSON，不要解释、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

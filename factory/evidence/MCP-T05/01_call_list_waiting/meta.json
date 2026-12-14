@@ -1,0 +1,10 @@
+{
+  "test_id": "MCP-T05",
+  "step": "call_list_waiting",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "http_status": 200,
+  "elapsed_s": 0.047,
+  "rpc_id": 1,
+  "token_fp": "ce751620ba0c005e",
+  "at": "2026-11-25T08:05:57+08:00"
+}

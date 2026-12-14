@@ -1,0 +1,53 @@
+{
+  "task_id": "GULI-LOCAL-002",
+  "project_id": "LOCAL",
+  "task_type": "research",
+  "title": "三类门店画像与卖点表（可说什么/不可说什么）",
+  "assigned_agent": "谷粒·执行01-MMX",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-002\\A01\\work\\GULI-BUSINESS.md",
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-002\\A01\\work\\LOCAL-PROMO.md"
+  ],
+  "input_hashes": {
+    "GULI-BUSINESS.md": "CAAA673AD858F7F94850FA72B8DFE9BD454613826E528C9C1B84C001633EDC71",
+    "LOCAL-PROMO.md": "D31789EB5DCD429F93F02962B313FE5FF8BE10FEED00FEF6B287391789AB7C8B"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "覆盖汽修/洗车、餐饮、农品三类",
+    "每类给主推项目、目标顾客、可说的话、不许说的话",
+    "不许出现真实门店名、电话、地址"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-11-25T16:10:50+08:00",
+  "updated_at": "2026-11-25T16:10:50+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "segments"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 0,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": []
+}

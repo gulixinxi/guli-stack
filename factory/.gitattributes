@@ -1,0 +1,4 @@
+# 证据按字节存：任何换行转换都会让 sha256 失效
+evidence/** -text
+factory.db binary
+graphify-out/graph.json merge=graphify

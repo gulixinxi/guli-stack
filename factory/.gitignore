@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+*.db-journal
+*.db-wal
+*.db-shm
+.eval-tmp/
+logs/
+_archive/
+.scratch*

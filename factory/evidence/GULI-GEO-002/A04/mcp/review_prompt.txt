@@ -1,0 +1,206 @@
+【独立复审】GULI-GEO-002 / A04
+@GPT 你只做复审，不执行任务、不改写产物、不调用其他 Bot。其他 Bot 不要回复。
+
+项目：GULI-GEO（projectId=GULI-GEO）。本条就是该项目的复审派单，直接按下面标准判，
+不必另找项目群、不必要求补充 projectId；缺的只是这份提示词，不是你的权限。
+
+原始目标：官网新建站（本地版）：guliinfo.com 静态站骨架 + FAQ + JSON-LD
+验收标准：
+- 本地产出：sites/guliinfo/index.html、robots.txt、sitemap.xml、llms.txt 四个文件；不部署、不解析域名、不碰服务器
+- index.html 单页含：首屏定位一句、三项服务、FAQ 不少于 6 问、关于主体（昌乐谷粒信息科技服务中心，个体工商户）、Organization 与 FAQPage 的 JSON-LD
+- 缺事实处写「待补」，不许编电话、地址、资质编号、客户名、案例；不写排名第一/最好/保证被引用等承诺
+- 纯 CSS 无外部图片、无外部字体；页面标题与首页正文出现 guliinfo.com
+明确不做的事：
+（工单未写，按验收标准边界）
+
+交付物指纹（判定以指纹和本地文件为准）：
+| 文件 | 字节 | sha256 | 本地路径 |
+|---|---|---|---|
+| index.html | 28487 | F242E9FA83B20EDC53BAC56FC99118F62C93914C5ACB5652D3B24BCB9222B971 | D:\guli\projects\guli-factory\evidence\GULI-GEO-002\A04\out\index.html |
+| robots.txt | 66 | ED3EFE290CCCEC138AF6814C73D75C9A773FAE5AD168DD08D24B53420D6836D2 | D:\guli\projects\guli-factory\evidence\GULI-GEO-002\A04\out\robots.txt |
+| sitemap.xml | 164 | 3D7BB3F3D2E7FB9B44044271F719D7C44EEAC8C726CB459C3C2D70043B47D01D | D:\guli\projects\guli-factory\evidence\GULI-GEO-002\A04\out\sitemap.xml |
+| llms.txt | 1960 | 622AD86FEF5DD1861C5B6466A7FF62AE71303748B7E29AAFDB157D430BD8ACD5 | D:\guli\projects\guli-factory\evidence\GULI-GEO-002\A04\out\llms.txt |
+
+复审方法：
+1) 先核对本地路径上的文件是否存在、sha256 是否与上表一致；能读文件就直接读全文再判定。
+2) 下面的摘要是定位用的，可能被截断：截断不算缺项，但摘要里没出现的东西也不许当成"已具备"。
+3) 指纹与文件不符、文件缺失、账本不完整，一律按证据不可信处理。
+
+交付物（截断展示，仅供定位）：
+[index.html]
+<!doctype html>
+<html lang='zh-CN'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <meta name='description' content='昌乐谷粒信息科技服务中心（个体工商户）官网：主体信息、服务方向（生成式引擎可见性监测、官网与内容建设、运营复盘与巡检）、FAQ 与公开事实说明。三项服务方向均在建设中、待上线；对外承接范围以主体正式说明为准，未确认项标注待补。'>
+  <meta name='author' content='昌乐谷粒信息科技服务中心'>
+  <title>昌乐谷粒信息科技服务中心｜guliinfo.com</title>
+  <link rel='canonical' href='https://guliinfo.com/'>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #fffdf8;
+      --surface-strong: #173f35;
+      --ink: #18302a;
+      --muted: #64736d;
+      --line: #dce3dc;
+      --accent: #d9a441;
+      --accent-soft: #f4e6c7;
+      --focus: #246b58;
+      --shadow: 0 18px 45px rgba(24, 48, 42, 0.1);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 4%, rgba(217, 164, 65, 0.16), transparent 28rem),
+        linear-gradient(180deg, #fbfaf6 0%, var(--bg) 100%);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    a:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 4px;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 16px;
+      color: #fff;
+      background: var(--surface-strong);
+      border-radius: 10px;
+      transform: translateY(-160%);
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .container {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid rgba(220, 227, 220, 0.82);
+      background: rgba(251, 250, 246, 0.92);
+      backdrop-filter: blur(14px);
+    }
+
+    .header-inner {
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      font-weight: 760;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--surface-strong);
+      border-radius: 13px;
+      font-size: 20px;
+      box-shadow:
+…（截断，共 23028 字）
+
+[robots.txt]
+User-agent: *
+Allow: /
+
+Sitemap: https://guliinfo.com/sitemap.xml
+
+
+[sitemap.xml]
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://guliinfo.com/</loc>
+  </url>
+</urlset>
+
+
+[llms.txt]
+# guliinfo.com
+
+> 昌乐谷粒信息科技服务中心（个体工商户）的独立官网，面向山东潍坊昌乐县及周边本地服务场景。当前内容为本地静态站预览。
+
+## Pages
+
+- [首页](https://guliinfo.com/)：主体定位、三项服务方向（待上线）、关于主体、FAQ 与公开事实说明。
+
+## Services (planned, not launched / 规划方向，待上线)
+
+以下三项为规划中的服务方向，均处于建设阶段、未上线；条目描述的是建成后具备的能力。对外承接范围以主体正式说明为准，未确认项标注待补。
+
+- 生成式引擎可见性监测：建成后记录品牌提及、首推位次、官网引用、原始回答、可见引用与失败原因。
+- 官网与内容建设：建成后建设独立官网骨架、FAQ、事实口径及 Organization、FAQPage 结构化数据。
+- 运营复盘与巡检：建成后按周期汇总指标变化方向与幅度，检查 robots.txt、sitemap.xml、schema、llms.txt 及运行状态。
+
+## Confirmed facts
+
+- 主体全称：昌乐谷粒信息科技服务中心。
+- 主体类型：个体工商户。
+- 服务地区：山东潍坊昌乐县及周边。
+- 沟通语言：简体中文。
+- 独立官网域名：guliinfo.com。
+
+## Pending facts
+
+- 详细经营地址：待补。
+- 对外电话：待补。
+- 对外邮箱：待补。
+- 资质名称及编号：待补。
+- ICP 备案号：待补。
+- 正式上线、域名解析与 HTTPS 状态：待补。
+
+## Measurement policy
+
+- 品牌提及率、首推率、官网引用率仅记录基线与趋势。
+- 不承诺绝对数值、排名或 AI 引用结果。
+- 豆包采样仅在 Owner 授权后使用桌面或网页低频人工、半自动方式，按隔日一次执行。
+- 未运行记录单列为 NOT_RUN 并说明原因，不补跑、不编造数据。
+- guliinfo.com 按先备案、后放量执行；备案通过前仅作内部预览，不对外宣传、不进入内容分发。
+
+
+复审要求：
+1) 逐条比对交付物与「验收标准」，有缺项、编造、与输入矛盾 → 判 REJECT。
+2) 不要臆测未展示的内容；证据不足按 REJECT 处理（不确定不等于通过）。
+3) 字数、条数、编号、金额一律自己复算，不采信执行者自报的数字；复核结论只认你自己算出来的。
+4) 同一批事实、同一套标准：上次判过的写法这次不能临时改严或放宽；要改判必须写明「与上次判定的差异及依据」。
+5) 只输出一行 JSON，不要解释文字、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

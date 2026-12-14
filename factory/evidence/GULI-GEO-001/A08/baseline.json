@@ -1,0 +1,15 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A08",
+  "captured_at": "2026-12-13T18:32:40+08:00",
+  "note": "题库归位前基线",
+  "targets": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\data\\geo\\questions.json",
+      "existed": true,
+      "bytes": 12490,
+      "sha256": "08a37225a4641c36d60c0cee063079dfade90cb314566cba88d1ff335519ad9f",
+      "mtime": "2026-12-13T18:28:05+08:00"
+    }
+  ]
+}

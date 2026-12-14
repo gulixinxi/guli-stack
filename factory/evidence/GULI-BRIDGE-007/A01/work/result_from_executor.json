@@ -1,0 +1,80 @@
+{
+  "verdict": "FAIL",
+  "findings": [
+    {
+      "id": "MANIFEST-ORDER",
+      "severity": "blocking",
+      "title": "唯一 manifest 与执行顺序仍未完全闭合",
+      "evidence": [
+        "主文档 §4.1 声明前端 28 项、全量 43 项，§5 却写前端 33 项。按 manifest 实际编号统计，后端 15 项、前端编号 28 项；其中 F6 已作废、F19 为空号，因此可执行前端任务为 27 项、可执行总数为 42 项。33 项不存在对应口径。",
+        "《价格体系与资源页修订》§五的改动表包含 F20、F21、F22–F28，但其顺序未列出这 9 项。",
+        "《价格体系与资源页修订》§五把 F8、F13、F9、F12 等前端任务排在一部分后端任务之前，与主文档 §5“全部后端完成后再执行前端”的严格顺序冲突，且未声明两份顺序的主从关系。",
+        "主文档 §4.1 的 F6 行仍写“并入 F9 的筛选组改造”，但 F9 是行情双 tab，代办帖筛选实际由 F17 承接。",
+        "主文档 §七仍写“测试站 B1–B6 全跑通”，而 B6 已明确作废。"
+      ],
+      "metrics": {
+        "backend_active_tasks": 15.0,
+        "frontend_manifest_ids_including_cancelled_f6": 28.0,
+        "frontend_active_tasks": 27.0,
+        "total_ledger_slots_including_cancelled_f6": 43.0,
+        "total_active_tasks": 42.0,
+        "frontend_count_stated_in_execution_section": 33.0,
+        "supplement_sequence_omissions": 9.0
+      },
+      "impact": "执行人员无法确定唯一顺序和真实任务数量，可能漏做 F20–F28、误做已作废 F6，或在不同顺序口径下分批发版。",
+      "required_fix": [
+        "只保留一份权威执行顺序；若主文档 §5 为准，应把《价格体系与资源页修订》§五改为明确标注的从属子顺序，并补齐或明确排除全部任务。",
+        "统一任务计数口径，明确 F6 是否仅作为作废台账保留，并将 §5 的前端 33 项改为真实数字。",
+        "将 F6 的去向改指向 F17，将 §七的 B1–B6 改为当前有效后端范围。",
+        "校验每个 manifest 任务在权威顺序中恰好出现一次，且依赖项均位于依赖方之前。"
+      ]
+    },
+    {
+      "id": "PUBLISH-FIRST-LINE",
+      "severity": "blocking",
+      "title": "发布页首行结构在主文档中仍未按 C4 订正",
+      "evidence": [
+        "《价格体系与资源页修订》§8.1 C4 声称主文档已经改成“类型胶囊 + 发布到・分类两行”。",
+        "主文档 §2.4.1 仍写着首行“你在发 农产品·卖”加右侧“改”，与 §3.8.2 所述现状及 §9.2 的“顶部类型胶囊 + 将发到提示条”直接冲突。",
+        "该冲突会同时影响 F7、F14、F22–F27 的页面结构、身份提示位置和验收截图。"
+      ],
+      "impact": "主文档和补充文档会指导出两套不同的发布页首屏实现。",
+      "required_fix": [
+        "直接修订主文档 §2.4.1：明确顶部为类型胶囊，下一行是“将发到／分类”，浏览身份提示附着位置另行定死。",
+        "同步检查主文档 §1.6 中“露‘我要收’”等旧表述是否应改为“我卖／我收”双向 tab。"
+      ]
+    },
+    {
+      "id": "DIAMOND-EVENT-CONTRACT",
+      "severity": "blocking",
+      "title": "金刚位埋点的 variant 与 position 契约互相矛盾",
+      "evidence": [
+        "§8.1.1 定义的是配置变体：供货方、流通方、农资商、组织者、兜底，共五个；其中 seller 与 coop、buyer 与 agent 分别合并。",
+        "§8.5 的 DDL 注释却把 variant 写成 seller、coop、buyer、agent、agri_material、village_head、default 等身份码，而请求体又单独包含 role，导致 variant 到底是配置变体还是身份码无法确定。",
+        "§8.5 请求体规定 click 携带 position，但 DDL 注释写成“click 时为空”；diamond_key 的注释则正确写成 view 时为空。",
+        "请求规定 session_id 必传且服务端按 variant 与 session_id 去重 view，但表结构未给出对应的唯一约束，position、diamond_key 的空值规则也未在 DDL 中落实。"
+      ],
+      "impact": "B14 与 F21 即使都完成，也可能写入无法聚合的 variant 数据，并产生错误的曝光分母或点击位置缺失。",
+      "required_fix": [
+        "给出唯一的 variant 枚举及六身份到变体的映射；若需要同时保留身份维度，应明确使用独立的 variant 与 role 两个字段。",
+        "统一 DDL 与接口语义：view 的 diamond_key 为空，click 的 position 为有效位置，click 的 diamond_key 必填。",
+        "明确 session_id 的必填约束及服务端 view 去重实现，并补充 anonymous 的落库或推导规则。"
+      ]
+    }
+  ],
+  "blocking": [
+    {
+      "id": "MANIFEST-ORDER",
+      "reason": "任务数量口径仍冲突，补充顺序与主顺序并存且前者漏列 9 项，MANIFEST-ORDER 尚未闭合。"
+    },
+    {
+      "id": "PUBLISH-FIRST-LINE",
+      "reason": "主文档仍保留已被 C4 判定应废弃的发布页首行结构，会导致两套实现。"
+    },
+    {
+      "id": "DIAMOND-EVENT-CONTRACT",
+      "reason": "埋点 variant 枚举和 position 空值规则在 DDL 与接口之间直接冲突。"
+    }
+  ],
+  "task_id": "GULI-BRIDGE-007"
+}

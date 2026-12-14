@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>谷粒桥信息 · 三视角可点击原型（阶段 1 走查稿）</title>
+<style>
+  :root{
+    --green:#2E8B57; --green-2:#26bba8; --green-3:#50c27c;
+    --bg:#F8F8F8; --card:#FFF; --text:#303133; --sub:#909399; --line:#EFEFEF;
+    --red:#F56C6C; --blue:#409EFF; --orange:#E6A23C;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#E9EDF0;color:var(--text);min-height:100vh}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+  h1{font-size:20px;color:var(--green);margin-bottom:6px}
+  .sub{font-size:13px;color:var(--sub);margin-bottom:16px;line-height:1.7}
+
+  /* 身份切换 */
+  .role-bar{position:sticky;top:0;z-index:20;background:#E9EDF0;padding:10px 0 14px}
+  .role-bar .rb-title{font-size:12.5px;color:#555;margin-bottom:8px}
+  .role-switch{display:flex;gap:8px;flex-wrap:wrap}
+  .role-switch button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 15px;font-size:13.5px;cursor:pointer;color:var(--text)}
+  .role-switch button.active{background:var(--green);color:#fff;border-color:var(--green)}
+
+  .stage{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;align-items:flex-start}
+  .phone{width:390px;background:var(--bg);border-radius:34px;box-shadow:0 14px 40px rgba(0,0,0,.18);overflow:hidden;height:780px;display:flex;flex-direction:column;border:1px solid #eee;flex:0 0 390px}
+  .statusbar{height:36px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:600}
+  .navbar{padding:4px 18px 10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;position:relative}
+  .screen{flex:1;overflow-y:auto;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+  .tabbar{height:66px;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;padding-bottom:10px}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#909399;cursor:pointer}
+  .tab .ico{font-size:20px;line-height:1}
+  .tab.active{color:var(--green)}
+
+  .banner{margin:12px 16px 0;border-radius:18px;padding:22px 20px;color:#fff;background:linear-gradient(120deg,var(--green-2),var(--green-3),#7ac453)}
+  .banner .bt{font-size:16px;font-weight:700}.banner .bs{font-size:11.5px;opacity:.92;margin-top:6px}
+  .role-tag-me{display:inline-block;margin-top:8px;font-size:11px;background:rgba(255,255,255,.22);border-radius:8px;padding:3px 9px}
+
+  .grid{display:flex;background:#fff;border-radius:16px;margin:12px 16px 0;padding:18px 0}
+  .grid .g{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer}
+  .grid .gi{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:25px}
+  .grid .gn{font-size:12px;color:var(--green)}
+
+  .card{background:#fff;border-radius:16px;margin:12px 16px 0;padding:14px}
+  .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .card-title{font-size:14px;font-weight:600;color:var(--green)}
+  .card-more{font-size:11.5px;color:var(--sub)}
+  .chip-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+  .chip{flex:0 0 140px;background:var(--bg);border-radius:12px;padding:12px}
+  .chip .ct{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip .cp{margin-top:6px}.chip .cn{font-size:16px;font-weight:700;color:var(--red)}.chip .cu{font-size:10.5px;color:var(--sub);margin-left:4px}
+  .chip .cr{font-size:10.5px;color:var(--sub);margin-top:5px}
+  .chip .no-call{font-size:10px;color:#c0c4cc;margin-top:5px}
+
+  .feed-tabs{display:flex;background:#fff;margin:12px 16px 0;border-radius:16px 16px 0 0}
+  .feed-tabs .ft{flex:1;text-align:center;padding:12px 0;font-size:13px;color:var(--sub);cursor:pointer}
+  .feed-tabs .ft.active{color:var(--green);font-weight:600;border-bottom:2px solid var(--green)}
+  .post{padding:13px 16px;border-bottom:1px solid var(--line);background:#fff}
+  .post:last-child{border-bottom:0}
+  .pu{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex:0 0 36px}
+  .pn{font-size:13px;font-weight:600}.pt{font-size:10.5px;color:var(--sub)}
+  .pc{font-size:13.5px;line-height:1.6}
+  .pmeta{margin-top:7px;display:flex;gap:14px;font-size:10.5px;color:var(--sub);align-items:center}
+  .badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:8px;margin-right:5px}
+  .b-self{background:rgba(46,139,87,.12);color:var(--green)}.b-agent{background:rgba(64,158,255,.12);color:var(--blue)}
+  .btn-call{margin-left:auto;border:1px solid var(--green);color:var(--green);background:#fff;border-radius:12px;padding:4px 11px;font-size:11px;cursor:pointer}
+  .call-agent{color:var(--blue);border-color:var(--blue)}
+
+  .hall-card{display:flex;gap:11px;background:#fff;border-radius:16px;margin:12px 16px 0;padding:11px}
+  .cover{width:88px;height:88px;border-radius:12px;background:linear-gradient(135deg,#d8ecd9,#bfe3c6);display:flex;align-items:center;justify-content:center;font-size:30px;flex:0 0 88px}
+  .fn{font-size:14px;font-weight:600}.fmeta{font-size:11.5px;color:var(--sub);margin-top:5px}
+  .tag-mini{font-size:10px;background:var(--bg);color:var(--sub);border-radius:6px;padding:2px 7px;margin-right:5px}
+
+  .pub-type{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px 16px}
+  .pub-item{background:#fff;border-radius:16px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;border:1.5px solid transparent}
+  .pub-item.active{border-color:var(--green)}
+  .pub-item .pi{font-size:28px}.pub-item .pn2{font-size:13px;font-weight:600}
+  .form-box{background:#fff;border-radius:16px;margin:0 16px 14px;padding:14px}
+  .form-row{margin-bottom:12px}
+  .form-row label{display:block;font-size:12px;color:var(--sub);margin-bottom:6px}
+  .form-row .inp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:#bbb;background:var(--bg)}
+  .form-row .inp.req::after{content:" *";color:var(--red)}
+  .form-note{font-size:11px;color:var(--sub);line-height:1.6;margin-top:6px}
+  .btn-solid{background:var(--green);color:#fff;border-radius:14px;padding:11px 0;font-size:14px;border:0;width:100%;cursor:pointer}
+
+  .me-head{background:linear-gradient(135deg,var(--green-2),var(--green-3));padding:26px 20px 34px;color:#fff}
+  .me-head .row{display:flex;align-items:center;gap:13px}
+  .me-head .nick{font-size:19px;font-weight:700}.me-head .uid{font-size:11.5px;opacity:.9;margin-top:3px}
+  .me-roles{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .me-roles .mr{font-size:11px;background:rgba(255,255,255,.22);border-radius:9px;padding:4px 10px}
+  .me-grid{display:flex;flex-wrap:wrap;background:#fff;border-radius:16px;margin:-18px 16px 0;padding:14px 0}
+  .me-grid .mg{flex:0 0 25%;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:#555;padding:8px 0;cursor:pointer}
+  .me-grid .mg .gi{font-size:20px}
+  .me-menu{background:#fff;border-radius:16px;margin:12px 16px 0;overflow:hidden}
+  .me-row{display:flex;align-items:center;gap:11px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .me-row:last-child{border-bottom:0}.me-row .mi{font-size:18px;width:24px;text-align:center}.me-row .ml{flex:1;font-size:13.5px}.me-row .arrow{color:#c0c4cc}
+
+  .notes{flex:0 0 330px;background:#fff;border-radius:16px;padding:16px 18px}
+  .notes h3{font-size:14px;color:var(--green);margin-bottom:10px}
+  .notes .block{margin-bottom:14px}
+  .notes .bt2{font-size:12.5px;font-weight:600;margin-bottom:6px}
+  .notes ul{margin-left:16px}.notes li{font-size:12px;line-height:1.7;margin:4px 0;color:#444}
+  .notes .tag{display:inline-block;font-size:10px;background:rgba(46,139,87,.1);color:var(--green);border-radius:6px;padding:1px 7px;margin-right:4px}
+  .notes .warn{color:var(--orange)}
+  .placeholder{padding:60px 24px;text-align:center;color:var(--sub);font-size:13px;line-height:1.8}
+  @media (max-width:900px){.notes{flex:1 1 330px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>谷粒桥信息 · 三视角可点击原型（阶段 1 开工前走查稿）</h1>
+  <div class="sub">切换顶部身份，观察首页默认流、快捷入口、筛选标签与"我的"页差异；底部五菜单可点。示例数据仅用于定 UI 与流程，字段对应真实测试库表。口径：信息线不收款；身份不改权限；行情纯比价不留电话；货源/基地/活动货主电话优先、代发备选。</div>
+
+  <div class="role-bar">
+    <div class="rb-title">当前身份（视角偏好，不授予后台权限）</div>
+    <div class="role-switch" id="roleSwitch"></div>
+  </div>
+
+  <div class="stage">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span>📶 📡 🔋</span></div>
+      <div class="navbar" id="navbar"></div>
+      <div class="screen" id="screen"></div>
+      <nav class="tabbar" id="tabbar"></nav>
+    </div>
+    <aside class="notes" id="notes"></aside>
+  </div>
+</div>
+
+<script>
+/* ================= 数据（对应测试库真实表字段） ================= */
+const QUOTES=[
+  {title:"西红柿 硬粉通货",price:"2.4",unit:"元/斤",region:"潍坊·昌乐",cat:"蔬菜"},
+  {title:"黄瓜 刺瓜",price:"1.8",unit:"元/斤",region:"潍坊·寿光",cat:"蔬菜"},
+  {title:"大姜 水洗姜",price:"3.2",unit:"元/斤",region:"潍坊·安丘",cat:"大宗"}
+];
+const FARMS=[
+  {name:"绿丰蔬菜种植基地",tags:["大棚蔬菜","西红柿"],region:"潍坊·昌乐",emoji:"🌾",contact:"货主 · 王老板"},
+  {name:"丰源草莓采摘园",tags:["草莓","采摘"],region:"潍坊·寿光",emoji:"🍓",contact:"代发 · 李经理"}
+];
+const ACTS=[
+  {title:"【分货】青州蔬菜拼车 周三发车",region:"青州→昌乐",tag:"分货",time:"2小时前",contact:"货主 · 张婶"},
+  {title:"【拼车】昌乐返程空车 求捎带",region:"昌乐→寿光",tag:"拼车",time:"5小时前",contact:"代发 · 李经理"}
+];
+const FEEDS=[
+  {name:"王老板",tag:"货主",type:"supply",time:"10分钟前",region:"昌乐",text:"昌乐大棚西红柿硬粉通货大量上市，欢迎看货，量大从优。"},
+  {name:"李经理",tag:"代发",type:"demand",time:"1小时前",region:"安丘",text:"代采购生姜 20 吨，附近产区优先，有意请电话联系。"},
+  {name:"张婶",tag:"货主",type:"supply",time:"3小时前",region:"寿光",text:"黄瓜明天可摘，大棚现摘现发，需要的老板留言。"},
+  {name:"赵采购",tag:"货主",type:"demand",time:"昨天",region:"昌乐",text:"求购大宗土豆 30 吨，要求散装、价格随行就市。"},
+  {name:"农友圈",tag:"动态",type:"dynamic",time:"昨天",region:"潍坊",text:"今日昌乐产区天气晴好，适合下地看货。"}
+];
+
+/* 身份配置：默认流 / 入口 / 我的聚合 */
+const ROLES={
+  none:{label:"未选择",def:"all",
+    entries:[["📈","行情大厅","/pages/quote/hall"],["🚚","拼单拼车","/pages/activity/hall"],["🌾","农场基地","/pages/farm/hall"]],
+    mine:["我的发布","我收藏的帖子","我关注的人","绑定设置"],
+    note:"未选身份按本地最新供需混排，引导选择但不阻断浏览。"},
+  supply:{label:"供货方",def:"supply",
+    entries:[["📦","我有货","#"],["📈","发报价","/pages/quote/publish"],["🌾","登记基地","/pages/farm/publish"]],
+    mine:["我发布的货源","我的基地","我的报价","参与的活动"],
+    note:"默认流供应优先；首屏突出我有货 / 发报价 / 登基地。"},
+  demand:{label:"求购方",def:"demand",
+    entries:[["🔍","找货","#"],["✍️","发求购","#"],["📈","行情大厅","/pages/quote/hall"]],
+    mine:["我的收藏","浏览记录","我发的求购"],
+    note:"默认流求购 + 行情比价优先；快捷入口找货 / 发求购 / 行情。"},
+  agent:{label:"代办",def:"all",
+    entries:[["🔁","代发布","#"],["🗂️","我的代发","#"]],
+    mine:["代发记录","代发联系人信息"],
+    note:"供需混排不占满首屏；代发布带出代发人姓名 / 电话 / 组织（agent_* 字段）。"}
+};
+
+const VIEWS=[
+  {key:"home",label:"首页"},
+  {key:"resource",label:"新商机"},
+  {key:"publish",label:"发布"},
+  {key:"message",label:"消息"},
+  {key:"mine",label:"我的"}
+];
+const TABS=[["home","🏠","首页"],["resource","🗂️","新商机"],["publish","＋","发布"],["message","🔔","消息"],["mine","👤","我的"]];
+
+let state={role:"none",view:"home",filter:null,pubType:null};
+
+/* ================= 渲染 ================= */
+function render(){
+  renderRole(); renderNav(); renderTab(); renderScreen(); renderNotes();
+}
+
+function renderRole(){
+  const el=document.getElementById("roleSwitch");
+  el.innerHTML=Object.keys(ROLES).map(k=>
+    `<button class="${state.role===k?'active':''}" onclick="setRole('${k}')">${ROLES[k].label}</button>`).join("");
+}
+function renderNav(){
+  const v=VIEWS.find(x=>x.key===state.view);
+  document.getElementById("navbar").textContent=v.label;
+}
+function renderTab(){
+  document.getElementById("tabbar").innerHTML=TABS.map(t=>
+    `<div class="tab ${state.view===t[0]?'active':''}" onclick="setView('${t[0]}')"><span class="ico">${t[1]}</span><span>${t[2]}</span></div>`).join("");
+}
+
+function feedList(){
+  const r=ROLES[state.role];
+  let f=FEEDS;
+  const fil=state.filter||r.def;
+  if(fil!=="all") f=f.filter(p=>p.type===fil);
+  return f.map(p=>`
+    <div class="post">
+      <div class="pu"><div class="avatar">${p.name[0]}</div>
+        <div><div class="pn">${p.name} <span class="badge ${p.tag==='代发'?'b-agent':'b-self'}">${p.tag}</span></div>
+        <div class="pt">${p.region} · ${p.time}</div></div>
+      </div>
+      <div class="pc">${p.text}</div>
+      <div class="pmeta">
+        <span>📍 ${p.region}</span><span>👍 3</span><span>💬 1</span>
+        ${p.type!=='dynamic'?`<button class="btn-call" onclick="event.stopPropagation()">${p.tag==='代发'?'代发联系':'货主联系'}</button>`:""}
+      </div>
+    </div>`).join("");
+}
+
+function homeHtml(){
+  const r=ROLES[state.role];
+  const tabs=[["all","全部"],["supply","供应"],["demand","求购"]];
+  const fil=state.filter||r.def;
+  return `
+    <div class="banner">
+      <div class="bt">谷粒桥信息 · 县域农品供需平台</div>
+      <div class="bs">供货 / 求购 / 行情 / 拼单拼车，一站对接</div>
+      <div class="role-tag-me">当前视角：${r.label}</div>
+    </div>
+    <div class="grid">${r.entries.map(e=>`<div class="g" onclick="go('${e[2]}')"><div class="gi" style="background:rgba(46,139,87,.12)">${e[0]}</div><div class="gn">${e[1]}</div></div>`).join("")}</div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">行情速览</span><span class="card-more">更多 ›</span></div>
+      <div class="chip-row">${QUOTES.map(q=>`<div class="chip"><div class="ct">${q.title}</div><div class="cp"><span class="cn">${q.price}</span><span class="cu">${q.unit}</span></div><div class="cr">${q.region}</div><div class="no-call">比价 · 不留电话</div></div>`).join("")}</div>
+    </div>
+    <div class="feed-tabs">${tabs.map(t=>`<div class="ft ${fil===t[0]?'active':''}" onclick="setFilter('${t[0]}')">${t[1]}</div>`).join("")}</div>
+    ${feedList()}
+    <div style="height:16px"></div>`;
+}
+
+function resourceHtml(){
+  return `
+    <div class="card"><div class="card-head"><span class="card-title">资源中心</span><span class="card-more">三大独立大厅</span></div></div>
+    ${FARMS.map(f=>`<div class="hall-card"><div class="cover">${f.emoji}</div><div style="flex:1"><div class="fn">${f.name}</div><div class="fmeta">${f.tags.map(t=>`<span class="tag-mini">${t}</span>`).join("")}</div><div class="fmeta">📍 ${f.region} · ${f.contact}</div></div></div>`).join("")}
+    ${ACTS.map(a=>`<div class="hall-card"><div class="cover">🚚</div><div style="flex:1"><div class="fn">${a.title}</div><div class="fmeta"><span class="tag-mini">${a.tag}</span>${a.region}</div><div class="fmeta">🕐 ${a.time} · ${a.contact}</div></div></div>`).join("")}
+    <div class="card"><div class="card-title" style="margin-bottom:6px">行情大厅</div><div class="fmeta">按品类 / 地区筛选，纯比价，前台不展示电话。</div></div>
+    <div style="height:16px"></div>`;
+}
+
+const PUB_TYPES=[
+  {k:"supply-post",icon:"📦",name:"发供货帖",desc:"原生帖 · 货源供应"},
+  {k:"demand-post",icon:"🔍",name:"发求购",desc:"原生帖 · 采购需求"},
+  {k:"quote",icon:"📈",name:"我要报价",desc:"行情报价 fs_market_quotes"},
+  {k:"farm",icon:"🌾",name:"登记基地",desc:"农场基地 fs_farms"},
+  {k:"activity",icon:"🚚",name:"分货拼车",desc:"fs_activitys · 报名不成团"},
+  {k:"agent-publish",icon:"🤝",name:"代发布",desc:"代办 · 代发人三件套"}
+];
+function publishHtml(){
+  const pt=state.pubType;
+  let form="";
+  if(pt==="agent-publish"){
+    form=`<div class="form-box">
+      <div class="form-row"><label>代发人姓名 agent_name *</label><div class="inp req">请填写代发人姓名</div></div>
+      <div class="form-row"><label>代发人电话 agent_phone *</label><div class="inp req">请填写代发人电话</div></div>
+      <div class="form-row"><label>代发组织 agent_org</label><div class="inp">村社 / 合作社 / 代办点（选填）</div></div>
+      <div class="form-note">代发布内容同时记录货主信息；联系方式货主优先、代发备选。</div>
+    </div>`;
+  }else if(pt){
+    const map={"supply-post":"供货帖标题 / 描述 / 地区 / 数量单位","demand-post":"求购品类 / 数量 / 期望价格 / 地区","quote":"品类 / 价格 / 单位 / 地区","farm":"基地名称 / 主营品类 / 供应期 / 地区 / 图集","activity":"标题 / 分货或拼车 / 时间 / 地点 / 图集"};
+    form=`<div class="form-box">
+      <div class="form-row"><label>内容字段</label><div class="inp">${map[pt]||""}</div></div>
+      <div class="form-row"><label>地区 region_adcode</label><div class="inp">省 / 市 / 区 / 乡镇联动选择</div></div>
+      <div class="form-note">信息线不在线支付；活动仅报名登记，不成团、不下单。</div>
+    </div>`;
+  }
+  return `
+    <div class="pub-type">${PUB_TYPES.map(p=>`<div class="pub-item ${pt===p.k?'active':''}" onclick="setPub('${p.k}')"><span class="pi">${p.icon}</span><span class="pn2">${p.name}</span><span class="fmeta" style="font-size:10.5px;color:var(--sub)">${p.desc}</span></div>`).join("")}</div>
+    ${form}
+    ${pt?`<div style="padding:0 16px"><button class="btn-solid">提交</button></div>`:""}
+    <div style="height:16px"></div>`;
+}
+
+function messageHtml(){
+  return `
+    <div class="card">
+      <div class="post" style="padding:13px 0"><div class="pu"><div class="avatar">📢</div><div class="pn">系统通知</div></div></div>
+      <div class="post" style="padding:13px 0"><div class="pu"><div class="avatar">@</div><div class="pn">@提及我</div></div></div>
+      <div class="post" style="padding:13px 0"><div class="pu"><div class="avatar">💬</div><div class="pn">评论回复</div></div></div>
+    </div>
+    <div class="post"><div class="pu"><div class="avatar">王</div><div class="pn">王老板</div><div class="pt" style="margin-left:auto">10:20</div></div><div class="pc">明天几点到？</div></div>
+    <div style="height:16px"></div>`;
+}
+
+function mineHtml(){
+  const r=ROLES[state.role];
+  return `
+    <div class="me-head">
+      <div class="row"><div class="avatar" style="width:54px;height:54px;font-size:20px;background:rgba(255,255,255,.25)">测</div>
+        <div><div class="nick">测试用户</div><div class="uid">UID：900001 · 未绑手机号（示例）</div></div></div>
+      <div class="me-roles"><span class="mr">视角：${r.label}</span>${state.role==='agent'?'<span class="mr">代发身份</span>':''}</div>
+    </div>
+    <div class="me-grid">
+      ${r.mine.slice(0,4).map(m=>`<div class="mg"><span class="gi">🗂️</span>${m}</div>`).join("")}
+    </div>
+    <div class="me-menu">
+      <div class="me-row"><span class="mi">⭐</span><span class="ml">我收藏的帖子</span><span class="arrow">›</span></div>
+      <div class="me-row"><span class="mi">👥</span><span class="ml">我关注的人</span><span class="arrow">›</span></div>
+      <div class="me-row"><span class="mi">🔗</span><span class="ml">绑定设置（微信 / 手机）</span><span class="arrow">›</span></div>
+      <div class="me-row"><span class="mi">🔒</span><span class="ml">隐私设置</span><span class="arrow">›</span></div>
+      <div class="me-row"><span class="mi">🚪</span><span class="ml" style="color:var(--red)">退出登录</span><span class="arrow">›</span></div>
+    </div>
+    <div style="height:16px"></div>`;
+}
+
+function renderScreen(){
+  const map={home:homeHtml,resource:resourceHtml,publish:publishHtml,message:messageHtml,mine:mineHtml};
+  document.getElementById("screen").innerHTML=map[state.view]();
+}
+
+/* ================= 批注（对应真实表 / 接口 / 缺口） ================= */
+const NOTES={
+  home:{title:"首页",blocks:[
+    {b:"对应数据",items:["原生帖 fs_posts（group_id 分供货/求购/动态）","行情 fs_market_quotes（/api/marketquote/hall）","信息流 you-ran-api/waterlist"]},
+    {b:"本视角差异",items:[ROLES[state.role].note]},
+    {b:"现状缺口",items:["无 active_role / role_tags 存储","首页无按身份默认流与偏好筛选","行情条已接，货源/基地/活动未统一进候选集"]}
+  ]},
+  resource:{title:"新商机 · 资源中心",blocks:[
+    {b:"三大厅接口",items:["基地 /api/farm/farms · fs_farms","行情 /api/marketquote/hall · fs_market_quotes","拼车 /api/activity/activityList · fs_activitys"]},
+    {b:"口径",items:["行情纯比价、不留电话","活动报名登记，不在线支付不成团","Offer 货源台账后端在、前端不单独做大厅"]}
+  ]},
+  publish:{title:"发布分流",blocks:[
+    {b:"类型落点",items:["供货/求购帖 → fs_posts（more_info.post_type）","报价 → fs_market_quotes","基地 → fs_farms","分货拼车 → fs_activitys","代发布 → 四表 agent_name/agent_phone/agent_org"]},
+    {b:"现状缺口",items:["现发布 tab 直跳原生帖编辑器，无类型选择","代办代发聚合入口缺失","地区三级联动待接（任务 #69）"]}
+  ]},
+  message:{title:"消息",blocks:[
+    {b:"现状",items:["Fresns 私信 / 评论 / @ / 通知","本期不做社交化扩展，沿用自带体系"]}
+  ]},
+  mine:{title:"我的",blocks:[
+    {b:"本视角聚合",items:[ROLES[state.role].mine.join("、")]},
+    {b:"现状缺口",items:["现有我的页以社区收藏/关注为主","缺业务发布聚合（货源/基地/报价/活动）","代办缺“我的代发”记录与联系人聚合"]}
+  ]}
+};
+function renderNotes(){
+  const n=NOTES[state.view];
+  let html=`<h3>走查批注 · ${n.title}</h3>`;
+  n.blocks.forEach(b=>{
+    html+=`<div class="block"><div class="bt2">${b.b}</div><ul>${b.items.map(i=>`<li>${i}</li>`).join("")}</ul></div>`;
+  });
+  html+=`<div class="block"><div class="bt2 warn">待拍板（见决策备忘）</div><ul><li>身份偏好落点：独立偏好表（推荐）vs more_info</li><li>原生帖方向字段 post_type 与存量回填</li><li>活动表补时间戳、报名联系人拆列</li></ul></div>`;
+  document.getElementById("notes").innerHTML=html;
+}
+
+/* ================= 交互 ================= */
+function setRole(k){state.role=k;state.filter=null;render();}
+function setView(v){state.view=v;render();}
+function setFilter(f){state.filter=f;render();}
+function setPub(k){state.pubType=k;render();}
+function go(u){if(u&&u!=="#"){/* 原型内不跳转，仅占位 */}render();}
+
+render();
+</script>
+</body>
+</html>

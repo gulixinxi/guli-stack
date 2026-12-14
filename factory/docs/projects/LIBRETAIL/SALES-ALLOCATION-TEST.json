@@ -1,0 +1,23 @@
+{
+  "status": "SALES_ALLOCATION_TEST_PASS",
+  "salesOrderNo": "3",
+  "allocatedQty": 6,
+  "poolBefore": 10,
+  "poolAfterAllocateBalance": 10,
+  "poolAfterAllocateReserved": 6,
+  "poolAfterShipBalance": 4,
+  "poolAfterShipReserved": 0,
+  "bookStockDelta": 4,
+  "movementQty": -6,
+  "releaseStatus": "confirmed",
+  "releaseQty": 4,
+  "poolAfterReleaseReserved": 6,
+  "cancelStatus": "cancelled",
+  "cancelReleasedQty": 4,
+  "poolAfterCancelReserved": 6,
+  "cancelMovements": 0,
+  "shippedCancelRejected": true,
+  "oversellRejected": true,
+  "oversellLeftAllocations": 0,
+  "note": "测试后清理销售单、分配、采购入库、批次、库存池和流水，并还原 book.stock_qty"
+}

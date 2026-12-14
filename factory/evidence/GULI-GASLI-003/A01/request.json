@@ -1,0 +1,68 @@
+{
+  "task_id": "GULI-GASLI-003",
+  "project_id": "GULI-GASLI",
+  "task_type": "code",
+  "title": "R1-② 席位统计与套餐台账落地",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R1-02-席位套餐台账-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R1-02-席位套餐台账-设计稿.md": "8DF394761D12B57417A4A145EEC1F479A7011B89E6EDF8301C756E03D1845F26",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "新增 subscription_plans 表(code unique/name/base_seats/includes_group/sort/status) 与 tenant_subscriptions 表(tenant_id/plan_code/seats_quota/period_start/period_end/status/pay_channel/amount_paid nullable/invoice_no/note/created_by)，迁移可回滚",
+    "种子三条目录档位 basic/standard/flagship，basic base_seats=3；现有演示租户补一条 active 占位订阅，amount_paid=null",
+    "SubscriptionService 收口：当前有效订阅按 tenant_id+status=active 取一条；seats_used 按 users 同 tenant 且 role in(owner,mgr,staff) 计数，remain=quota-used；operator/farmer/buyer/agent 不计席",
+    "operator 台账含列表与开通/续期/暂停/登记开票号，写操作挂 role:operator；门店 owner/mgr 只读本店所属租户席位占用，不能改套餐或加席",
+    "超席仅台账页告警提示不硬拦；续费按期留历史、旧条置 expired/cancelled，不另建独立缴费流水表",
+    "金额本步留空不编定价，pay_channel 固定 offline；不动 member_plans/group_settlements/memberships；不接在线支付、不做多级分销；不动信息线 Fresns"
+  ],
+  "checks": [
+    {
+      "type": "json_has_keys",
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "migration",
+        "subscription_service",
+        "operator_ledger",
+        "seat_readonly"
+      ]
+    }
+  ],
+  "depends_on": [
+    "GULI-GASLI-002"
+  ],
+  "weight": "heavy",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-12T23:58:29+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

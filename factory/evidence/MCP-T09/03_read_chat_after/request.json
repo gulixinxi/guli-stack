@@ -1,0 +1,11 @@
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "tools/call",
+  "params": {
+    "name": "read_chat",
+    "arguments": {
+      "group": "GULI-PILOT-001 隔离试点"
+    }
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "slots": [
+    {
+      "slot": "策划01",
+      "name": "谷粒·策划",
+      "role": "plan",
+      "executor": "codex",
+      "model": "gpt-6.2-sol",
+      "bot_id": null,
+      "instructions": "docs/agents/roles/plan-01.md",
+      "enabled": true
+    },
+    {
+      "slot": "执行01",
+      "name": "谷粒·执行",
+      "role": "exec",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3.1-Flash",
+      "bot_id": null,
+      "enabled": true,
+      "instructions": "docs/agents/roles/exec-01.md"
+    },
+    {
+      "slot": "复审01",
+      "name": "谷粒·复审",
+      "role": "review",
+      "executor": "codex",
+      "model": "gpt-6.2-sol",
+      "bot_id": null,
+      "enabled": true,
+      "instructions": "docs/agents/roles/review-01.md"
+    },
+    {
+      "slot": "口播01",
+      "name": "谷粒·口播",
+      "role": "video",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3",
+      "bot_id": null,
+      "instructions": "docs/agents/roles/口播手.md",
+      "enabled": false
+    },
+    {
+      "slot": "图文01",
+      "name": "谷粒·图文",
+      "role": "copy",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3",
+      "bot_id": null,
+      "instructions": "docs/agents/roles/图文手.md",
+      "enabled": false
+    },
+    {
+      "slot": "内容复审01",
+      "name": "谷粒·内容复审",
+      "role": "review",
+      "executor": "deepseek-api",
+      "model": "deepseek-v4-pro",
+      "bot_id": null,
+      "instructions": "docs/agents/roles/复核员.md",
+      "enabled": false
+    },
+    {
+      "slot": "产品",
+      "name": "谷粒·产品",
+      "role": "product",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3.1-Flash",
+      "bot_id": null,
+      "instructions": "docs/agents/roles/product-libretail.md",
+      "enabled": true
+    },
+    {
+      "slot": "供应链",
+      "name": "谷粒·供应链",
+      "role": "supply",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3.1-Flash",
+      "bot_id": null,
+      "instructions": "docs/agents/roles/supply-libretail.md",
+      "enabled": true
+    },
+    {
+      "slot": "零售",
+      "name": "谷粒·零售",
+      "role": "retail",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3.1-Flash",
+      "bot_id": null,
+      "instructions": "docs/agents/roles/retail-libretail.md",
+      "enabled": true
+    },
+    {
+      "slot": "架构",
+      "name": "谷粒·架构",
+      "role": "arch",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3.1-Flash",
+      "bot_id": null,
+      "instructions": "docs/agents/roles/arch-libretail.md",
+      "enabled": true
+    },
+    {
+      "slot": "验收",
+      "name": "谷粒·验收",
+      "role": "qa",
+      "executor": "codex",
+      "model": "gpt-6.2-sol",
+      "bot_id": null,
+      "instructions": "docs/agents/roles/qa-libretail.md",
+      "enabled": true
+    }
+  ]
+}

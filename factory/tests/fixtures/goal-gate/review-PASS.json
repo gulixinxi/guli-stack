@@ -1,0 +1,7 @@
+{
+  "verdict": "PASS",
+  "reviewerModel": "MiniMax-M2.5",
+  "executorModel": "deepseek-flash",
+  "reviewedAt": "2026-11-26T15:00:00.000Z",
+  "note": "fixture only: 只用于证明 PASS 分支可被脚本识别，不是真实复审记录。"
+}

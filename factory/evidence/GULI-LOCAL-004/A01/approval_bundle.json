@@ -1,0 +1,60 @@
+{
+  "task_id": "GULI-LOCAL-004",
+  "attempt_id": "A01",
+  "project_id": "LOCAL",
+  "title": "小红书图文脚本（封面+6 图）",
+  "executor": "minimax-api",
+  "agent": "谷粒·执行01-MMX",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "封面文案一句不超过 20 字，不喊'必看''爆款'",
+    "6 张图各自一个重点，每张文案不超过 25 字",
+    "结尾写清到店/私信方式，不写虚假优惠"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "cover",
+        "cards"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-004\\A01\\work\\result_from_executor.json",
+      "bytes": 556,
+      "sha256": "EF935635ABAAD5A4FBE078C3825AAD229C30A5614DB3D1C3B2990CBFA30B73B9",
+      "declared_sha256": "ef935635abaad5a4fbe078c3825aad229c30a5614db3d1c3b2990cbfa30b73b9",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-004\\A01\\work\\raw_reply.txt",
+      "bytes": 556,
+      "sha256": "EF935635ABAAD5A4FBE078C3825AAD229C30A5614DB3D1C3B2990CBFA30B73B9",
+      "declared_sha256": "ef935635abaad5a4fbe078c3825aad229c30a5614db3d1c3b2990cbfa30b73b9",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-004\\A01\\work\\prompt.txt",
+      "bytes": 4142,
+      "sha256": "535AB187118AA8A37C585AB6D927F70589B3FECEEA079A52924E1AC4480EA2B5",
+      "declared_sha256": "535ab187118aa8a37c585ab6d927f70589b3feceea079a52924e1ac4480ea2b5",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": null,
+    "by": null,
+    "at": null
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:53:05+08:00",
+  "note": "工作台签收",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "759509ae8282f4e44df54b05d2c23b0274f6cdf4fe994820a890f85ff3c45f21"
+}

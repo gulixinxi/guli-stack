@@ -1,0 +1,16 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"sent\":true,\"after\":1795565175658}"
+      }
+    ],
+    "structuredContent": {
+      "sent": true,
+      "after": 1795565175658
+    }
+  }
+}

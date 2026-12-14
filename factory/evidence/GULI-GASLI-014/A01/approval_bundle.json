@@ -1,0 +1,47 @@
+{
+  "task_id": "GULI-GASLI-014",
+  "attempt_id": "A01",
+  "project_id": "GULI-GASLI",
+  "title": "R3-③ 档案扩展字段回显：详情页车辆/宠物 profile_extra 属性按字典标签回显",
+  "executor": "doubao",
+  "agent": "谷粒·执行",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "边界：不改 vehicles/pets/profile_extra 表结构；不接短信/企微 ISV/订阅消息；不动团购交易/支付/退款/对账/分账/积分/卡券/优惠券/预约；不动信息线 Fresns，两线无互通，不新增分销佣金"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "vehicle_extra_display",
+        "pet_extra_display",
+        "empty_fallback",
+        "regression_ok",
+        "boundary_respected"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-014\\A01\\out\\customers__show.blade.php",
+      "bytes": 14191,
+      "sha256": "8FB3AE2D2608F96A863AC98D09522CBC6B76D153B3EB439B3D9CC5B79C20DACA",
+      "declared_sha256": "8fb3ae2d2608f96a863ac98d09522cbc6b76d153b3eb439b3d9cc5b79c20daca",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": "PASS",
+    "by": "内容复审01",
+    "at": "2026-12-13T23:22:23+08:00"
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T23:33:59+08:00",
+  "note": "",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "1770c1801d5894419a3d845608017d10f13ae801bc2c845d5705d1f15115324c"
+}

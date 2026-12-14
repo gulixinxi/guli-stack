@@ -1,0 +1,60 @@
+{
+  "task_id": "GULI-LOCAL-008",
+  "project_id": "LOCAL",
+  "task_type": "content",
+  "title": "昌乐县鸿源便利店 B 端推广素材包",
+  "assigned_agent": "谷粒·执行01-MMX",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-008\\A03\\work\\LOCAL-PROMO.md",
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-008\\A03\\work\\result_from_executor.json"
+  ],
+  "input_hashes": {
+    "LOCAL-PROMO.md": "52964FA58E42D3B3C7A17DC6D86B8E43F24E5DBF609EE27873159074A71DE1D6",
+    "result_from_executor.json": "7B87D11EE96CEE0F0022BE31D0585A67DD9666C1D7F67529AE90CB8666DEDFD3"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "必须写",
+    "试点门店，不得写成已有成功案例",
+    "输出必须精简：只交三个渠道的文案正文（抖音口播+封面、小红书封面+6格、朋友圈九宫格+1条文案），不要分镜表、不要重复的合规说明，整份 JSON 不超过 1200 字",
+    "讲述视角必须是谷粒（工厂）在向门店老板介绍工具；鸿源便利店只作为“试点门店”被提到一次，禁止写成店主向其他老板推荐",
+    "open_questions 只列真正卡发布的 3 条（地址、电话、主推项目），其余并入 notes 一句话"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A03",
+  "created_at": "2026-11-25T16:36:01+08:00",
+  "updated_at": "2026-11-25T16:41:57+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "douyin",
+        "xiaohongshu",
+        "moments",
+        "open_questions"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 1,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": [
+    "GULI-LOCAL-007"
+  ]
+}

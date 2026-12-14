@@ -1,0 +1,63 @@
+{
+  "task_id": "GULI-LOCAL-006",
+  "attempt_id": "A01",
+  "executor": "deepseek-api",
+  "exit_code": 0,
+  "started_at": "2026-11-25T16:13:31+08:00",
+  "finished_at": "2026-11-25T16:13:34+08:00",
+  "outputs": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-006\\A01\\work\\result_from_executor.json",
+      "bytes": 2538,
+      "sha256": "8E72420A8AB3258DD6557316E147ABA2B6D54B9AE1EE19EEE23BEB5C7CF7168D"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-006\\A01\\work\\raw_reply.txt",
+      "bytes": 2129,
+      "sha256": "51DEBA6C200B7A2D9BE986EED62CADFBBCC855800003D9477DE52BDB276EE03D"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-006\\A01\\work\\prompt.txt",
+      "bytes": 4749,
+      "sha256": "0FBA2DD80DA90DCF1131BABF4BA674AF4B7D9C836EA66FA6BD1BFDEDD925E6B5"
+    }
+  ],
+  "source": "executor-emitted",
+  "observed_identity": {
+    "pid": 23168,
+    "ppid": 49796,
+    "machine_fp": "e911561fdc68425d",
+    "host_fp": "f3e3da1688a66876",
+    "user_fp": "4a6b4f39dfb2b7ca",
+    "python_version": "3.13.18",
+    "cwd": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-006\\A01\\work",
+    "model_provider": "api.deepseek.com",
+    "model_identity_unverified": false,
+    "executor_declared": "deepseek-api",
+    "collected_at": "2026-11-25T16:13:31+08:00",
+    "extra": {
+      "response_model": "deepseek-flash",
+      "response_id": "71a9e356-c91f-472f-b346-5226faadadb5",
+      "elapsed_s": 2.876,
+      "usage": {
+        "prompt_tokens": 1340,
+        "completion_tokens": 547,
+        "total_tokens": 1887,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1340
+      },
+      "note": "模型身份来自响应回显，不是执行器自报"
+    }
+  },
+  "claimed_identity": {
+    "agent": "谷粒·复审01-DS",
+    "model": "deepseek-flash",
+    "endpoint": "https://api.deepseek.com/v1/chat/completions",
+    "declared_executor": "deepseek-api"
+  },
+  "stdout_sha256": null,
+  "stderr_sha256": null
+}

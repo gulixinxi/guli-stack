@@ -1,0 +1,32 @@
+{
+  "task_id": "GULI-BOT-001",
+  "attempt_id": "A02",
+  "executor": "deepseek-api",
+  "exit_code": 1,
+  "started_at": "2026-12-04T18:51:45+08:00",
+  "finished_at": "2026-12-04T18:51:45+08:00",
+  "outputs": [],
+  "source": "executor-emitted",
+  "observed_identity": {
+    "pid": 21784,
+    "ppid": 712,
+    "machine_fp": "e911561fdc68425d",
+    "host_fp": "f3e3da1688a66876",
+    "user_fp": "4a6b4f39dfb2b7ca",
+    "python_version": "3.13.18",
+    "cwd": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BOT-001\\A02\\work",
+    "model_provider": null,
+    "model_identity_unverified": true,
+    "executor_declared": "deepseek-api",
+    "collected_at": "2026-12-04T18:51:45+08:00"
+  },
+  "claimed_identity": {
+    "agent": "谷粒MiniMax",
+    "model": "deepseek-flash",
+    "endpoint": "https://api.deepseek.com/v1/chat/completions",
+    "declared_executor": "deepseek-api"
+  },
+  "stdout_sha256": null,
+  "stderr_sha256": null,
+  "failure_reason": "输入哈希不符: LOCAL-PROMO.md"
+}

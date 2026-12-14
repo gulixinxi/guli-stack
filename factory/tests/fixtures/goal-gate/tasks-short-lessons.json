@@ -1,0 +1,37 @@
+{
+  "version": "1.0",
+  "projectId": "LIBRETAIL",
+  "groupName": "图书馆配·项目组",
+  "groupId": "session-668cef35-cde8-4d65-b64f-641ed8f3090b",
+  "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+  "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+  "lessonsRef": "tests/fixtures/goal-gate/lessons-short.md",
+  "stages": [
+    {
+      "id": "G1",
+      "title": "G1 数据与库存底座",
+      "tasks": [
+        {
+          "id": "LIB-G1-01",
+          "bot": "谷粒·架构",
+          "weight": "heavy",
+          "task": "LIB-G1-01 写 schema/ADR：Organization、InventoryPool、StockMovement、InventoryBatch",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "tests/fixtures/goal-gate/review-PASS.json",
+          "capabilityRef": "capabilities:libretail:schema"
+        },
+        {
+          "id": "LIB-G1-03",
+          "bot": "谷粒·验收",
+          "weight": "standard",
+          "task": "LIB-G1-03 建测试基线/invariant SQL：5 条 smoke + 对账全绿",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "tests/fixtures/goal-gate/review-PASS.json",
+          "capabilityRef": "capabilities:libretail:test"
+        }
+      ]
+    }
+  ]
+}

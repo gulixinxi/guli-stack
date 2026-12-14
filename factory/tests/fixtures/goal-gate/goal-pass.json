@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "rooms": {
+    "session-fixture-goal": {
+      "id": "session-fixture-goal",
+      "name": "图书馆配·项目组",
+      "goal": {
+        "id": "goal-fixture",
+        "revision": 3,
+        "status": "complete",
+        "title": "G1 数据与库存底座（夹具）",
+        "objective": "证明有证据、复审 PASS、lessons 3 条的 complete goal 能通过。",
+        "acceptance": "schema 可验证；测试基线可跑；复审 PASS；lessons 3 条。",
+        "constraints": ["只读夹具", "不接生产 state"],
+        "stages": [
+          {
+            "id": "s1",
+            "title": "G1 数据与库存底座",
+            "acceptance": "prisma validate 通过；5 条 smoke 全绿；对账 0 差异。",
+            "status": "passed",
+            "tasks": [
+              {
+                "id": "t1",
+                "botId": "bot-arch",
+                "task": "LIB-G1-01 写 schema/ADR：Organization、InventoryPool、StockMovement、InventoryBatch",
+                "status": "done",
+                "note": "夹具"
+              },
+              {
+                "id": "t2",
+                "botId": "bot-accept",
+                "task": "LIB-G1-03 建测试基线/invariant SQL：5 条 smoke + 对账全绿",
+                "status": "done",
+                "note": "夹具"
+              }
+            ],
+            "reworks": 0,
+            "evidence": "G1 通过：schema/ADR、测试基线、复审\nEV-01 type=file ref=docs/projects/LIBRETAIL/ADR-01.md sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nEV-02 type=command cmd=\"npx prisma validate\" exit=0\nEV-03 type=review ref=tests/fixtures/goal-gate/review-PASS.json verdict=PASS",
+            "passedAt": 1795700000000
+          }
+        ],
+        "current": 0,
+        "nudges": 0,
+        "by": "fixture",
+        "createdAt": 1795699000000,
+        "updatedAt": 1795700000000,
+        "startedAt": 1795699000000,
+        "endedAt": 1795700000000,
+        "events": [],
+        "counter": { "stage": 1, "task": 2 },
+        "summary": "夹具：G1 有证据通过。",
+        "evidence": "complete：EV-01 type=file ref=docs/projects/LIBRETAIL/ADR-01.md sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  }
+}

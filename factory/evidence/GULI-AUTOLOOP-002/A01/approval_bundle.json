@@ -1,0 +1,66 @@
+{
+  "task_id": "GULI-AUTOLOOP-002",
+  "attempt_id": "A01",
+  "project_id": "AUTOLOOP",
+  "title": "第二屏交付单元：位置地图链接/营业时间/常见问题三条（mock 演示）",
+  "executor": "mock",
+  "agent": "谷粒·执行",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "产出 work/summary.json，含 task_id、attempt_id、executor、qty_grand_total、summaries 五个字段",
+    "summary.json 的 qty_grand_total=7.0（输入 docs/demo/m3_orders.csv 的 qty 求和）",
+    "回执 result.json 的 executor=mock、source=executor-emitted、exit_code=0",
+    "前置单 GULI-AUTOLOOP-001 未 VERIFIED 前不得开跑"
+  ],
+  "checks": [
+    {
+      "file": "work/summary.json",
+      "keys": [
+        "task_id",
+        "attempt_id",
+        "executor",
+        "qty_grand_total",
+        "summaries"
+      ],
+      "type": "json_has_keys"
+    },
+    {
+      "field": "qty_grand_total",
+      "file": "work/summary.json",
+      "type": "json_equals",
+      "value": 7.0
+    },
+    {
+      "file": "work/run.log",
+      "type": "file_exists"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-AUTOLOOP-002\\A01\\work\\summary.json",
+      "bytes": 272,
+      "sha256": "BA67BC8D2554E2BD48E323BE34D5B61BE13D9B6F9837BA29A9782A0966FA152C",
+      "declared_sha256": "ba67bc8d2554e2bd48e323be34d5b61be13d9b6f9837ba29a9782a0966fa152c",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-AUTOLOOP-002\\A01\\work\\run.log",
+      "bytes": 120,
+      "sha256": "6B288CCADACCA70BC0FC99B749789DB81145A86F41124C313EAE3F0363BDB489",
+      "declared_sha256": "6b288ccadacca70bc0fc99b749789db81145a86f41124c313eae3f0363bdb489",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": null,
+    "by": null,
+    "at": null
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:57:59+08:00",
+  "note": "Owner 在工作台批量签收（批B/C/D）",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "7793b42f22af205694b66979c1eadf0da32a674dd83c8395df475d835ff4795f"
+}

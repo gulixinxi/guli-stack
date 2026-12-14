@@ -1,0 +1,40 @@
+{
+  "task_id": "GULI-FACTORY-001",
+  "attempt_id": "A01",
+  "executor": "mock",
+  "exit_code": 0,
+  "started_at": "2026-11-25T00:55:22+08:00",
+  "finished_at": "2026-11-25T00:55:22+08:00",
+  "outputs": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-FACTORY-001\\A01\\work\\summary.json",
+      "bytes": 268,
+      "sha256": "C79BEA9C27E91183C377C8EEA7AE60A255637D557AE4596F778469B923A7CEFE"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-FACTORY-001\\A01\\work\\run.log",
+      "bytes": 120,
+      "sha256": "CF6F3C8FDC3DE0C9A4DE992B77DFC9B4FF572C89BEBF1A06C337265BEE42B735"
+    }
+  ],
+  "observed_identity": {
+    "pid": 15588,
+    "ppid": 40336,
+    "machine_fp": "e911561fdc68425d",
+    "host_fp": "f3e3da1688a66876",
+    "user_fp": "4a6b4f39dfb2b7ca",
+    "python_version": "3.13.18",
+    "cwd": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-FACTORY-001\\A01\\work",
+    "model_provider": null,
+    "model_identity_unverified": true,
+    "executor_declared": "mock",
+    "collected_at": "2026-11-25T00:55:22+08:00"
+  },
+  "claimed_identity": {
+    "agent": "verifier",
+    "declared_executor": "mock"
+  },
+  "stdout_sha256": null,
+  "stderr_sha256": null,
+  "source": "executor-emitted"
+}

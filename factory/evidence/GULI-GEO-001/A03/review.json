@@ -1,0 +1,42 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A03",
+  "reviewer": "GPT",
+  "reviewer_model": "gpt-6.1-terra",
+  "verdict": "REJECT",
+  "reasons": [
+    "当前为单聊，项目事实须在对应项目群复审；projectId 已提供。"
+  ],
+  "checked": [
+    "NOT_RUN：本地文件、指纹、题目及验收标准均未核验。"
+  ],
+  "raw_reply": "{\"verdict\":\"REJECT\",\"reasons\":[\"当前为单聊，项目事实须在对应项目群复审；projectId 已提供。\"],\"checked\":[\"NOT_RUN：本地文件、指纹、题目及验收标准均未核验。\"]}",
+  "sent_at": "2026-12-13T17:40:08+08:00",
+  "reply_at": "2026-12-13T17:40:13+08:00",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "20eeb77e903bc052",
+  "prompt_sha256": "CAF42BC09BA9D3C70B477AD5275E6D4088913DB1EAA677F6AAF53826BEA443CA",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A03\\work\\result_from_executor.json",
+      "name": "result_from_executor.json",
+      "bytes": 12625,
+      "sha256": "653FDBAF2420B6276E093FBAF21B1C793EB44B26DA696342777CC6A7D743283B",
+      "mtime": "2026-12-13T17:39:59+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A03\\work\\raw_reply.txt",
+      "name": "raw_reply.txt",
+      "bytes": 12595,
+      "sha256": "1BB1E04D5B5A49752AAEA0389613E434C07F033345DFE4EBE0614F711E05C03F",
+      "mtime": "2026-12-13T17:39:59+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A03\\work\\prompt.txt",
+      "name": "prompt.txt",
+      "bytes": 15372,
+      "sha256": "6BB662F0F7F50253746D6038D76CF530927629145B5C6ECFA7D619497036A8C7",
+      "mtime": "2026-12-13T17:37:45+08:00"
+    }
+  ]
+}

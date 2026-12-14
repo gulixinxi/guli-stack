@@ -1,0 +1,631 @@
+【本机直连复审】GULI-BRIDGE-003 / A01
+你只做复审：不执行任务、不改写产物、不调用其他工具。你无法访问文件系统，判定只依据下面内联的原文。
+
+原始目标：供货/求购两视角原型视图规格（GPT 模型直连半）
+验收标准：
+- 只产出 supply 供货方、demand 求购方两视角；不做代办视角，不改 HTML 骨架/CSS，不落盘最终 HTML 文件
+- 字段对齐 brief 真实表与接口，不编造表外字段；拿不准填 null
+- 行情卡不留电话不可拨号；货源/基地/活动货主电话优先、代发备选；全稿无支付/成团/购买/钱包入口
+- 回执为单一 JSON，顶层含 task_id/supply/demand/open_questions
+明确不做的事：（按验收标准边界）
+
+事实源（原文内联，逐字核对用）：
+--- gpt-brief.md ｜ 6364 字节 ｜ sha256 EEF2EAFE255D2725AF69809481576CBEDF83745D22EC5B1FB584ABF2B613344C ---
+# GPT 工单规格：供货方 / 求购方两视角原型视图规格（GULI-BRIDGE-001）
+
+> 本文件是派给 GPT Bot 的事实源与切分边界。你只产出 **supply（供货方）** 与 **demand（求购方）** 两个视角的视图规格 JSON；代办视角、HTML 骨架、CSS 样式、状态机与最终合并由本机（豆包）完成，你不要写。
+
+## 1. 背景
+
+信息线自营小程序「谷粒桥信息」，Fresns 壳（Laravel）+ uniapp 前端，仅测试站 gl123-test。开工前要走查三视角原型。现版原型被 Owner 指出四个维度都要校准：视角划分与流程、布局与视觉、字段与业务口径、信息架构。你负责把供货、求购两视角按下面的真实表与口径重新梳理成结构化规格。
+
+## 2. 真实数据锚点（来自阶段 0 只读盘点，禁止编造表外字段）
+
+### 2.1 原生帖信息流 `fs_posts`（供货 / 求购 / 农友动态）
+- 字段：`user_id`、`group_id`(分组)、`title`、`content`、`more_info`(json)、地理标签、计数、`permissions`。
+- 分组 `fs_groups`：17 水果供货、18 蔬菜供货、19 大宗供货、20 采购求购、21 农资农具、22 场地流转、23 农友圈。
+- 方向字段待补：推荐写 `more_info.post_type`，取值 `supply`(供应) / `demand`(求购) / `dynamic`(动态)。
+- 信息流接口：`GET /api/you-ran-api/waterlist`。
+
+### 2.2 行情大厅 `fs_market_quotes`（纯比价）
+- 字段：`category_id`、`title`、`city`/`region_adcode`/`region_name`、`price`、`unit`、`source`、`phone`、`agent_name`/`agent_phone`/`agent_org`。
+- **硬口径：行情纯比价，前台不留电话、不可拨号**；`phone` 与代发字段在行情卡上一律不展示。
+- 接口：`GET /api/marketquote/hall`、`GET /api/marketquote/category/{id}`、`POST /api/marketquote/quotes`、`GET /api/marketquote/my-quotes`。
+
+### 2.3 农场基地 `fs_farms`
+- 字段：`name`、`category_id`/`main_categories`(json)、`supply_periods_json`、`long_supply`、`in_supply`、`region_adcode`/`region_name`/`village`、`phone`、`agent_*`、`intro`、`cover`、`images_json`、`video_url`、`status`、`likes`/`views`。
+- 联系规则：货主电话优先、代发人电话备选。
+- 接口：`GET /api/farm/farms`、`GET /api/farm/my-farms`、`POST /api/farm/farms`。
+
+### 2.4 拼单拼车 `fs_activitys` + 报名 `fs_activityapplys`
+- 字段：`title`/`content`/`filelist`(json)、`category`、经纬度/`place`、`region_adcode`/`region_name`、`playtimefrom`/`playtimeto`、`applynumber`、`phone`、`agent_*`。
+- **硬口径：活动仅报名登记，不在线支付、不成团、不下单**；`refund`/`share` 是旧支付残留，不在原型出现。
+- 接口：`GET /api/activity/activityList`、`GET /api/activity/activityInfo?aid=`、`POST /api/activity/activityApply`、`POST /api/activity/addActivity`。
+
+### 2.5 货源台账 `fs_offers`：后端在、前端不单独做大厅，留作台账备用，原型不设独立大厅入口。
+
+### 2.6 账号身份现状
+- 无经营身份字段；`fs_roles`/`fs_user_roles` 是 Fresns 权限组（管理员/封禁/待审/普通用户），**不是**供货/求购/代办身份，不可复用。
+- 身份偏好落点待拍板：推荐独立偏好表（`active_role`、`role_tags`、`region_adcode`、`category_ids`）；原型只需体现视角偏好，不体现权限。
+
+## 3. 五菜单（底部 tab，固定，不要改）
+
+首页 `home` ｜ 新商机 `resource`（资源中心：基地 / 行情 / 拼单拼车三大厅）｜ 发布 `publish` ｜ 消息 `message` ｜ 我的 `mine`。
+
+## 4. 两视角定义
+
+- **供货方 supply**：农户 / 货主 / 基地主。发货源帖、报价、登记基地、发分货。默认流供应优先；首屏突出「我有货 / 发报价 / 登记基地」。
+- **求购方 demand**：采购 / 商贩。发求购帖、看行情比价。默认流求购 + 行情优先；首屏突出「找货 / 发求购 / 行情大厅」。
+- 视角只影响默认排序、默认筛选与快捷入口，**不授予后台权限**。
+
+## 5. 红线（违反即退回）
+
+1. 不出现在线支付、下单、成团、购物车、会员购买、钱包、推广充值入口。
+2. 行情卡不展示电话、不可拨号；货源 / 基地 / 活动卡可联系，货主电话优先、代发备选。
+3. 不写库表中不存在的字段；拿不准的字段填 `null`，不要编造价格、门店名、电话。
+4. 不做代办视角；不输出代办的入口、聚合或表单。
+5. 价格只做示例区间或面议标注，不承诺收购价 / 售价。
+
+## 6. 回传 JSON 结构（只回这一个 JSON，不要代码块标记、不要解释）
+
+顶层字段：`task_id`、`supply`、`demand`、`open_questions`。
+
+每个视角对象结构：
+
+```
+{
+  "label": "供货方 | 求购方",
+  "home_default": "supply | demand | all",          // 首页默认信息流方向
+  "entries": [                                      // 首屏金刚区快捷入口（3 个左右）
+    {"icon": "emoji", "label": "入口名", "route": "前端页面路径或 #", "table": "落点表或 null"}
+  ],
+  "feed_tabs": [ {"key": "all|supply|demand", "label": "全部|供应|求购"} ],
+  "publish_types": [                                // 发布分流类型（按视角取舍）
+    {"key": "supply-post|demand-post|quote|farm|activity", "name": "类型名", "desc": "一句话说明", "table": "落点表", "fields": ["表单字段1", "字段2"]}
+  ],
+  "mine": ["我的页聚合项1", "聚合项2"],
+  "cards": [                                        // 首屏示例卡片 2-3 张，用于定 UI
+    {"kind": "post|quote|farm|activity", "title": "标题", "region": "地区", "meta": "副标题/数量/时间", "contact": "owner|agent|none"}
+  ],
+  "notes": ["本视角走查批注：对应表/接口、现状缺口"]
+}
+```
+
+`open_questions`：列出仍需 Owner 拍板、原型只能占位的口径项（如身份最终命名、必填字段、信息过期时长、联系方式脱敏策略）。
+
+## 7. 参考文件（可读，绝对路径）
+
+- 盘点底稿：`D:\guli\projects\gl123\docs\2026-12-01-阶段0-身份字段与四域映射底稿.md`
+- 决策备忘：`D:\guli\projects\gl123\docs\2026-12-01-阶段0-开工前决策项细化与推荐.md`
+- 现版原型（待校准）：`D:\guli\projects\gl123\docs\prototype\guli-bridge-roles-prototype.html`
+
+
+交付物（原文内联）：
+--- result_from_executor.json ｜ 8300 字节 ｜ sha256 38F3C13A1CAE1043F7D3C7DAED9393126B3A75129B3068948A9AF5F75F756122 ---
+{
+  "task_id": "GULI-BRIDGE-003",
+  "supply": {
+    "label": "供货方",
+    "home_default": "supply",
+    "entries": [
+      {
+        "icon": "📦",
+        "label": "我有货",
+        "route": "#",
+        "table": "fs_posts"
+      },
+      {
+        "icon": "📊",
+        "label": "发报价",
+        "route": "#",
+        "table": "fs_market_quotes"
+      },
+      {
+        "icon": "🌱",
+        "label": "登记基地",
+        "route": "#",
+        "table": "fs_farms"
+      }
+    ],
+    "feed_tabs": [
+      {
+        "key": "all",
+        "label": "全部"
+      },
+      {
+        "key": "supply",
+        "label": "供应"
+      },
+      {
+        "key": "demand",
+        "label": "求购"
+      }
+    ],
+    "publish_types": [
+      {
+        "key": "supply-post",
+        "name": "发货源",
+        "desc": "选择供货分组，填写货源标题与说明。",
+        "table": "fs_posts",
+        "fields": [
+          "group_id",
+          "title",
+          "content"
+        ]
+      },
+      {
+        "key": "quote",
+        "name": "发报价",
+        "desc": "登记品类、地区、价格、单位和来源，供行情比价。",
+        "table": "fs_market_quotes",
+        "fields": [
+          "category_id",
+          "title",
+          "city",
+          "region_adcode",
+          "region_name",
+          "price",
+          "unit",
+          "source"
+        ]
+      },
+      {
+        "key": "farm",
+        "name": "登记基地",
+        "desc": "填写基地资料、供应周期和货主联系方式。",
+        "table": "fs_farms",
+        "fields": [
+          "name",
+          "category_id",
+          "main_categories",
+          "supply_periods_json",
+          "long_supply",
+          "region_adcode",
+          "region_name",
+          "village",
+          "phone",
+          "intro",
+          "cover",
+          "images_json",
+          "video_url"
+        ]
+      },
+      {
+        "key": "activity",
+        "name": "发分货",
+        "desc": "发布分货时间、地点和说明，供参与者报名登记。",
+        "table": "fs_activitys",
+        "fields": [
+          "title",
+          "content",
+          "filelist",
+          "category",
+          "place",
+          "region_adcode",
+          "region_name",
+          "playtimefrom",
+          "playtimeto",
+          "phone"
+        ]
+      }
+    ],
+    "mine": [
+      "我的供货帖",
+      "我的报价",
+      "我的基地",
+      "我的活动"
+    ],
+    "cards": [
+      {
+        "kind": "post",
+        "title": "供货帖示例",
+        "region": null,
+        "meta": "面议",
+        "contact": "owner"
+      },
+      {
+        "kind": "farm",
+        "title": "基地卡示例",
+        "region": null,
+        "meta": null,
+        "contact": "owner"
+      },
+      {
+        "kind": "activity",
+        "title": "分货活动示例",
+        "region": null,
+        "meta": "报名登记",
+        "contact": "owner"
+      }
+    ],
+    "notes": [
+      "两视角底栏依次为首页 home、新商机 resource、发布 publish、消息 message、我的 mine。新商机包含基地、行情、拼单拼车三个大厅。fs_offers 用作后台备用台账。",
+      "首页通过 GET /api/you-ran-api/waterlist 读取 fs_posts，默认供应优先。供货分组来自 fs_groups，包括水果供货（17）、蔬菜供货（18）和大宗供货（19）。more_info.post_type 是待确认的方向字段，信息流接口的筛选参数为 null。",
+      "首屏三个快捷入口分别进入货源帖、报价、基地登记表单，实际前端路径待确认。报价通过 POST /api/marketquote/quotes 登记，通过 GET /api/marketquote/my-quotes 查询本人报价。",
+      "基地通过 POST /api/farm/farms 登记，通过 GET /api/farm/farms 和 GET /api/farm/my-farms 分别读取大厅和本人列表。",
+      "活动通过 POST /api/activity/addActivity 发布，通过 GET /api/activity/activityList 和 GET /api/activity/activityInfo?aid= 读取列表与详情。报名登记对应 POST /api/activity/activityApply 和 fs_activityapplys；我的活动列表接口为 null。",
+      "货源、基地、活动卡优先提供可用的货主电话，缺失时回退到可用的代发人电话，两者均缺失时隐藏联系操作。基地和活动的电话来源为各自表的 phone 和 agent_phone，原生货源帖的联系方式映射为 null。示例卡的 contact 表示展示场景。",
+      "视角偏好仅影响默认排序、筛选和快捷入口。fs_roles 与 fs_user_roles 对应 Fresns 权限组。"
+    ]
+  },
+  "demand": {
+    "label": "求购方",
+    "home_default": "demand",
+    "entries": [
+      {
+        "icon": "🔎",
+        "label": "找货",
+        "route": "#",
+        "table": "fs_posts"
+      },
+      {
+        "icon": "📝",
+        "label": "发求购",
+        "route": "#",
+        "table": "fs_posts"
+      },
+      {
+        "icon": "📊",
+        "label": "行情大厅",
+        "route": "#",
+        "table": "fs_market_quotes"
+      }
+    ],
+    "feed_tabs": [
+      {
+        "key": "all",
+        "label": "全部"
+      },
+      {
+        "key": "supply",
+        "label": "供应"
+      },
+      {
+        "key": "demand",
+        "label": "求购"
+      }
+    ],
+    "publish_types": [
+      {
+        "key": "demand-post",
+        "name": "发求购",
+        "desc": "在采购求购分组填写采购标题与需求说明。",
+        "table": "fs_posts",
+        "fields": [
+          "title",
+          "content"
+        ]
+      }
+    ],
+    "mine": [
+      "我的求购帖",
+      "我的报名"
+    ],
+    "cards": [
+      {
+        "kind": "post",
+        "title": "求购帖示例",
+        "region": null,
+        "meta": null,
+        "contact": "none"
+      },
+      {
+        "kind": "quote",
+        "title": "行情卡示例",
+        "region": null,
+        "meta": null,
+        "contact": "none"
+      },
+      {
+        "kind": "post",
+        "title": "可联系货源帖示例",
+        "region": null,
+        "meta": "面议",
+        "contact": "owner"
+      }
+    ],
+    "notes": [
+      "首页默认优先显示求购帖，同时在首屏展示行情比价卡。找货进入供应筛选，发求购进入求购帖表单，行情大厅进入行情列表。实际前端路径待确认。",
+      "原生帖通过 GET /api/you-ran-api/waterlist 读取。求购帖使用 fs_groups 的采购求购分组（20），表单落点为 fs_posts，group_id 由发布分流预设。原生帖发布接口及本人求购帖查询接口为 null。",
+      "行情大厅通过 GET /api/marketquote/hall 读取，分类通过 GET /api/marketquote/category/{id} 读取。行情卡仅展示比价信息，联系状态固定为 none，且无电话号码与拨号动作。",
+      "找货结果中的货源卡沿用货主电话优先、代发人电话备选的规则，两者均缺失时隐藏联系操作。求购帖联系方式口径待确认，示例采用 none。",
+      "我的报名对应 fs_activityapplys 的本人报名登记记录，查询接口为 null。"
+    ]
+  },
+  "open_questions": [
+    "确认供货方、求购方的最终显示名称，以及默认视角、切换后记忆和独立偏好表的落点。",
+    "确认是否采用 more_info.post_type，包括历史帖的方向归类、非供货和非求购分组在「全部」中的归属，以及 waterlist 支持的筛选和排序参数。",
+    "确认原生帖发布、本人原生帖、本人活动和本人报名的接口，以及快捷入口对应的前端路由。",
+    "确认每类发布表单的必填项和实际写入字段，包括报价地区与来源的输入规则、基地供应状态的生成方式，以及活动 applynumber 的含义和报名请求字段。",
+    "确认供货帖、求购帖、行情和活动的展示有效期，以及过期、结束和停止展示的口径。",
+    "确认原生货源帖的货主与代发人电话来源、求购帖是否允许联系，以及可联系卡片的脱敏、查看和拨号规则。"
+  ]
+}
+
+--- raw_reply.txt ｜ 7631 字节 ｜ sha256 B923C140EE590060DF01017E8F3FAC082DA4B5CE9E5A438412F2CCE5A46CDF3D ---
+{
+  "task_id": "GULI-BRIDGE-003",
+  "supply": {
+    "label": "供货方",
+    "home_default": "supply",
+    "entries": [
+      {
+        "icon": "📦",
+        "label": "我有货",
+        "route": "#",
+        "table": "fs_posts"
+      },
+      {
+        "icon": "📊",
+        "label": "发报价",
+        "route": "#",
+        "table": "fs_market_quotes"
+      },
+      {
+        "icon": "🌱",
+        "label": "登记基地",
+        "route": "#",
+        "table": "fs_farms"
+      }
+    ],
+    "feed_tabs": [
+      {"key": "all", "label": "全部"},
+      {"key": "supply", "label": "供应"},
+      {"key": "demand", "label": "求购"}
+    ],
+    "publish_types": [
+      {
+        "key": "supply-post",
+        "name": "发货源",
+        "desc": "选择供货分组，填写货源标题与说明。",
+        "table": "fs_posts",
+        "fields": ["group_id", "title", "content"]
+      },
+      {
+        "key": "quote",
+        "name": "发报价",
+        "desc": "登记品类、地区、价格、单位和来源，供行情比价。",
+        "table": "fs_market_quotes",
+        "fields": ["category_id", "title", "city", "region_adcode", "region_name", "price", "unit", "source"]
+      },
+      {
+        "key": "farm",
+        "name": "登记基地",
+        "desc": "填写基地资料、供应周期和货主联系方式。",
+        "table": "fs_farms",
+        "fields": ["name", "category_id", "main_categories", "supply_periods_json", "long_supply", "region_adcode", "region_name", "village", "phone", "intro", "cover", "images_json", "video_url"]
+      },
+      {
+        "key": "activity",
+        "name": "发分货",
+        "desc": "发布分货时间、地点和说明，供参与者报名登记。",
+        "table": "fs_activitys",
+        "fields": ["title", "content", "filelist", "category", "place", "region_adcode", "region_name", "playtimefrom", "playtimeto", "phone"]
+      }
+    ],
+    "mine": ["我的供货帖", "我的报价", "我的基地", "我的活动"],
+    "cards": [
+      {
+        "kind": "post",
+        "title": "供货帖示例",
+        "region": null,
+        "meta": "面议",
+        "contact": "owner"
+      },
+      {
+        "kind": "farm",
+        "title": "基地卡示例",
+        "region": null,
+        "meta": null,
+        "contact": "owner"
+      },
+      {
+        "kind": "activity",
+        "title": "分货活动示例",
+        "region": null,
+        "meta": "报名登记",
+        "contact": "owner"
+      }
+    ],
+    "notes": [
+      "两视角底栏依次为首页 home、新商机 resource、发布 publish、消息 message、我的 mine。新商机包含基地、行情、拼单拼车三个大厅。fs_offers 用作后台备用台账。",
+      "首页通过 GET /api/you-ran-api/waterlist 读取 fs_posts，默认供应优先。供货分组来自 fs_groups，包括水果供货（17）、蔬菜供货（18）和大宗供货（19）。more_info.post_type 是待确认的方向字段，信息流接口的筛选参数为 null。",
+      "首屏三个快捷入口分别进入货源帖、报价、基地登记表单，实际前端路径待确认。报价通过 POST /api/marketquote/quotes 登记，通过 GET /api/marketquote/my-quotes 查询本人报价。",
+      "基地通过 POST /api/farm/farms 登记，通过 GET /api/farm/farms 和 GET /api/farm/my-farms 分别读取大厅和本人列表。",
+      "活动通过 POST /api/activity/addActivity 发布，通过 GET /api/activity/activityList 和 GET /api/activity/activityInfo?aid= 读取列表与详情。报名登记对应 POST /api/activity/activityApply 和 fs_activityapplys；我的活动列表接口为 null。",
+      "货源、基地、活动卡优先提供可用的货主电话，缺失时回退到可用的代发人电话，两者均缺失时隐藏联系操作。基地和活动的电话来源为各自表的 phone 和 agent_phone，原生货源帖的联系方式映射为 null。示例卡的 contact 表示展示场景。",
+      "视角偏好仅影响默认排序、筛选和快捷入口。fs_roles 与 fs_user_roles 对应 Fresns 权限组。"
+    ]
+  },
+  "demand": {
+    "label": "求购方",
+    "home_default": "demand",
+    "entries": [
+      {
+        "icon": "🔎",
+        "label": "找货",
+        "route": "#",
+        "table": "fs_posts"
+      },
+      {
+        "icon": "📝",
+        "label": "发求购",
+        "route": "#",
+        "table": "fs_posts"
+      },
+      {
+        "icon": "📊",
+        "label": "行情大厅",
+        "route": "#",
+        "table": "fs_market_quotes"
+      }
+    ],
+    "feed_tabs": [
+      {"key": "all", "label": "全部"},
+      {"key": "supply", "label": "供应"},
+      {"key": "demand", "label": "求购"}
+    ],
+    "publish_types": [
+      {
+        "key": "demand-post",
+        "name": "发求购",
+        "desc": "在采购求购分组填写采购标题与需求说明。",
+        "table": "fs_posts",
+        "fields": ["title", "content"]
+      }
+    ],
+    "mine": ["我的求购帖", "我的报名"],
+    "cards": [
+      {
+        "kind": "post",
+        "title": "求购帖示例",
+        "region": null,
+        "meta": null,
+        "contact": "none"
+      },
+      {
+        "kind": "quote",
+        "title": "行情卡示例",
+        "region": null,
+        "meta": null,
+        "contact": "none"
+      },
+      {
+        "kind": "post",
+        "title": "可联系货源帖示例",
+        "region": null,
+        "meta": "面议",
+        "contact": "owner"
+      }
+    ],
+    "notes": [
+      "首页默认优先显示求购帖，同时在首屏展示行情比价卡。找货进入供应筛选，发求购进入求购帖表单，行情大厅进入行情列表。实际前端路径待确认。",
+      "原生帖通过 GET /api/you-ran-api/waterlist 读取。求购帖使用 fs_groups 的采购求购分组（20），表单落点为 fs_posts，group_id 由发布分流预设。原生帖发布接口及本人求购帖查询接口为 null。",
+      "行情大厅通过 GET /api/marketquote/hall 读取，分类通过 GET /api/marketquote/category/{id} 读取。行情卡仅展示比价信息，联系状态固定为 none，且无电话号码与拨号动作。",
+      "找货结果中的货源卡沿用货主电话优先、代发人电话备选的规则，两者均缺失时隐藏联系操作。求购帖联系方式口径待确认，示例采用 none。",
+      "我的报名对应 fs_activityapplys 的本人报名登记记录，查询接口为 null。"
+    ]
+  },
+  "open_questions": [
+    "确认供货方、求购方的最终显示名称，以及默认视角、切换后记忆和独立偏好表的落点。",
+    "确认是否采用 more_info.post_type，包括历史帖的方向归类、非供货和非求购分组在「全部」中的归属，以及 waterlist 支持的筛选和排序参数。",
+    "确认原生帖发布、本人原生帖、本人活动和本人报名的接口，以及快捷入口对应的前端路由。",
+    "确认每类发布表单的必填项和实际写入字段，包括报价地区与来源的输入规则、基地供应状态的生成方式，以及活动 applynumber 的含义和报名请求字段。",
+    "确认供货帖、求购帖、行情和活动的展示有效期，以及过期、结束和停止展示的口径。",
+    "确认原生货源帖的货主与代发人电话来源、求购帖是否允许联系，以及可联系卡片的脱敏、查看和拨号规则。"
+  ]
+}
+
+--- prompt.txt ｜ 7394 字节 ｜ sha256 9D6F5E5D1CB1DC4A8A28DAA954E696271FFB3EA69BCFC7929AEA777D4CD7842A ---
+【工单】GULI-BRIDGE-003 / A01
+任务：供货/求购两视角原型视图规格（GPT 模型直连半）
+验收标准：
+- 只产出 supply 供货方、demand 求购方两视角；不做代办视角，不改 HTML 骨架/CSS，不落盘最终 HTML 文件
+- 字段对齐 brief 真实表与接口，不编造表外字段；拿不准填 null
+- 行情卡不留电话不可拨号；货源/基地/活动货主电话优先、代发备选；全稿无支付/成团/购买/钱包入口
+- 回执为单一 JSON，顶层含 task_id/supply/demand/open_questions
+数据（内联，勿读其他文件、勿访问网络、勿调用任何工具）：
+[gpt-brief.md]
+# GPT 工单规格：供货方 / 求购方两视角原型视图规格（GULI-BRIDGE-001）
+
+> 本文件是派给 GPT Bot 的事实源与切分边界。你只产出 **supply（供货方）** 与 **demand（求购方）** 两个视角的视图规格 JSON；代办视角、HTML 骨架、CSS 样式、状态机与最终合并由本机（豆包）完成，你不要写。
+
+## 1. 背景
+
+信息线自营小程序「谷粒桥信息」，Fresns 壳（Laravel）+ uniapp 前端，仅测试站 gl123-test。开工前要走查三视角原型。现版原型被 Owner 指出四个维度都要校准：视角划分与流程、布局与视觉、字段与业务口径、信息架构。你负责把供货、求购两视角按下面的真实表与口径重新梳理成结构化规格。
+
+## 2. 真实数据锚点（来自阶段 0 只读盘点，禁止编造表外字段）
+
+### 2.1 原生帖信息流 `fs_posts`（供货 / 求购 / 农友动态）
+- 字段：`user_id`、`group_id`(分组)、`title`、`content`、`more_info`(json)、地理标签、计数、`permissions`。
+- 分组 `fs_groups`：17 水果供货、18 蔬菜供货、19 大宗供货、20 采购求购、21 农资农具、22 场地流转、23 农友圈。
+- 方向字段待补：推荐写 `more_info.post_type`，取值 `supply`(供应) / `demand`(求购) / `dynamic`(动态)。
+- 信息流接口：`GET /api/you-ran-api/waterlist`。
+
+### 2.2 行情大厅 `fs_market_quotes`（纯比价）
+- 字段：`category_id`、`title`、`city`/`region_adcode`/`region_name`、`price`、`unit`、`source`、`phone`、`agent_name`/`agent_phone`/`agent_org`。
+- **硬口径：行情纯比价，前台不留电话、不可拨号**；`phone` 与代发字段在行情卡上一律不展示。
+- 接口：`GET /api/marketquote/hall`、`GET /api/marketquote/category/{id}`、`POST /api/marketquote/quotes`、`GET /api/marketquote/my-quotes`。
+
+### 2.3 农场基地 `fs_farms`
+- 字段：`name`、`category_id`/`main_categories`(json)、`supply_periods_json`、`long_supply`、`in_supply`、`region_adcode`/`region_name`/`village`、`phone`、`agent_*`、`intro`、`cover`、`images_json`、`video_url`、`status`、`likes`/`views`。
+- 联系规则：货主电话优先、代发人电话备选。
+- 接口：`GET /api/farm/farms`、`GET /api/farm/my-farms`、`POST /api/farm/farms`。
+
+### 2.4 拼单拼车 `fs_activitys` + 报名 `fs_activityapplys`
+- 字段：`title`/`content`/`filelist`(json)、`category`、经纬度/`place`、`region_adcode`/`region_name`、`playtimefrom`/`playtimeto`、`applynumber`、`phone`、`agent_*`。
+- **硬口径：活动仅报名登记，不在线支付、不成团、不下单**；`refund`/`share` 是旧支付残留，不在原型出现。
+- 接口：`GET /api/activity/activityList`、`GET /api/activity/activityInfo?aid=`、`POST /api/activity/activityApply`、`POST /api/activity/addActivity`。
+
+### 2.5 货源台账 `fs_offers`：后端在、前端不单独做大厅，留作台账备用，原型不设独立大厅入口。
+
+### 2.6 账号身份现状
+- 无经营身份字段；`fs_roles`/`fs_user_roles` 是 Fresns 权限组（管理员/封禁/待审/普通用户），**不是**供货/求购/代办身份，不可复用。
+- 身份偏好落点待拍板：推荐独立偏好表（`active_role`、`role_tags`、`region_adcode`、`category_ids`）；原型只需体现视角偏好，不体现权限。
+
+## 3. 五菜单（底部 tab，固定，不要改）
+
+首页 `home` ｜ 新商机 `resource`（资源中心：基地 / 行情 / 拼单拼车三大厅）｜ 发布 `publish` ｜ 消息 `message` ｜ 我的 `mine`。
+
+## 4. 两视角定义
+
+- **供货方 supply**：农户 / 货主 / 基地主。发货源帖、报价、登记基地、发分货。默认流供应优先；首屏突出「我有货 / 发报价 / 登记基地」。
+- **求购方 demand**：采购 / 商贩。发求购帖、看行情比价。默认流求购 + 行情优先；首屏突出「找货 / 发求购 / 行情大厅」。
+- 视角只影响默认排序、默认筛选与快捷入口，**不授予后台权限**。
+
+## 5. 红线（违反即退回）
+
+1. 不出现在线支付、下单、成团、购物车、会员购买、钱包、推广充值入口。
+2. 行情卡不展示电话、不可拨号；货源 / 基地 / 活动卡可联系，货主电话优先、代发备选。
+3. 不写库表中不存在的字段；拿不准的字段填 `null`，不要编造价格、门店名、电话。
+4. 不做代办视角；不输出代办的入口、聚合或表单。
+5. 价格只做示例区间或面议标注，不承诺收购价 / 售价。
+
+## 6. 回传 JSON 结构（只回这一个 JSON，不要代码块标记、不要解释）
+
+顶层字段：`task_id`、`supply`、`demand`、`open_questions`。
+
+每个视角对象结构：
+
+```
+{
+  "label": "供货方 | 求购方",
+  "home_default": "supply | demand | all",          // 首页默认信息流方向
+  "entries": [                                      // 首屏金刚区快捷入口（3 个左右）
+    {"icon": "emoji", "label": "入口名", "route": "前端页面路径或 #", "table": "落点表或 null"}
+  ],
+  "feed_tabs": [ {"key": "all|supply|demand", "label": "全部|供应|求购"} ],
+  "publish_types": [                                // 发布分流类型（按视角取舍）
+    {"key": "supply-post|demand-post|quote|farm|activity", "name": "类型名", "desc": "一句话说明", "table": "落点表", "fields": ["表单字段1", "字段2"]}
+  ],
+  "mine": ["我的页聚合项1", "聚合项2"],
+  "cards": [                                        // 首屏示例卡片 2-3 张，用于定 UI
+    {"kind": "post|quote|farm|activity", "title": "标题", "region": "地区", "meta": "副标题/数量/时间", "contact": "owner|agent|none"}
+  ],
+  "notes": ["本视角走查批注：对应表/接口、现状缺口"]
+}
+```
+
+`open_questions`：列出仍需 Owner 拍板、原型只能占位的口径项（如身份最终命名、必填字段、信息过期时长、联系方式脱敏策略）。
+
+## 7. 参考文件（可读，绝对路径）
+
+- 盘点底稿：`D:\guli\projects\gl123\docs\2026-12-01-阶段0-身份字段与四域映射底稿.md`
+- 决策备忘：`D:\guli\projects\gl123\docs\2026-12-01-阶段0-开工前决策项细化与推荐.md`
+- 现版原型（待校准）：`D:\guli\projects\gl123\docs\prototype\guli-bridge-roles-prototype.html`
+输出要求：
+1) 只输出一个 JSON 对象，不要代码块标记，不要解释，不要寒暄。
+2) JSON 必须包含字段：task_id、supply、demand、open_questions。
+4) 数值必须从数据真实计算，保留两位小数；算不出来就写 null，不要编造。
+
+机器核验结果（taskctl 直接读文件计算，已入证据。这部分不是给你复算的）：
+- FAIL 文件存在 result_from_executor.json
+
+判定规则：
+1) 字数、条数、标签数、地址/电话/商品名是否逐字出现、有没有价格数字——一律以上面的机器核验结果为准。不得自行复算字数，不得以字数超限/不足驳回，也不得推翻机器已判过的项。
+2) 你只判机器判不了的三类：a) 某句能否在事实源里找到依据；b) 主观承诺或夸大（如「不费事」「更稳妥」「最好」）；c) 与事实源直接矛盾。
+3) 同一批事实同一套标准，不临时加严或放宽；新增判据必须写明对应验收标准的哪一条。
+4) 机器核验已判 FAIL 的项，直接 REJECT 并引用机器结论，不要另算。
+
+只输出一行 JSON，不要解释、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

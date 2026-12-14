@@ -1,0 +1,1 @@
+{"task_id":"GULI-LOCAL-012","total_orders":24.00,"total_amount":3410.75,"avg_amount":142.11}

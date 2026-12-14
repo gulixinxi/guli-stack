@@ -1,0 +1,64 @@
+{
+  "task_id": "GULI-GASLI-014",
+  "project_id": "GULI-GASLI",
+  "task_type": "code",
+  "title": "R3-③ 档案扩展字段回显：详情页车辆/宠物 profile_extra 属性按字典标签回显",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R3-03-档案扩展字段回显-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R3-03-档案扩展字段回显-设计稿.md": "6EF552D04AB8324C744AB77C99D043A476CB12B679698FC8BBBFACA86AEACF0D",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "边界：不改 vehicles/pets/profile_extra 表结构；不接短信/企微 ISV/订阅消息；不动团购交易/支付/退款/对账/分账/积分/卡券/优惠券/预约；不动信息线 Fresns，两线无互通，不新增分销佣金"
+  ],
+  "checks": [
+    {
+      "type": "json_has_keys",
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "vehicle_extra_display",
+        "pet_extra_display",
+        "empty_fallback",
+        "regression_ok",
+        "boundary_respected"
+      ]
+    }
+  ],
+  "depends_on": [
+    "GULI-GASLI-013"
+  ],
+  "weight": "heavy",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-13T22:55:04+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

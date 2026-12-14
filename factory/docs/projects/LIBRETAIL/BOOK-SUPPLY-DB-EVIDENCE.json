@@ -1,0 +1,112 @@
+{
+  "record_id": "BOOK-SUPPLY-DB-EVIDENCE-20261127",
+  "project": "book-wholesale",
+  "generated_at": "2026-11-27T07:10:00+08:00",
+  "status": "LIVE_CONNECTED",
+  "status_at_0710_probe": "CONFIG_FOUND_HOST_UNREACHABLE",
+  "superseded_by": "BOOK-SUPPLY-LIVE-CONNECTION.md",
+  "app_env": {
+    "path": "D:\\guli\\projects\\book-wholesale\\book-server\\.env",
+    "protocol": "mysql",
+    "host": "192.168.2.228",
+    "port": 63307,
+    "database": "book_supply",
+    "user": "root",
+    "password_present": true,
+    "password_disclosed": false
+  },
+  "navicat": {
+    "registry_key": "HKCU\\Software\\PremiumSoft\\Navicat\\Servers\\192.168.2.228",
+    "host": "192.168.2.228",
+    "port": 63307,
+    "user": "root",
+    "use_ssl": false,
+    "use_ssh": false,
+    "ask_password": false,
+    "password_saved": true,
+    "server_version": "9.1.0",
+    "cache_path": "C:\\Users\\Administrator\\Documents\\Navicat\\MySQL\\Servers\\192.168.2.228\\id_cache.db"
+  },
+  "schema_cache": {
+    "schema": "book_supply",
+    "refreshed_at": "2026-08-06T21:56:07+08:00",
+    "tables": 24,
+    "fields": 294,
+    "table_names": [
+      "book",
+      "book_category",
+      "price_compare_result",
+      "purchase_order",
+      "purchase_order_item",
+      "purchase_plan",
+      "purchase_plan_item",
+      "purchase_plan_supplier",
+      "purchase_receipt",
+      "purchase_receipt_item",
+      "quotation",
+      "quotation_item",
+      "supplier",
+      "supplier_api_config",
+      "supplier_catalog",
+      "supplier_quotation",
+      "supplier_user",
+      "sys_notification",
+      "sys_operation_log",
+      "sys_permission",
+      "sys_role",
+      "sys_role_permission",
+      "sys_user",
+      "sys_user_role"
+    ]
+  },
+  "schema_compare": {
+    "source": "D:\\guli\\projects\\book-wholesale\\book-server\\prisma\\schema.prisma",
+    "prisma_models": 24,
+    "prisma_scalar_fields": 294,
+    "missing_tables": [],
+    "extra_tables": [],
+    "missing_columns": [],
+    "extra_columns": [],
+    "result": "MATCH"
+  },
+  "chat2db": {
+    "config_path": "C:\\Users\\Administrator\\.chat2db-community\\release\\storage\\datasource\\datasource.json",
+    "mysql_book_supply_source": false,
+    "sources": [
+      {
+        "alias": "@192.168.2.228",
+        "type": "POSTGRESQL",
+        "host": "192.168.2.228",
+        "port": 5432,
+        "user": "gulidata",
+        "database": "guli_nocobase_v02_iso_test"
+      },
+      {
+        "alias": "@192.168.2.28",
+        "type": "SQLSERVER",
+        "host": "192.168.2.28",
+        "port": 1433,
+        "user": "sa",
+        "database": ""
+      }
+    ]
+  },
+  "connectivity": {
+    "local_ip": "192.168.2.200",
+    "target_host": "192.168.2.228",
+    "ping": "Destination host unreachable",
+    "arp_entry": false,
+    "port_63307": false,
+    "port_5432": false,
+    "interpretation": "目标主机不在线或不在同一可达网络，非单纯 MySQL 服务异常"
+  },
+  "writes_performed": false,
+  "migration_applied": false,
+  "next_actions": [
+    "确认 NAS 是否开机及是否与本机同一网段",
+    "主机恢复后先用 Navicat 做只读连接，执行 SELECT VERSION() 和 SHOW TABLES",
+    "再做 prisma db pull 或等价只读核对，确认索引与唯一约束",
+    "生成 baseline migration 草案，先不 apply",
+    "新建受限应用账号，不以 root 作为长期应用账号"
+  ]
+}

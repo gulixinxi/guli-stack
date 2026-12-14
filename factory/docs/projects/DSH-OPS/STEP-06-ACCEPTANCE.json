@@ -1,0 +1,141 @@
+{
+  "status": "STEP06_ACCEPTED",
+  "checks": [
+    {
+      "name": "bot_exists",
+      "ok": true,
+      "detail": "session-899ec67e-995a-4ac5-a7d9-e234f76416d2"
+    },
+    {
+      "name": "bot_name",
+      "ok": true,
+      "detail": "谷粒·GPT审稿"
+    },
+    {
+      "name": "bot_model",
+      "ok": true,
+      "detail": "openai-codex/gpt-6.2-sol"
+    },
+    {
+      "name": "bot_effort",
+      "ok": true,
+      "detail": "high"
+    },
+    {
+      "name": "bot_read_only",
+      "ok": true,
+      "detail": "read-only"
+    },
+    {
+      "name": "bot_no_capabilities",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "bot_instructions_no_tools",
+      "ok": true,
+      "detail": "instructions"
+    },
+    {
+      "name": "session_preset_read_only",
+      "ok": true,
+      "detail": "read-only"
+    },
+    {
+      "name": "session_sandbox_read_only",
+      "ok": true,
+      "detail": "read-only"
+    },
+    {
+      "name": "session_turns_4",
+      "ok": true,
+      "detail": 4
+    },
+    {
+      "name": "session_no_tool_ms",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "session_last_turn_4",
+      "ok": true,
+      "detail": 4
+    },
+    {
+      "name": "prereview_top_fields",
+      "ok": true,
+      "detail": "review_id,project_id,source_hash,model,sent_at,findings"
+    },
+    {
+      "name": "prereview_source_hash",
+      "ok": true,
+      "detail": "a07bf3ae504ec7229dfbe21648229c5009f5d770f03d3127686e23f972f51cad"
+    },
+    {
+      "name": "prereview_findings_3",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "name": "prereview_finding_fields",
+      "ok": true,
+      "detail": "six fields"
+    },
+    {
+      "name": "prereview_severity_enum",
+      "ok": true,
+      "detail": "severity"
+    },
+    {
+      "name": "usage_records_3",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "name": "usage_required_fields",
+      "ok": true,
+      "detail": "ts,review_id,project_id,model,input_tokens,output_tokens,status,stop_reason"
+    },
+    {
+      "name": "usage_all_ok",
+      "ok": true,
+      "detail": "status"
+    },
+    {
+      "name": "quota_weekly_snapshot",
+      "ok": true,
+      "detail": 100
+    },
+    {
+      "name": "quota_manual_cap_10",
+      "ok": true,
+      "detail": 10
+    },
+    {
+      "name": "quota_status",
+      "ok": true,
+      "detail": "QUOTA_SNAPSHOT_OK_MANUAL_WEEKLY_CAP"
+    },
+    {
+      "name": "evidence_STEP-06-emptyrun-ok.png",
+      "ok": true,
+      "detail": "STEP-06-emptyrun-ok.png"
+    },
+    {
+      "name": "evidence_STEP-06-permission-readonly.png",
+      "ok": true,
+      "detail": "STEP-06-permission-readonly.png"
+    },
+    {
+      "name": "evidence_STEP-06-codex-quota.png",
+      "ok": true,
+      "detail": "STEP-06-codex-quota.png"
+    },
+    {
+      "name": "evidence_STEP-06-prereview-3findings.png",
+      "ok": true,
+      "detail": "STEP-06-prereview-3findings.png"
+    }
+  ],
+  "failed": []
+}

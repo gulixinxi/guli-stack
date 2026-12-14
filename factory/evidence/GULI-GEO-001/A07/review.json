@@ -1,0 +1,53 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A07",
+  "reviewer": "GPT",
+  "reviewer_model": "gpt-6.1-terra",
+  "verdict": "REJECT",
+  "reasons": [
+    "按 A04 对同类交付的判据，派单指纹表中的 result_from_executor.json 第 3 行及 raw_reply.txt 第 3 行仍为 \"hash\": null，执行产物未提供可复算的题库 SHA256。归位后的 questions.json 已带有效哈希，但不能将执行产物的缺项当作已具备。",
+    "tree_before.json 与 tree_change.json 只覆盖 docs、data、sites、scripts；对范围外是否建库等未提供完整证据，不能据此确认全部禁止事项均未发生。"
+  ],
+  "checked": [
+    "2026-12-13 18:28:29 +08:00，Get-FileHash：result_from_executor.json 12685 bytes、487 行、9F8E6D1621FAF818052BB334B5C51C7DE4C5382CD4B572133271EB982180D058；raw_reply.txt 12655 bytes、486 行、7A4E135F2796BD0E2F444F013F97C156962E7E544441D4D1B5C19010BA842468；prompt.txt 15372 bytes、272 行、2E6DD3B4E674E4687D1A5622F10F22A66186B9B14FCDC8E508F14A8F0A9BDB67；out/questions.json 12490 bytes、493 行、08A37225A4641C36D60C0CEE063079DFADE90CB314566CBA88D1FF335519AD9F；均与派单一致，目标 data/geo/questions.json 与归位副本指纹一致。",
+    "独立解析并逐条对照本轮草案：执行产物及归位题库均为 80 个唯一编号，四类 24/24/20/12，等级 73/3/2/2，题干、类别归属、等级无差异。",
+    "归位题库按其声明口径复算 SHA256 为 2cca2d557229fa768ff11bbeb8f95bd2c954c580475be96620655a64d17dd974，与文件内 hash 一致。tree_before.json 和 tree_change.json 的 SHA256 均与账本一致，但未独立复现全范围变更检查。",
+    "与 A06 的差异：本次已把归位题库纳入交付指纹，且新增执行前目录基线；执行器声明值由无法按已知口径复算的非空值改为 null，仍未提供有效 hash。与 A04 对 null 的判定一致，本次仍为 REJECT。"
+  ],
+  "raw_reply": "{\"verdict\":\"REJECT\",\"reasons\":[\"按 A04 对同类交付的判据，派单指纹表中的 result_from_executor.json 第 3 行及 raw_reply.txt 第 3 行仍为 \\\"hash\\\": null，执行产物未提供可复算的题库 SHA256。归位后的 questions.json 已带有效哈希，但不能将执行产物的缺项当作已具备。\",\"tree_before.json 与 tree_change.json 只覆盖 docs、data、sites、scripts；对范围外是否建库等未提供完整证据，不能据此确认全部禁止事项均未发生。\"],\"checked\":[\"2026-12-13 18:28:29 +08:00，Get-FileHash：result_from_executor.json 12685 bytes、487 行、9F8E6D1621FAF818052BB334B5C51C7DE4C5382CD4B572133271EB982180D058；raw_reply.txt 12655 bytes、486 行、7A4E135F2796BD0E2F444F013F97C156962E7E544441D4D1B5C19010BA842468；prompt.txt 15372 bytes、272 行、2E6DD3B4E674E4687D1A5622F10F22A66186B9B14FCDC8E508F14A8F0A9BDB67；out/questions.json 12490 bytes、493 行、08A37225A4641C36D60C0CEE063079DFADE90CB314566CBA88D1FF335519AD9F；均与派单一致，目标 data/geo/questions.json 与归位副本指纹一致。\",\"独立解析并逐条对照本轮草案：执行产物及归位题库均为 80 个唯一编号，四类 24/24/20/12，等级 73/3/2/2，题干、类别归属、等级无差异。\",\"归位题库按其声明口径复算 SHA256 为 2cca2d557229fa768ff11bbeb8f95bd2c954c580475be96620655a64d17dd974，与文件内 hash 一致。tree_before.json 和 tree_change.json 的 SHA256 均与账本一致，但未独立复现全范围变更检查。\",\"与 A06 的差异：本次已把归位题库纳入交付指纹，且新增执行前目录基线；执行器声明值由无法按已知口径复算的非空值改为 null，仍未提供有效 hash。与 A04 对 null 的判定一致，本次仍为 REJECT。\"]}",
+  "sent_at": "2026-12-13T18:28:16+08:00",
+  "reply_at": "2026-12-13T18:29:28+08:00",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "20eeb77e903bc052",
+  "prompt_sha256": "4F2BBFA4F3138777229C5F688FEDE789B9AD51CA45AA010D80188AC4DD83B500",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A07\\work\\result_from_executor.json",
+      "name": "result_from_executor.json",
+      "bytes": 12685,
+      "sha256": "9F8E6D1621FAF818052BB334B5C51C7DE4C5382CD4B572133271EB982180D058",
+      "mtime": "2026-12-13T18:27:57+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A07\\work\\raw_reply.txt",
+      "name": "raw_reply.txt",
+      "bytes": 12655,
+      "sha256": "7A4E135F2796BD0E2F444F013F97C156962E7E544441D4D1B5C19010BA842468",
+      "mtime": "2026-12-13T18:27:57+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A07\\work\\prompt.txt",
+      "name": "prompt.txt",
+      "bytes": 15372,
+      "sha256": "2E6DD3B4E674E4687D1A5622F10F22A66186B9B14FCDC8E508F14A8F0A9BDB67",
+      "mtime": "2026-12-13T18:25:40+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A07\\out\\questions.json",
+      "name": "questions.json",
+      "bytes": 12490,
+      "sha256": "08A37225A4641C36D60C0CEE063079DFADE90CB314566CBA88D1FF335519AD9F",
+      "mtime": "2026-12-13T18:28:05+08:00"
+    }
+  ]
+}

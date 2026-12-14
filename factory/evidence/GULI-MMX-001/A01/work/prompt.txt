@@ -1,0 +1,15 @@
+【工单】GULI-MMX-001 / A01
+任务：农产品采购清单汇总（MiniMax 直连首单）
+验收标准：
+- 按 item 汇总数量与金额
+- 输出单条 JSON 汇总，不做解释
+数据（内联，勿读其他文件、勿访问网络）：
+[m3_orders.csv]
+item,qty,unit_price
+apple,5,3.2
+pear,2,4.5
+输出要求：
+1) 只输出一个 JSON 对象，不要代码块标记，不要解释。
+2) JSON 必须包含字段：item_count、total_qty、total_amount、currency。
+3) currency 必须等于 "CNY"
+4) 数值必须从数据真实计算，保留两位小数；算不出来就写 null，不要编造。

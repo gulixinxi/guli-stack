@@ -1,0 +1,1 @@
+{"task_id":"GULI-BRIDGE-001","supply":{"label":"","home_default":"","entries":[],"feed_tabs":[],"publish_types":[],"mine":[],"cards":[],"notes":[]},"demand":{"label":"","home_default":"","entries":[],"feed_tabs":[],"publish_types":[],"mine":[],"cards":[],"notes":[]},"open_questions":["缺少明确的 projectId。","要求先读取事实源，同时禁止读取文件系统；请提供事实源第 2、5、6 节原文。"]}

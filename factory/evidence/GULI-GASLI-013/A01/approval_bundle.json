@@ -1,0 +1,60 @@
+{
+  "task_id": "GULI-GASLI-013",
+  "attempt_id": "A01",
+  "project_id": "GULI-GASLI",
+  "title": "R3-② 素材富媒体/海报：私有模板单图上传存储、缩略图展示与删除",
+  "executor": "doubao",
+  "agent": "谷粒·执行",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "单图上传：私有模板 store/update 收 image 文件，public disk 落 marketing/YYYYMM，相对路径入 image 列；MIME 限 jpg/png/webp，单张 ≤5MB，非法格式或超限抛校验错误不落库；media_json 本期不启用",
+    "展示：素材库列表有图显示缩略图(object-fit cover)，查看/编辑回显已传图，无图不占位；内置稿不带图",
+    "删除：私有模板编辑可勾选移除已传图，image 置 null；不立即物理删文件；内置稿不可改图",
+    "副本引用：copy 时源有图则副本引用同一相对路径，不重复上传占盘；源无图副本 image=null",
+    "权限：仅 owner/mgr 可上传/更换/删除私有模板图，staff 只读；内置稿只读；审计并入 material.create/update 既有动作",
+    "回归：文本模板复制/另存/启停/编辑不破坏；改动文件 php -l 全过；列表/查看 200；非法上传被拒；图片不进剪贴板、不自动回填提醒或团购 note",
+    "边界：不建新表、不改 marketing_templates 列结构；不做设计器/AI 生图/视频/点赞收藏转发；不代发群发、不接短信订阅企微 ISV；不动团购交易/卡券积分/预约支付/对账分账；会员端不展示素材图；不接云存储；不动 Fresns、两线无互通、不新增分销佣金"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "upload_storage",
+        "image_display",
+        "copy_reference",
+        "permissions_boundary",
+        "boundary_respected"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-013\\A01\\out\\Web__MaterialController.php",
+      "bytes": 13156,
+      "sha256": "7FC7D26C9140D7C4CFF62BE0C76A9F3C2D3641D37010B810366FD75847C9187A",
+      "declared_sha256": "7fc7d26c9140d7c4cff62be0c76a9f3c2d3641d37010b810366fd75847c9187a",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-013\\A01\\out\\materials__index.blade.php",
+      "bytes": 12499,
+      "sha256": "3BD561C8817F4ECEF298A71A66315DE27F7925D2E8054F6C346080E817517C1C",
+      "declared_sha256": "3bd561c8817f4ecef298a71a66315de27f7925d2e8054f6c346080e817517c1c",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": "PASS",
+    "by": "内容复审01",
+    "at": "2026-12-13T22:27:44+08:00"
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T22:34:18+08:00",
+  "note": "Owner 签收：素材富媒体/海报单图上传、展示、移除、副本引用口径通过",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "e1c09d80f5b4ff9cdd97205c8ead254a36ba2f4725f6073d62ab0c42fadaf266"
+}

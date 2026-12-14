@@ -1,0 +1,52 @@
+{
+  "task_id": "GULI-SQD-003",
+  "project_id": "DEMO",
+  "task_type": "research",
+  "title": "代理记账月报模板骨架",
+  "assigned_agent": "谷粒DeepSeek",
+  "executor": "deepseek-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-SQD-003\\A01\\work\\BOOKKEEPING.md"
+  ],
+  "input_hashes": {
+    "BOOKKEEPING.md": "E7B120AB0FF91CEE788FEE0F4361A8AA78ABEAAF114EEA1FA79F3009107BC118"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "给出月度模板的字段与口径",
+    "不含任何客户凭证信息",
+    "只输出 JSON"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-11-25T13:22:36+08:00",
+  "updated_at": "2026-11-25T13:22:36+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "period",
+        "fields_count",
+        "sections"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 0,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": []
+}

@@ -1,0 +1,50 @@
+{
+  "protocol_version": "0.1",
+  "task_id": "GULI-DEEPSEEK-001",
+  "attempt_id": "A01",
+  "executor": "deepseek",
+  "exit_code": 0,
+  "source": "mcp-relay",
+  "observer": "factory-relay",
+  "transport": {
+    "endpoint": "http://127.0.0.1:8797/mcp",
+    "token_fp": "ce751620ba0c005e",
+    "evidence_dir": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-DEEPSEEK-001\\A01\\mcp",
+    "sent_at": "2026-11-25T08:46:39+08:00",
+    "reply_at": "2026-11-25T08:46:42+08:00",
+    "after": 1795567599438,
+    "reply_from": "谷粒 DeepSeek"
+  },
+  "outputs": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-DEEPSEEK-001\\A01\\result_from_executor.json",
+      "bytes": 89,
+      "sha256": "52BC83A5A50B42B8B7A6D610325157DC658CC099D05F9F2B1EEE122A5F224D31"
+    }
+  ],
+  "stdout_sha256": "0F1D1179DCCA7F45679341EDD433C925099C76A9AC8FE97CD5819550D915F3D0",
+  "stderr_sha256": null,
+  "observed_identity": {
+    "pid": 47548,
+    "ppid": 47316,
+    "machine_fp": "e911561fdc68425d",
+    "host_fp": "f3e3da1688a66876",
+    "user_fp": "4a6b4f39dfb2b7ca",
+    "python_version": "3.13.18",
+    "cwd": "D:\\guli\\projects\\guli-factory",
+    "model_provider": null,
+    "model_identity_unverified": true,
+    "executor_declared": "relay:deepseek",
+    "collected_at": "2026-11-25T08:46:46+08:00",
+    "observer": "factory-relay",
+    "note": "pid 为工厂中继进程，非执行器进程；执行器模型身份由 MCP 通道回传，未经签名"
+  },
+  "claimed_identity": {
+    "executor": "deepseek",
+    "agent": "谷粒 DeepSeek",
+    "model": null,
+    "declared_by": "task-envelope"
+  },
+  "failure_reason": null,
+  "created_at": "2026-11-25T08:46:46+08:00"
+}

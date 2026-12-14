@@ -1,0 +1,17 @@
+{
+  "status": "INVENTORY_BACKFILL_BEFORE",
+  "books": [
+    {
+      "id": "2",
+      "title": "深入理解计算机系统（第3版）",
+      "stockQty": 8
+    },
+    {
+      "id": "4",
+      "title": "从0到1",
+      "stockQty": 1
+    }
+  ],
+  "total": 9,
+  "capturedAt": "2026-11-27T00:52:30.091Z"
+}

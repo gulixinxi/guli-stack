@@ -1,0 +1,406 @@
+【本机直连复审】GULI-GASLI-017 / A01
+你只做复审：不执行任务、不改写产物、不调用其他工具。你无法访问文件系统，判定只依据下面内联的原文。
+
+原始目标：R3-⑥ 团购闭环只读摸底：下单→成团→提货→退款→结算逐环节已通/待补分级清单
+验收标准：
+- 四端一服务一通知逐环节给出代码证据(文件·方法)与状态判定
+- 清单按已通/骨架演示记账/代码小缺口/演示数据异常/后置资质/HITL 六类分级
+- 含演示库复核表(活动/订单/退款/结算/商品行数与不闭合点)
+- 本单只读摸底，不改控制器/服务/视图/路由/表结构；代码小缺口只记录定级不顺手修
+明确不做的事：（按验收标准边界）
+
+事实源（原文内联，逐字核对用）：
+--- R3-06-团购闭环摸底清单-设计稿.md ｜ 8447 字节 ｜ sha256 C485D03B58731FAF18218C3AF44B942B7385CFCB3EC488A03B46ADDC0E2ADFE3 ---
+# R3-⑥ 团购闭环只读摸底 · 已通/待补清单 · 设计稿
+
+> 项目：GULI-GASLI（经营线 / gasli-server）｜基线 `e3256b1`（main，R3-⑤ generic 档案编辑已签收）
+> 状态：**本单为只读摸底 / 跑测单**。通读控制器、服务、路由、视图与演示库，逐环节判定「已通 / 骨架演示记账 / 代码小缺口 / 演示数据异常 / 后置资质 / HITL」，产出一份清单；**不改任何交易代码、不改表结构、不动线上配置**。
+> 依据：交接文档《店掌柜-会员-团购-新对话交接文档》§六-4「团购业务闭环待核实：商品库/活动/订单/结算控制器与居民端、店主端页面已存在，但成团、提货核销、配送、佣金结算的完整闭环与边界需逐项跑测确认」。
+> 上游依赖：009（预约时段，独立域）、010（素材库）、011（通知骨架）、013（素材图）、016（档案编辑），均 OWNER_APPROVED；本单不依赖其改动即可摸底。
+
+## 一、要解决什么
+
+交接清单遗留：团购域只知道「控制器和页面存在」，没逐环节跑过一遍，分不清哪些环节真的通了、哪些只是演示记账占位、哪些是代码小缺口、哪些必须等资质或 Owner 拍板。本步把居民端下单→成团→提货→退款→结算整条链路，对照代码与演示库逐条核实，产出可追溯到文件/方法/表行的分级清单，作为后续是否排修复单、哪些后置的依据。
+
+## 二、摸底范围（四端一服务一通知）
+
+| 域 | 入口证据（基线 e3256b1） |
+|---|---|
+| 居民端小程序 | `GroupAppController`：`campaigns / campaignShow / storePage / orderStore / orders / orderShow`；路由 `routes/api.php` 91–98；页面 `mp-member/src/pages/group/{index,detail,orders,store}.vue` |
+| 店主端小程序 | `ShopAppController`：`home / orders / verify / products / campaignStore / bill`；路由 `routes/api.php` 105–110；页面 `mp-member/src/pages/shop/{index,orders,verify,campaign,bill}.vue` |
+| PC 后台 | `GroupProductController / GroupCampaignController / GroupOrderController / GroupSettlementController`；路由 `routes/web.php` 132–155；视图 `resources/views/group/{products,campaigns,orders,settlements,delivery_print}.blade.php` |
+| 成团判定服务 | `app/Services/GroupSettleService.php`：`settle(campaignId) / settleDue() / notify()`；命令 `SettleDueCampaigns`（`group:settle-due`，`--dry-run`）；`Kernel.php` 每 5 分钟调度 |
+| 通知 | `MemberPushService::send()`：成团 `group_formed`、退款 `group_refund` 模板 key 已映射；未配置/无 openid/无授权次数记 `skipped` 日志 |
+| 表 | `group_products / group_campaigns / group_orders / group_payments / group_refunds / group_settlements`；迁移 `2026_11_28_100001_group_buy_core.php` |
+
+## 三、现状盘点（代码 + 演示库双证据，摸底结论以本单回执清单为准）
+
+### 3.1 链路环节预判（待回执逐条落证据）
+
+**居民端**
+- 活动列表 / 详情 / 门店主页：公开读，带已售件数、门槛、可选门店信息。
+- 下单 `orderStore`：登录校验、活动存在、`active` 状态、未过 `end_at`、每人限购、库存校验；生成 `order_no` 与 4 位 `pickup_code`；订单直接置 `paid`，写一条 `group_payments`（`raw.mode=demo`，`out_trade_no/transaction_id=null`）。
+- 我的订单 / 详情：列表与详情只读；提货码仅 `formed/picked` 回传。
+- 顾客主动取消：状态标签里有 `cancelled`，但代码路径未设置该状态，居民端无取消接口。
+
+**店主端**
+- 本店订单 / 可开团商品 / 账单：只读。
+- 自主开团 `campaignStore`：校验 `group_on`、提货小区、商品在售、开团价不低于供货价、时间合法；落 `pending`、`created_from=store`，待平台审核。
+- 核销 `verify`：按本店 + 提货码查单，重复提货 409、非 `formed` 409，核销置 `picked`。
+
+**PC 后台**
+- 商品库：增改、上下架、删除。
+- 活动发布：平台/店主直发 `active`；门店提交走 `review`（operator）通过→`active` / 驳回→`cancelled`；`close` 手动结束；`settle` 手动触发成团判定。
+- 成团判定 `GroupSettleService::settle`：已付件数 ≥ 门槛 → 订单转 `formed`、活动置 `ended`、推成团通知；不足 → 整单转 `refunded`、写 `group_refunds`（reason 未成团）、推退款通知；判完活动置 `ended` 防重复判。
+- 订单列表 / 统计 / 提货清单：按门店汇总 `formed` 订单；`printDelivery` 按门店→商品归拢出打印单。
+- 后台核销 `pickup`：owner/mgr 本店，`formed`→`picked`；**不校验提货码**（与店主端 `verify` 口径不一致）。
+- 退款 `refund`：仅 operator，`paid/formed`→`refunded`，写 `group_refunds=success`；无微信退款回调，`out_refund_no/raw` 空。
+- 结算 `generate`：operator 按账期 + 门店去重生成；只结 `formed/picked` 的 GMV，退款单单列 `refund_amount`；佣金 `= GMV × commission_rate / 100`；`confirm` pending→confirmed，`pay` confirmed→paid，均为手动标记。
+- 店主账单 `bill`：只读结算单列表。
+
+### 3.2 演示库一致性观察（只读核对，不在本单修数）
+
+摸底时以 sqlite 实际行数复核：活动 6（active 2 / ended 2 / pending 2）、订单 10（formed 4 / refunded 3 / picked 2 / paid 1）、退款 3（success）、结算 1（confirmed）、在售商品 2。已记录待复核点：历史订单支付流水只补了 1 条、个别过期 `active` 活动与 `formed` 订单状态不闭合、门槛比对存在种子异常、旧活动 `deliver_at` 为空。具体行数与单号以回执清单表格为准。
+
+## 四、分级口径（回执清单按此六类落）
+
+1. **已通**：链路完整、权限/状态/回显闭环，演示数据可走通。
+2. **骨架 · 演示记账**：状态机与台账字段在位，但资金动作是本地手工标记 / demo 占位，等资质接真实通道。
+3. **代码小缺口**：不触资质、不触合同边界，后续可排修复单（如下单起始时间校验、并发防超卖、两端核销口径统一等），是否排期另单拍板。
+4. **演示数据异常**：seed / 手工造数不闭合，属数据修补，不改业务逻辑。
+5. **后置资质**：真实支付下单与回调、真实退款链路、对账、分账 / 推广服务费打款流水、订阅消息真实下发——合同约定资质与商户号齐备后再评估。
+6. **HITL 待拍板**：顾客能否主动取消、后台核销是否验码、佣金费率按类目还是一店一价、团购增值包边界等，交 Owner 决策，执行器不自行扩范围。
+
+## 五、交付物
+
+- 一份 Markdown 清单（成品，进本单 `out/`）：按第四节六类逐项列「环节 / 代码证据（文件·方法·行） / 表现状 / 判定 / 待补动作与归属」，含演示库复核表。
+- 回执 `work/result_from_executor.json`：机器可判六键 `loop_matrix / resident_side / shop_side / backend_settlement / gaps_classified / boundary_respected`。
+- 本单不产代码改动、不产迁移、不产新视图。
+
+## 六、本期不做（合同边界，硬约束）
+
+- 不改任何控制器 / 服务 / 视图 / 路由代码；不新增表或改表结构。
+- 不接在线支付、真实退款、对账、分账、分销佣金；本期维持线下记账、demo 占位。
+- 不接短信真实服务商、企微 ISV、小程序订阅消息真实下发。
+- 不动会员端 uni-app 档案结构；不动信息线 Fresns，两线无互推、无账号互通。
+- 清单里判为「代码小缺口」的项，本单只记录与定级，不在本单顺手修；是否开工由 Owner 后续拍板排单。
+
+## 七、待拍板项（HITL，本单只列不裁）
+
+1. 顾客端是否需要「主动取消未成团订单」入口，以及取消时限与状态口径。
+2. PC 后台核销是否与店主端一致校验提货码。
+3. 佣金费率口径：一店一价（现状 `stores.commission_rate`）还是按类目 / 平台统一规则。
+4. 团购增值包边界、席位与套餐定价（沿用第 6 项遗留，不在本单决策）。
+
+## 八、依赖与顺序
+
+- 上游：001–016 均已 OWNER_APPROVED；本单为摸底，不阻塞其他单。
+- 下游：清单判为「代码小缺口」的项，经 Owner 拍板后另立修复单；「后置资质」「HITL」项沿用既有挂起结论。
+
+
+--- 店掌柜-汽修宠物模板-功能清单与二期顺序.md ｜ 9610 字节 ｜ sha256 E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81 ---
+# 店掌柜 · 汽修/宠物模板功能清单与二期顺序
+
+> 状态：只读评估后落档（2026-12-12）。本文只做现状核对与排期，未改业务代码、未动线上配置。
+> 模式定案：系统商，多租户 SaaS，一套系统服务多家纯线下门店，门店轻维护；不做个人团长。
+> 收费：按店月付起步、年付优惠档，不买断；基础店费 + 席位加价；**团购模块单独做增值包**；短信条数、营销素材为其他增值包。
+> 首批行业：**汽修（含洗车、精修）、宠物**。
+
+## 一、现状核对依据
+
+- 后端：`D:\guli\projects\gasli-server\gasli-server\`（Laravel）
+- 前端：`D:\guli\projects\gasli-server\mp-member\`（uni-app Vue3）
+- 核心迁移：
+  - `2026_11_19_000001_create_core_tables.php`：租户、门店、账号、会员、车辆、工单、卡、券、提醒、活动等底座表
+  - `2026_11_19_000002_add_features_to_stores.php`：门店功能开关 `features`
+  - `2026_11_26_000001_create_member_app_tables.php`：会员端登录凭据、宠物档案、预约、服务包
+  - `2026_11_26_000004/000005`：积分表、积分兑换规则
+  - `2026_11_28_100001_group_buy_core.php`：团购一套表（增值包，本期冻结）
+
+图例：✅ 已有　🟡 占位/半成品　⬜ 待建
+
+## 二、底座（多租户与账号）
+
+| 能力 | 状态 | 表 / 接口 / 说明 |
+|---|---|---|
+| 租户 | ✅ | `tenants`：`plan`（basic/standard/flagship）、`status` |
+| 门店 | ✅ | `stores`：`name`、`code`（一店一码）、`biz_type`、`address`、`phone`、`pay_mch_id`（门店商户号预留）、`features`（功能开关 JSON） |
+| 门店员工账号 | ✅ | `users`：`role`（owner 店主 / mgr 店长 / staff 店员 / farmer / buyer），`api_tokens` 登录凭据 |
+| 数据域隔离 | ✅ | 业务表带 `tenant_id`（租户）+ `store_id`（门店）；`staff` 只见本人名下客户（`owner_user_id`） |
+| 平台运营方角色 | ⬜ | 现有 `users` 角色体系里没有平台管理员/审核/财务角色 |
+| 席位计数与套餐开通 | ⬜ | 无按员工席位数统计、无套餐开通/到期台账（收费要用到） |
+
+## 三、会员档案（通用，两行业共用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 客户档案 | ✅ | `customers`：称呼、手机、`level`（high/potential/sleep/lost/new）、`tags`、`source`、`last_visit_at`、归属店员、`openid`、`phone_hash`（脱敏） |
+| 会员端登录 | ✅ | `member_tokens`，与门店后台 token 完全分开，带过期校验 |
+| 等级/标签规则 | 🟡 | 字段已有，分级规则、标签字典未配置 |
+| 会员自助编辑档案 | ⬜ | 现档案由门店后台建档，会员端只读 |
+
+## 四、汽修模板（repair 维修 / wash 洗车 / fine 精修）
+
+### 4.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 车辆档案 | ✅ | `vehicles`：`plate_no`（车牌）、`brand`/`model`（品牌车型）、`mileage`（里程）、`last_service_at`（上次到店）、`inspect_due`（年检到期）、`insure_due`（保险到期） |
+| 到店工单 | ✅ | `service_orders`：`vehicle_id`、`items_json`（项目明细 JSON）、`amount`、`status`（draft 草稿 / done 完成 / void 作废）、`created_by` |
+| 到期提醒规则 | ✅ | `reminder_rules`：`maintain` 保养、`inspect` 年检、`insure` 保险；含 `advance_days`（提前天数）、`channel`（subscribe 订阅消息 / sms 短信 / manual 手动） |
+| 到期清单 | ✅ | 会员端 `dueList`：车年检、保险 60 天内到期项 |
+| 业态文案 | ✅ | 前端映射：repair 汽车维修、wash 洗车养护、fine 精修 |
+
+### 4.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 行业项目字典 | ⬜ | 工单 `items_json` 是自由文本，没有保养/维修/钣喷/美容/洗车的项目模板与定价目录 |
+| 车型扩展字段 | ⬜ | 缺排量、发动机、颜色、购车年份等可选属性 |
+| 洗车/精修/维修区分模板 | 🟡 | 三个 `biz_type` 已区分，但项目、提醒、卡种模板未分别带出 |
+| 历史回看 | 🟡 | 有工单流水，但无里程曲线、上次项目/用料的连贯回看 |
+| 多车管理 | ✅ | 一个客户可挂多辆车（`vehicles.customer_id`），未做数量限制 |
+
+## 五、宠物模板（pet）
+
+### 5.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 宠物档案 | ✅ | `pets`：`name`、`breed`（品种）、`birthday`（生日）、`vaccine_due`（疫苗到期）、`wash_due`（洗澡/美容套餐到期）、`remark` |
+| 到期提醒 | ✅ | 疫苗到期、套餐到期进入会员端 60 天清单 |
+
+### 5.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 宠物扩展字段 | ⬜ | 缺性别、体重、绝育、驱虫日期、宠物体型等 |
+| 驱虫/美容提醒 | ⬜ | 现仅疫苗、套餐两项；驱虫提醒、美容洗护次数未纳入 |
+| 品种字典 | ⬜ | `breed` 自由填写，无品种字典与常用品种下拉 |
+| 套餐次数挂钩 | 🟡 | 次卡走通用 `cards`，宠物专属洗护套餐次数未与档案绑定 |
+| 前端混排文案 | 🟡 | 页面标题写死"我的车与宠物"，需按业态只显示对应卡片 |
+
+## 六、卡券、储值、积分（通用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 次卡/储值卡 | ✅ | `cards`：`type`（times 次卡 / balance 储值）、`total_times`/`used_times`、`balance`、`expire_at`、`status`；有卡流水台账 |
+| 优惠券 | ✅ | `coupons`：`template_name`、`face_value`、`status`（issued/used/expired）、`expire_at` |
+| 积分 | ✅ | 积分表 + 兑换规则表；`MemberPointService` |
+| 门店端配卡/发券 | 🟡 | Web 后台有 `CardsController`、`CouponController`，模板与规则配置待补齐 |
+| 营销素材/文案库 | ⬜ | `campaigns` 有活动名/受众/渠道/计划时间/状态，但无素材内容模板、文案库 |
+
+## 七、预约与消息触达
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 到店预约 | ✅ | `member_appointments`：手机、车牌/宠物名、期望日期、时段（上午/下午/全天）、项目备注、状态、店员备注；线上只登记、门店回电确认、不收款 |
+| 订阅消息推送 | ✅ | `MemberPushService`：模板 id、授权回报、频控、发送日志；`reminder_logs` 去重 |
+| 短信通道 | 🟡 | `SmsCodeService` 有 provider 抽象；`SMS_DRIVER=none` 时 503，营销/提醒短信未接通 |
+| 企业微信对接 | 🟡 | 仅有 `WeComBotController`（机器人回调）、`WeComKfController`（企微客服）；**未做 ISV 第三方授权流程**（`suite_id` 应用编号、`suite_ticket` 票据、`permanent_code` 永久授权码、可见范围同步） |
+| 预约排班/时段容量 | ⬜ | 无门店排班、时段可约数量控制 |
+
+## 八、团购（增值包，本期冻结占位）
+
+- 表骨架：`group_products`、`group_campaigns`、`group_orders`、`group_payments`、`group_refunds`、`group_settlements`、`group_store_activities`。
+- 现状：下单为 demo 支付（直接记已付，`out_trade_no`/`transaction_id` 为空）；退款写流水非原路真退；无支付回调、退款审核、对账分账打款。
+- 定性：团购作为**单独增值包**，真实交易链路等公司主体、商户号、资质到位后再接，本期不改。
+
+## 九、待建：行业模板配置化（本期改造核心）
+
+现状问题：车辆、宠物字段和文案写死在 `vehicles`/`pets` 表与前端页面里，新增行业要改代码。改造方向：
+
+1. **行业字典表**：`biz_type` 编码、行业名、图标、默认档案字段集、默认提醒项、默认项目模板、默认 `features`、排序。
+2. **档案属性可扩展**：通用扩展属性（JSON 或扩展表），新车/宠物之外的行业不用改主表结构。
+3. **前端按业态渲染**：根据门店 `biz_type` 渲染对应档案卡片与提醒项，去掉"车与宠物"写死文案。
+4. **提醒规则按模板带出**：新门店建档时，按行业模板写入默认提前天数与渠道。
+
+## 十、二期迭代顺序建议
+
+### R1 基础通用层（先把地基和两行业补齐）
+- 平台运营方角色与权限；
+- 席位数统计、套餐开通/到期台账（支撑月付/年付计费）；
+- 行业字典与模板配置化（第九节 1–4）；
+- 汽修：车辆扩展字段、工单项目字典初稿；
+- 宠物：扩展字段、驱虫/美容提醒项、品种字典；
+- 前端业态文案泛化，档案卡片按行业渲染。
+
+### R2 门店经营层
+- 门店端卡/券/积分模板配置；
+- 工单项目模板与定价目录、历史回看；
+- 预约排班与时段容量；
+- 营销素材/文案库；
+- 短信通道接通（driver 从 none 切换到真实服务商）。
+
+### R3 增值包与对外接入
+- 团购增值包：真实支付回调、退款审核原路退、对账分账打款；
+- 企微 ISV 第三方应用：扫码授权安装、通讯录同步、应用上架（需公司主体 + 商户号）；
+- 便民信息模块（常用电话/服务网点/本地新闻）——归属经营线还是信息线待拍板。
+
+## 十一、待拍板事项
+
+1. 基础版含几个店员席位（建议 2–3 席，超出加价）；
+2. 月费/年费/团购增值包具体金额（需先核算服务器分摊、企微接口许可费、短信、运维成本再加毛利）；
+3. 首批目标门店是否已在用企业微信（决定先走企微入口还是自有小程序/H5）；
+4. 便民信息模块归属哪条线；
+5. 团购增值包的功能边界（门店自用卖次卡套餐，还是平台统一运营）。
+
+
+交付物（原文内联）：
+--- groupbuy__闭环摸底清单.md ｜ 12552 字节 ｜ sha256 5338D7AD14A8177865A777295D3E77534FA7257503ECBF91A3F5DCC5E2EE7768 ---
+# 团购闭环只读摸底 · 已通 / 待补分级清单（GULI-GASLI-017）
+
+> 基线：main `e3256b1`（016 已签收）｜方法：只读通读控制器 / 服务 / 命令 / 路由 / 视图 + sqlite demo 库只读核查；**未改任何代码、未改表结构、未改演示数据**。
+> 范围：居民端小程序、店主端小程序、PC 后台、成团判定服务、通知骨架、定时命令、团购六表与前端页面齐备性。
+> 口径：本单为摸底报告。判为「代码小缺口」的项只记录定级，不在本单顺手修；是否排修复单由 Owner 后续拍板。
+
+## 一、链路矩阵（loop_matrix）
+
+| 环节 | 入口（文件·方法/路由） | 状态判定 | 说明 |
+|---|---|---|---|
+| 活动列表 | `GroupAppController::campaigns`（`/api/group/campaigns`） | 已通 | 公开读，在售活动列表 |
+| 活动详情 | `GroupAppController::campaignShow`（`/api/group/campaigns/{id}`） | 已通 | 带已售件数、门槛、可选会员已购标识 |
+| 门店主页 | `GroupAppController::storePage` | 已通 | 门店维度活动聚合 |
+| 下单 | `GroupAppController::orderStore`（`/api/group/order`，member 中间件） | 骨架 + 代码小缺口 | 校验登录/活动存在/active/未过 end_at/限购/库存；生成 `order_no`、4 位 `pickup_code`；订单直置 `paid`，写 `group_payments`（demo 占位）。见 §3.1 缺口 A/B |
+| 我的订单/详情 | `GroupAppController::orders / orderShow` | 已通 | 列表与只读详情；提货码仅 `formed/picked` 返回 |
+| 顾客主动取消 | —— | 缺口（代码路径缺失） | 状态枚举含 `cancelled`，但无接口、无代码置该状态；口径待 HITL |
+| 店主端本店订单/商品/账单 | `ShopAppController::home / orders / products / bill` | 已通 | 只读；账单读 `group_settlements` 本店近 12 期 |
+| 店主端自主开团 | `ShopAppController::campaignStore`（`/shop/campaign`） | 已通（待审） | 校验 `group_on`、提货小区、商品在售、开团价 ≥ 供货价、时间合法；落 `pending`、`created_from=store`，待平台审 |
+| 店主端核销 | `ShopAppController::verify`（`/shop/verify`） | 已通 | 按本店 + 提货码查单；重复提货 409、非 `formed` 409；核销置 `picked` |
+| 商品库 | `GroupProductController` index/store/update/toggle/destroy | 已通 | PC 后台商品增改、上下架、删除 |
+| 活动平台发/审/结 | `GroupCampaignController` store/review/close/settle | 已通 | 平台直发 `active`；门店单 review：approve→`active` / reject→`cancelled`；close 手动 ended；settle 手动触判定 |
+| 成团判定 | `GroupSettleService::settle(campaignId)` / `settleDue()` | 骨架（演示记账） | 门槛比对：达标→订单 `formed`、活动 `ended`、推通知；不足→整单 `refunded` + 写 `group_refunds`（未成团）+ 推通知；判完 `ended` 防重复 |
+| 定时扫期 | `SettleDueCampaigns`（`group:settle-due {--dry-run}`）；`Kernel.php:19` 每 5 分钟 `withoutOverlapping` | 骨架（生产 cron 未部署） | 本地演示态；上线前需接生产调度 |
+| 订单列表/统计/提货清单 | `GroupOrderController::index / delivery` | 已通 | 按门店汇总 `formed`；统计 paid/formed/picked/refunded、GMV |
+| 后台核销 | `GroupOrderController::pickup` | 代码小缺口（口径不一致） | owner/mgr 本店 `formed`→`picked`；**不校验提货码**，与店主端 `verify` 验码口径不一致（缺口 C） |
+| 后台退款 | `GroupOrderController::refund` | 骨架（演示记账） | 仅 operator，`paid/formed`→`refunded`，写 `group_refunds=success`；无微信退款回调，`out_refund_no/raw` 空 |
+| 打印提货单 | `GroupOrderController::printDelivery` → `delivery_print` 视图 | 已通 | `formed` 按门店→商品归拢出打印单 |
+| 结算生成/确认/打款 | `GroupSettlementController::generate / confirm / pay` | 骨架（演示记账） | operator 按账期+门店去重生成；只结 `formed/picked` GMV，退款单列 `refund_amount`；佣金 `=round(gmv*rate/100,2)`；confirm/pay 均手动标记，无真实打款流水/对账 |
+| 通知 | `MemberPushService::send()`：`group_formed` / `group_refund` | 骨架（后置资质） | 模板 key 已映射；未配置 AppID/Secret/模板 id、无 openid、授权 quota ≤0、拿不到 token → 记 `skipped` 日志；成功才 decrement quota 记 sent |
+
+## 二、居民端（resident_side）
+
+### 2.1 已通
+- 活动列表、详情、门店主页读链路完整；详情返回已售件数、成团门槛、会员已购标识。
+- 我的订单列表与详情只读；提货码按订单状态回传（`formed/picked` 才有）。
+
+### 2.2 下单 `orderStore` 现有校验与落库
+- 登录校验（member 中间件）；活动存在；`status=active`；未过 `end_at`；每人限购 `limit_per_user`；库存 `stock` 校验。
+- 生成 `order_no`（`GB`+ymd+6 位 hex，唯一）；4 位 `pickup_code`。
+- 订单直接置 `paid`；写 `group_payments`：`channel=wechat`、`status=paid`、`raw.mode=demo`，`out_trade_no/transaction_id=null`（demo 占位，非真实支付）。
+
+### 2.3 居民端代码小缺口（本单只记录）
+- **A 未校验 `start_at`**：活动未到开始时间也能下单；现有只卡 `end_at`。
+- **B 无事务行锁**：库存扣减与限购判定未走 `DB::transaction` / `lockForUpdate`，并发下存在超卖风险。
+- **D 无顾客主动取消入口**：`cancelled` 状态仅出现在文案标签，无接口、无代码路径置该状态；是否需要取消入口属 HITL。
+
+## 三、店主端（shop_side）
+
+### 3.1 已通
+- 本店订单、可开团商品、本店账单只读；账单读本店近 12 期结算单。
+- `campaignStore`：开团前置校验齐全（`group_on` 开关、提货小区非空、商品在售、开团价不低于 `supply_price`、起止时间合法）；提交落 `pending` 待平台审核，`created_from=store`。
+- `verify`：提货码核销闭环——按本店 + 码查单，重复提货 409、非 `formed` 409，成功置 `picked`。
+
+### 3.2 待观察
+- 店主端不能自行审核自己的活动（需 PC operator `review`），符合「网点由平台招募建档开通权限」的定性。
+
+## 四、PC 后台与结算（backend_settlement）
+
+### 4.1 已通
+- 商品库 CRUD + 上下架 + 删除。
+- 活动：平台/店主直发 `active`；门店提交走 `review`（operator）；`close` 手动结束；`settle` 手动触发成团判定。
+- 订单：列表 + 状态/GMV 统计 + 提货清单 delivery + 打印单 `printDelivery`。
+
+### 4.2 骨架 · 演示记账（资金动作均本地标记，待资质）
+- 成团判定后订单状态流转（paid→formed / refunded）、活动 ended、通知骨架调用齐全；但支付、退款、结算打款都是台账标记。
+- 退款 `refund`：写 `group_refunds(status=success, operator=platform)`，无微信退款回调、`out_refund_no/raw` 为空。
+- 结算 `generate`：按账期 + 门店去重；只结 `formed/picked` 的 GMV；`refunded` 单单列 `refund_amount`；佣金 `= round(gmv × commission_rate / 100, 2)`；`confirm`（pending→confirmed）、`pay`（confirmed→paid）为手动标记，**无真实打款流水、无对账**。
+- 定时命令已注册每 5 分钟，但**生产 cron 未部署**，当前为本地演示态。
+
+### 4.3 后台代码小缺口
+- **C 核销验码口径不一致**：后台 `pickup` 不校验提货码，店主端 `verify` 校验；两处核销规则应统一（是否验码属 HITL 拍板项）。
+
+## 五、演示库复核表（只读，sqlite，未改数）
+
+### 5.1 行数分布
+
+| 表 | 分布 | 备注 |
+|---|---|---|
+| `group_campaigns` | active 2 / ended 2 / pending 2；`created_from` store 4 / platform 2 | 共 6 |
+| `group_orders` | formed 4 / refunded 3 / picked 2 / paid 1 | 共 10 |
+| `group_refunds` | success 3 | 与 refunded 单对应 |
+| `group_settlements` | confirmed 1 | 账期 2026-11-01 ~ 11-30 |
+| `group_products` | 在售（status=1）2 个 | 图片字段均 null |
+| `group_payments` | 仅 1 条 | order=10，`GB26113013C1FA`，34.5，wechat/paid，`out_trade_no/transaction_id`=NULL，`raw=demo`；历史 9 单无支付流水（seed 未补） |
+| 基线参照 | customers=40、vehicles=35、pets=0、profile_extra=0、stores=6、users=15 | 自测造数收尾须回到此基线 |
+
+### 5.2 一致性核对（无缺漏）
+- 无缺 `campaign` 的孤儿订单；`paid` 单均有 payment 行；`refunded` 单均有 refund 行。
+- 活动 1：门槛 100，订单 1/2/3 件数 40+30+16=86 < 100 → 退款，与 `refunded` 一致。
+- 活动 2：门槛 30，件数 10+8+10+6=34 ≥ 30 → 成团，与 `formed` 一致。
+- 结算单 1（store=6）：count=4、quantity=34、GMV=948.6（279+223.2+279+167.4）、rate=4.5、commission=42.69（948.6×4.5%=42.687，复算一致）、refund_amount=0、confirmed。
+
+### 5.3 演示数据异常（E 类，数据修补，不改业务逻辑）
+1. 活动 3 仍 `active`，但 `end_at` 已过（当前 2026-12-14）；订单 8/9 已 `formed` 而活动未 `ended`，状态不闭合。
+2. 活动 3 门槛 20、已付 10，按成团逻辑应退款，实际却 `formed`（seed 异常）。
+3. 历史订单支付流水只补了 1 条；其余 9 单无 payment 行（seed 未补，需补流水或在 seed 标注演示口径）。
+4. 旧活动 `deliver_at` 为空。
+
+### 5.4 商品现状
+- id=1：海天生抽 500ml/瓶，supply 6.5，market 9.9；image null。
+- id=2：清风原木卷纸 24 卷/提，supply 23.5，market 32；image null。
+
+## 六、分级清单（gaps_classified）
+
+### 6.1 已通（可继续使用）
+活动列表/详情/门店主页；下单基础校验与订单创建；我的订单/详情；店主端订单/商品/账单只读；店主端自主开团待审；店主端提货码核销；商品库后台；活动平台发布/审核/驳回/结束；订单列表/统计/提货清单/打印；结算单生成台账与佣金复算。
+
+### 6.2 骨架 · 演示记账（状态机/台账在位，资金动作为占位）
+- 支付：`group_payments` 仅 demo 行，无真实下单/回调/订单回写。
+- 退款：`group_refunds` 本地 success 标记，无真实退款链路与回调。
+- 结算打款：confirm/pay 手动标记，无真实打款流水、无对账。
+- 通知：模板 key 映射在位，真实下发走 skipped 日志。
+- 定时扫期：命令与调度注册在位，生产 cron 未部署。
+
+### 6.3 代码小缺口（不触资质/合同边界，是否排修复单待拍板）
+- **A** 下单补 `start_at` 未开始拦截。
+- **B** 下单库存/限购加事务与行锁，防并发超卖。
+- **C** 后台 `pickup` 与店主端 `verify` 核销验码口径统一。
+- **D** 顾客主动取消未成团订单入口（含时限/状态口径，需产品确认一期是否要）。
+
+### 6.4 演示数据异常（E 类，另立数据修补）
+- 过期 `active` 活动与 `formed` 订单状态归位；门槛/件数不闭合的种子订正；历史订单补支付流水或 seed 标注；补 `deliver_at`。
+
+### 6.5 后置资质（合同约定，资质/商户号齐备后再评估，本批不排代码）
+- F 微信支付下单、支付回调、订单回写。
+- F 真实退款 `out_refund_no`、退款回调与状态回写。
+- F 对账、分账 / 推广服务费打款流水。
+- G 订阅消息真实下发（含 AppID/Secret/模板 id/openid/授权 quota 联调）。
+
+### 6.6 HITL 待拍板（执行器不自行扩范围）
+- H 顾客端是否开放主动取消、取消时限与状态口径。
+- H 后台核销是否与店主端一致校验提货码。
+- H 佣金费率口径：一店一价（现状 `stores.commission_rate`）还是按类目 / 平台统一规则。
+- H 团购增值包边界、席位与套餐定价（沿用第 6 项遗留）。
+
+## 七、边界遵守（boundary_respected）
+
+- 本单未改任何控制器 / 服务 / 视图 / 路由代码，未新增或修改表结构，未改演示库数据。
+- 未接在线支付、真实退款、对账、分账、分销佣金；维持线下记账、demo 占位。
+- 未接短信真实服务商、企微 ISV、小程序订阅消息真实下发。
+- 未动会员端 uni-app 档案结构；未动信息线 Fresns；两线无内容互推、无账号互通。
+- 6.3 代码小缺口仅记录与定级，未在本单实现；6.5 后置项未提前排进本期代码单。
+- 备注：README 中 `123456` 固定码出自 `AgriController::DEMO_CODE`（信息线农品遗留，路由保留留档），**不是**会员端缺陷；会员固定码已删除，两处勿混。
+
+
+机器核验结果（taskctl 直接读文件计算，已入证据。这部分不是给你复算的）：
+（本单未配置机器核验项）
+
+判定规则：
+1) 字数、条数、标签数、地址/电话/商品名是否逐字出现、有没有价格数字——一律以上面的机器核验结果为准。不得自行复算字数，不得以字数超限/不足驳回，也不得推翻机器已判过的项。
+2) 你只判机器判不了的三类：a) 某句能否在事实源里找到依据；b) 主观承诺或夸大（如「不费事」「更稳妥」「最好」）；c) 与事实源直接矛盾。
+3) 同一批事实同一套标准，不临时加严或放宽；新增判据必须写明对应验收标准的哪一条。
+4) 机器核验已判 FAIL 的项，直接 REJECT 并引用机器结论，不要另算。
+
+只输出一行 JSON，不要解释、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

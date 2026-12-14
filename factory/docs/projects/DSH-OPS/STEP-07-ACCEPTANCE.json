@@ -1,0 +1,31 @@
+{
+  "status": "STEP07_ACCEPTED",
+  "review_id": "PRD-LIBRETAIL-PILOT-01-REVIEW-20261127",
+  "source_hash": "b99e219035ca98c8da0f17b9f8cbc75ae495fb8cf4989b82a06fc75130ce2f01",
+  "counts": {
+    "findings": 26,
+    "passes": 3,
+    "groups": 15,
+    "by_severity": {
+      "blocker": 0,
+      "major": 17,
+      "minor": 9
+    }
+  },
+  "screen_status": "HUMAN_CONFIRMED",
+  "checks": 35,
+  "passed": 35,
+  "failed": [],
+  "generated_at": "2026-11-26T21:59:49.814Z",
+  "evidence": {
+    "review_json": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\PRD-REVIEW-20261127.json",
+    "review_md": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\PRD-REVIEW-20261127.md",
+    "raw_md": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\PRD-REVIEW-20261127.raw.md",
+    "side_record": "C:\\Users\\Administrator\\.dsh\\bot\\side\\session-899ec67e-995a-4ac5-a7d9-e234f76416d2.json",
+    "packets": [
+      "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\packets\\PRD-LIBRETAIL-PILOT-01-demand.md",
+      "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\packets\\PRD-LIBRETAIL-PILOT-01-boundary.md",
+      "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\packets\\PRD-LIBRETAIL-PILOT-01-acceptance.md"
+    ]
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "task_id": "GULI-GASLI-016",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "R3-⑤ 通用行业（generic）档案编辑：为理发/社区超市/名烟名酒/花店等 generic 业态已建档客户补独立编辑表单、数据回填与 update 落库。客户姓名/来源可改，手机、等级、归属人、门店不动；通用扩展属性走 ProfileExtraService::replace() 全量重建，清空已填字段不残留旧键，字典白名单外键丢弃；staff 限名下、跨门店 403，非 generic 客户误入拦截回详情页，审计 customer.update。代码由 MainAgent（豆包）在云主机沙箱提交推送，本机仓经 GitHub main 同步到同一提交 e3256b1。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "e3256b1",
+  "parent_commit": "db80183",
+  "changed_files": [
+    {
+      "path": "gasli-server/app/Http/Controllers/Web/CustomerController.php",
+      "change": "modified",
+      "role": "新增 genericEdit（取客户、staff 名下 403、profileKind 必须为 generic，否则回详情页提示；回填主表列与 generic extra）与 genericUpdate（校验姓名/来源，更新 customers.name+source，buildGenericExtra 白名单收参后 extra->replace 全量重建 generic 扩展，审计 customer.update）；手机、等级、归属人、门店不写回。"
+    },
+    {
+      "path": "gasli-server/resources/views/customers/show.blade.php",
+      "change": "modified",
+      "role": "通用档案面板工具栏出「编辑档案」入口链接，指向 /customers/{id}/generic/edit；仅 generic 分支渲染。"
+    },
+    {
+      "path": "gasli-server/resources/views/customers/generic-edit.blade.php",
+      "change": "added",
+      "role": "通用行业独立编辑表单：客户姓名可改、手机号只读掩码；按字典 fields 循环渲染 select/date/number/text 控件（name=extra[key]），值取既有 extra，old() 优先回落；来源下拉可改。"
+    },
+    {
+      "path": "gasli-server/routes/web.php",
+      "change": "modified",
+      "role": "注册 GET /customers/{id}/generic/edit 与 POST /customers/{id}/generic/update，均 whereNumber，挂 web_admin 中间件组。"
+    }
+  ],
+  "generic_edit_form": {
+    "fields": ["客户姓名 name", "来源 source", "字典扩展属性 extra[preference] 客户偏好(text)", "extra[next_follow] 下次跟进(date)", "extra[remark] 备注(text)（字段集以门店业态字典 fields_json 为准）"],
+    "readonly": ["手机号（掩码展示，不提交）", "等级 level（不写回）", "归属人 owner_user_id（不写回）", "归属门店 store_id（不写回）"],
+    "validation": "姓名 required|string|max:20；来源 nullable|string|max:20；扩展属性复用 buildGenericExtra 白名单：date 转 Y-m-d、number 转数值、select 须命中选项，空值不落键，白名单外键丢弃；不强制字典 required 标记（与建档口径一致）。",
+    "self_test": "本地 serve 登录 owner 13800000066/store sh6（华府便利店 market/generic），造临时客户 169 与 generic extra（preference=喜欢清淡、next_follow=2026-12-20、remark=旧备注）；GET /customers/169/generic/edit 返回 200，姓名与三项扩展属性全部回填；提交改名「自测通用客户-改」、来源「老客户介绍」，extra[preference]=偏好新、next_follow=2026-12-25、remark 留空，并夹带白名单外键 hack_field=不应入库。"
+  },
+  "extra_replace_rebuild": {
+    "method": "ProfileExtraService::replace(tenantId, storeId, customerId, 'generic', clean)",
+    "semantic": "提交值整体覆盖该 kind 的 extra_json；未在本次提交的旧键删除；空字符串/null 不落键；clean 为空时删除该 kind 行，不留空壳。",
+    "check": "提交后 generic extra 仅剩 preference=偏好新、next_follow=2026-12-25；旧 remark 键已删除未残留；夹带的 hack_field 未入库。二次提交三项扩展全空后，profile_extra 该客户行被删除（extra_rows=0）。",
+    "isolation": "generic 行 extra 不影响既有 vehicle/pet 行；建档仍走 remember() 合并，未改其语义。"
+  },
+  "permission_audit": {
+    "read_permission": "genericEdit 取客户后 staff 角色校验 owner_user_id 必须是本人，否则 abort(403)；owner/mgr 不受名下限制；profileKind 非 generic 时回详情页提示，不进入通用编辑。",
+    "write_permission": "genericUpdate 复用同一名下判定与 profileKind 拦截；客户不存在 404。",
+    "audit_actions": ["customer.update（object customer:<id>）"],
+    "self_test": "登 staff 13800000003/store cg，访问非本人名下 generic 客户 169 的 GET /customers/169/generic/edit 返回 403；owner 访问 vehicle 客户 id=4 的 /customers/4/generic/edit 返回 302 回 /customers/4（非 generic 误入拦截）。"
+  },
+  "regression_ok": {
+    "compiler": "php -l 控制器与路由无语法错误；php artisan view:cache 全量 Blade 编译通过，随后 view:clear 清缓存，编译产物未入库。",
+    "pages": "客户详情 /customers/169、车辆编辑 /customers/4/vehicle/edit、客户列表 /customers、建档 /customers/create GET 均 200；车辆/宠物既有编辑链路代码未改。",
+    "untouched_paths": "未改 DueService/MemberPushService 提醒与订阅消息链路；未改卡券/积分/优惠券/预约排班/团购订单结算；未改会员端 uni-app；未改任何迁移与表结构。",
+    "cleanup": "自测临时客户 169、其 profile_extra、4 条自测审计（admin.login 两条 + customer.update 两条，账本 id 742–745）已全部删除；收尾复核 customers=40、vehicles=35、pets=0、profile_extra=0，恢复基线，既有演示数据未受影响。"
+  },
+  "boundary_respected": [
+    "不改 customers/vehicles/pets/profile_extra 表结构，不新增主表列，不做多车/多宠建档与按实体隔离的 extra 存储",
+    "不改手机号加密/哈希与查重、不做会员绑定核对变更；手机在编辑表单只读",
+    "不做客户等级手工定级；不做会员端 uni-app 页面与接口扩展",
+    "不接短信真实服务商/企微 ISV/小程序订阅消息真实下发；编辑不向会员推送消息",
+    "不动团购活动/订单/支付/退款/对账/分账、积分、卡券、优惠券、预约排班、素材库链路",
+    "不动信息线 Fresns；两线无内容互推、无账号互通；不新增分销/拉人头/佣金"
+  ],
+  "verification": {
+    "php_env": "PHP 8.3.9，Laravel 10.50.4，sqlite 本地库",
+    "diff_scan": "4 文件：3 modified + 1 added，+149/-1；无 var_dump/console.log/TODO 调试残留；.env 与 database.sqlite 未入库",
+    "commit": "e3256b1，parent db80183，已推送 origin main，client 仓 fast-forward 对齐"
+  },
+  "open_items_next": [
+    "多车/多宠建档与按 vehicle_id/pet_id 隔离 extra 存储属后续批次，粒度待 Owner 拍板",
+    "手机号变更：会员端自助 changePhone 已具备；PC 后台员工代改是否开放待拍板",
+    "会员端 uni-app 自助资料修改留二阶段",
+    "真实短信/企微 ISV/订阅消息下发、团购支付退款对账分账仍依赖资质后置",
+    "便民黄页/新闻模块归属、团购增值包边界、席位与定价属 HITL，待 Owner 拍板"
+  ]
+}

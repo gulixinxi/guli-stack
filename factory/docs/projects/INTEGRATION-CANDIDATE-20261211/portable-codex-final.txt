@@ -1,0 +1,5 @@
+`portable_workbench` and `TEST-RESULT.md` were not created. This session has a read-only filesystem, and the execution policy rejected even read-only PowerShell and `cmd.exe` commands. I couldn’t inspect the existing workbench, taskctl, or pilot reviewer. No files were changed.
+
+I attempted `Get-Location`, `dir`, and an `rg --files` inventory. **Tests executed: 0.** The direct Codex and native MCP passes you reported remain comparison baselines. This session produced no portable adapter proof. Cloud and Windows-to-iPhone verification remain pending.
+
+Completing the task requires local command execution and write access to the scratch checkout.

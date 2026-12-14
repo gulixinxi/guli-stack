@@ -1,0 +1,69 @@
+{
+  "task_id": "GULI-GASLI-002",
+  "project_id": "GULI-GASLI",
+  "task_type": "code",
+  "title": "R1-① 平台运营角色 operator 与权限分层落地",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R1-01-平台角色权限-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R1-01-平台角色权限-设计稿.md": "F736D32B6258327569CE2AD1BB6AAA633DFA867A025B8C45B5042A2D60DF84F6",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "users 角色枚举含 operator，User 模型收口角色常量并提供 isOperator 判定",
+    "新增参数化 RequireRole 中间件并注册别名；平台管理动作挂 operator 闸，门店经营动作维持 owner/mgr/staff 数据域",
+    "平台账号 tenant_id/store_id 为 null、跨租户可见；登录放行 operator 且不强制门店码",
+    "数据校正：演示账号 1 转 operator，13/14/15 保留 owner，mgr/staff 不动；迁移只改 role 不动租户门店归属",
+    "farmer/buyer/agent 不进经营线 PC 后台；Feed 审核入口导航隐藏，不改信息线逻辑",
+    "结算打款/退款本期只加角色闸，链路仍 demo，不接真实支付与对账分账",
+    "不建角色字典表、不引 Policy；不做多级分销；不动信息线 Fresns"
+  ],
+  "checks": [
+    {
+      "type": "json_has_keys",
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "migration",
+        "middleware",
+        "role_constants",
+        "data_migration"
+      ]
+    }
+  ],
+  "depends_on": [
+    "GULI-GASLI-001"
+  ],
+  "weight": "heavy",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-12T21:24:32+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

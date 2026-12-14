@@ -1,0 +1,76 @@
+{
+  "task_id": "GULI-GASLI-010",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "R2-④ 营销素材/文案库，按已定案口径（本期纯文本、image/media_json 预留空列；内置只读可另存、门店私有可写；biz_type+scene 双维归类；模板回填到活动备注、人工确认发出）落地。代码由 MainAgent（豆包）在云主机沙箱提交推送，本机仓经 GitHub main 同步到同一提交 dadfd13。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "dadfd13",
+  "parent_commit": "20d9bb8",
+  "changed_files": [
+    {"path": "gasli-server/database/migrations/2026_12_13_000006_marketing_templates.php", "change": "added", "role": "建 marketing_templates 表（scope/tenant_id/store_id/biz_type/scene/title/body/placeholders_json/status/sort/creator_id/image/media_json/timestamps，biz_type+scene 索引）；迁移种入 15 条内置初稿：generic 覆盖开业/促销/节日/召回/会员日/邀约/新品/公告八场景，repair/wash/fine/pet/hair/market 各有对口场景初稿；down dropIfExists 回滚；不动旧 campaigns 死骨架、group_campaigns、reminder_rules/logs 既有结构"},
+    {"path": "gasli-server/app/Http/Controllers/Web/MaterialController.php", "change": "added", "role": "素材库 index（内置+本店私有，biz_type/scene 筛选）/store/update/toggle/copy；validateMaterial（biz_type 限 generic,repair,wash,fine,pet,hair,market；scene 限八键；title≤40、body≤500）；ownPrivate 限定本店私有，内置/他店记录 update/toggle 返回 403；copy 把来源模板另存为本店私有副本；占位从 body 正则抽取去重；私有 ctx/stores/resolveStore/findStore/audit 辅助"},
+    {"path": "gasli-server/resources/views/materials/index.blade.php", "change": "added", "role": "PC 素材库页：行业+场景筛选 chips、模板卡片表（标题/内置·私有标识/行业场景标签/正文摘要/占位标签/状态/操作）；查看复制（JS 自动回填店名/地址/电话，其余占位保留待填）；内置「另存副本」、私有「编辑/启停」；canEdit 才显示新建/编辑表单；实时正文预览；staff 只读隐藏写操作"},
+    {"path": "gasli-server/app/Http/Controllers/Web/GroupCampaignController.php", "change": "modified", "role": "index 查询可选文案模板（active 内置 + 非 operator 时本店私有），传 materials 给活动表单视图；仅回填活动备注，未改发布/审核/成团/结算/退款任何交易逻辑"},
+    {"path": "gasli-server/resources/views/group/campaigns.blade.php", "change": "modified", "role": "发活动表单备注框旁加「套用文案模板」下拉，选中后把模板文本回填 note（截断 200）；materialMap 由后端 materials 注入；不改动既有表单字段与提交链路"},
+    {"path": "gasli-server/resources/views/layouts/app.blade.php", "change": "modified", "role": "侧栏导航预约时段后新增「营销素材」入口，materials* 选中态高亮"},
+    {"path": "gasli-server/routes/web.php", "change": "modified", "role": "注册 /materials GET（index，staff 可读）、/materials POST（store）、/materials/{id} POST（update）、/materials/{id}/toggle POST、/materials/{id}/copy POST；四条写路由挂 role:owner,mgr 中间件"}
+  ],
+  "template_scope": {
+    "table": "marketing_templates",
+    "columns": "id, scope(builtin/store), tenant_id(内置空), store_id(内置空), biz_type(generic 或 biz_types.code), scene(opening/promo/festival/recall/member_day/invite/new/notice), title(≤40), body(≤500), placeholders_json, status(active/off), sort, creator_id(私有创建人/内置空), image(预留空), media_json(预留空), timestamps",
+    "builtin": "scope=builtin，tenant_id/store_id 为空，全门店可见；平台初稿基线，门店不可改写，只能「另存为私有副本」再编辑",
+    "store": "scope=store，挂 tenant_id+store_id，仅本店可见；门店自建或由内置/本店模板另存产生；owner/mgr 可写",
+    "retention": "停用置 off，不物理删除；被引用历史文案保留；内置不参与门店启停",
+    "seed": "迁移种入 15 条内置：generic 八场景各 1 条；repair(召回/促销)、wash(促销)、fine(促销)、pet(召回)、hair(促销)、market(促销) 各对口初稿 1-2 条"
+  },
+  "placeholders": {
+    "fixed": ["店名", "客户称呼", "项目/服务", "优惠内容", "有效期", "地址", "电话"],
+    "auto_fill": "店名/地址/电话按本店 stores.name/address/phone 自动回填；客户称呼/项目/服务/优惠内容/有效期选用时手填微调",
+    "extraction": "placeholders_json 由控制器从 body 用 /\\{([^}]+)\\}/u 抽取占位标签去重写入；视图按标签展示",
+    "deferred": "行业专属变量（车牌/宠物名等）留后续迭代，本步不建变量规则引擎"
+  },
+  "pickup_flow": {
+    "library_page": "PC /materials：按 biz_type + scene 双维筛选，按 scope/sort/id 列模板；展示模板名、行业·场景标签、正文摘要、占位标签、内置/私有标识、状态",
+    "view_copy": "查看模板正文，预览已自动回填店名/地址/电话的样子，其余占位保留；复制到剪贴板供粘贴到提醒或活动文本",
+    "save_copy": "内置只读，可「另存副本」生成本店私有副本再改；私有模板可新增/编辑/启停",
+    "campaign_note": "团购发活动表单备注框挂模板选择器，选中回填 note（截断 200）",
+    "manual_confirm": "回填后仍由门店人工确认发出；本步不代发、不群发、不批量推送；提醒/订阅消息推送语义与频控口径沿用现状未改",
+    "not_wired": "到期提醒单行结构化表单（content=事项标题）本步未挂自由模板选择器；会员端/小程序取用留第二阶段"
+  },
+  "permissions": {
+    "write_route": "store/update/toggle/copy 四条写路由挂 role:owner,mgr 中间件；GET index 未挂写闸，staff 只读可达",
+    "controller_guard": "控制器内对 staff 再返 flash「找店长」提示，双闸；非本店私有记录 update/toggle 经 ownPrivate 校验不通过 abort(403)",
+    "isolation": "可见范围 = scope=builtin 或 scope=store 且 tenant_id+store_id 匹配本店；私有写操作限定本店归属",
+    "roles": "owner=老板, mgr=店长, staff=店员；沿用既有 ctx/stores/resolveStore/findStore/audit 辅助",
+    "audit": "material.create（新建私有）/ material.update（编辑私有）/ material.toggle（停用·启用）/ material.copy（另存私有副本）写 audit_logs，对齐 007 item.*、008、009 slot.* 同构惯例"
+  },
+  "boundary_respected": [
+    "本期纯文本文案；未开放图片/海报/视频上传入口，image/media_json 仅建可空列预留、不回填、页面不设入口；海报富媒体素材列入下次升级",
+    "未做主动群发、批量推送、一键短信；短信通道留 R2-⑤（SMS_DRIVER=none 维持）；未新增群发能力",
+    "未动积分抵扣/结算得积分/作废退积分、卡券、优惠券、项目目录、预约时段链路",
+    "未改团购活动/订单/结算/退款/对账/分账逻辑；仅在活动表单读取模板回填备注",
+    "未新增分销、拉人头、佣金相关代码；未接在线定金/支付、未设营销收费墙",
+    "未动信息线 Fresns；两线无内容互推、无账号互通；企微 ISV、便民信息模块未动",
+    "小程序/会员端本步不做，会员自助取用留第二阶段；未跑 uni-app 构建",
+    "旧 campaigns 死骨架表未删未改，留后续清理"
+  ],
+  "verification": {
+    "php_lint": "迁移 / MaterialController / GroupCampaignController php -l 通过（PHP 8.3.9，No syntax errors detected）",
+    "migrate": "artisan migrate 执行 2026_12_13_000006_marketing_templates DONE；SQLite 直连核对 builtin 共 15 条，generic 八场景齐全，repair/wash/fine/pet/hair/market 均有初稿",
+    "blade_compile": "artisan view:cache 全量 Blade 预编译成功，含 materials/index 与 group/campaigns 改造视图，无模板编译错误",
+    "route_middleware": "route:list --path=materials 核对：GET index 仅 AdminSession，四条 POST 挂 RequireRole:owner,mgr",
+    "http_check": "本地 serve 8123：operator/mgr/staff 三视角 GET /materials 均 200；mgr 视角 15 条内置「另存副本」按钮与私有编辑表单就位；GET /group/campaigns 200，备注选择器 materialPick/campaignNote 就位",
+    "write_check": "mgr 另存内置 id=1 生成私有副本 id=16（tenant_id/store_id/creator_id 归属正确），审计 material.copy；编辑私有 title/scene/body 生效、占位抽取为 [店名,项目/服务]，审计 material.update；停用置 off，审计 material.toggle；改写内置 id=1 返回 403",
+    "staff_readonly": "staff 登录可打开素材库只读；写路由由 RequireRole 拦 owner,mgr，控制器另有 staff flash 双闸（POST 受 CSRF 419 限制为既有环境限制，代码闸路径已核对）",
+    "diff_scan": "累计 7 文件 +673/-3；无 var_dump/console.log/TODO 调试残留；无 pay/refund/share/commission/分销越界关键词"
+  },
+  "open_items_next": [
+    "R2-⑤ 短信通道接通（driver 从 none 切真实服务商）",
+    "下次升级：海报/配图/视频富媒体素材库（在已预留 image/media_json 列基础上启用）、素材点赞收藏转发",
+    "行业专属占位变量（车牌/宠物名）；会员端小程序自助取用留第二阶段",
+    "R3：团购真实支付回调/退款/对账分账；企微 ISV；便民信息模块归属待拍板；旧 campaigns 死骨架清理"
+  ]
+}

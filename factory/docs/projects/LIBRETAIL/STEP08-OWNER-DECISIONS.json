@@ -1,0 +1,135 @@
+{
+  "review_id": "STEP08-OWNER-DECISIONS-20261127",
+  "decidedBy": "Owner",
+  "decidedAt": "2026-11-27T06:24:20+08:00",
+  "decisions": [
+    {
+      "decisionKey": "D-RETAIL-OUTBOUND-SCOPE",
+      "choice": "A",
+      "question": "§3.2 本期不做零售订单，§8.1 又要求验零售出库后馆配池不变，验收入口冲突。",
+      "decision": "本期不新增零售出库入口。§8.1 的零售侧只允许用测试夹具写入扣减流水，验收结论限定为“两池数据隔离”，不得表述为零售出库链路已验证。",
+      "affected_findings": [
+        "DEMAND-001",
+        "ACCEPTANCE-001"
+      ],
+      "evidence": [
+        "STEP08-MERGE.md#D-RETAIL-OUTBOUND-SCOPE",
+        "PRD §3.2 本期不做",
+        "PRD §8.1 库存不串"
+      ],
+      "decidedBy": "Owner",
+      "decidedAt": "2026-11-27T06:24:20+08:00",
+      "status": "active"
+    },
+    {
+      "decisionKey": "D-D2-PURCHASE-FIELDS",
+      "choice": "A",
+      "question": "§5.3 要求采购单带 order_type 与 batch_no 占位；架构位静态核查称现有采购表无这两个字段。",
+      "decision": "本期新增采购单 order_type 与 batch_no 字段并走 migration；字段未就绪时，采购需求到收货链路在对应步骤明确阻断，不得按 ISBN 猜测目标批次或库存池。",
+      "affected_findings": [
+        "DEMAND-002",
+        "BOUNDARY-009"
+      ],
+      "evidence": [
+        "STEP08-MERGE.md#D-D2-PURCHASE-FIELDS",
+        "PRD §5.3 步骤2",
+        "PRD §9 D2",
+        "STEP08-REVIEW-ARCH.md 静态核查"
+      ],
+      "decidedBy": "Owner",
+      "decidedAt": "2026-11-27T06:24:20+08:00",
+      "status": "active"
+    },
+    {
+      "decisionKey": "D-D3-MARC-RELEASE",
+      "choice": "A",
+      "question": "§8.4 写了 MARC 可下发，但 D3 书目源未确认。",
+      "decision": "本期只交付书目适配器骨架和样例级验收；D3 未确认前不承诺试点 MARC 可下发，不把样例当成真实来源验证。",
+      "affected_findings": [
+        "DEMAND-004"
+      ],
+      "evidence": [
+        "STEP08-MERGE.md#D-D3-MARC-RELEASE",
+        "PRD §4.5",
+        "PRD §8.4",
+        "PRD §9 D3"
+      ],
+      "decidedBy": "Owner",
+      "decidedAt": "2026-11-27T06:24:20+08:00",
+      "status": "active"
+    },
+    {
+      "decisionKey": "D-CANCEL-RETURN-SCOPE",
+      "choice": "A",
+      "question": "returned 标可选，权限矩阵没有取消/退货行；取消后释放失败的重试未定义。",
+      "decision": "本期支持取消未出库订单并释放占用；退货不入本期，出库后退货请求明确拒绝且不改库存。",
+      "affected_findings": [
+        "DEMAND-005",
+        "BOUNDARY-002"
+      ],
+      "evidence": [
+        "STEP08-MERGE.md#D-CANCEL-RETURN-SCOPE",
+        "PRD §5.1",
+        "PRD §5.2",
+        "PRD §6.2"
+      ],
+      "decidedBy": "Owner",
+      "decidedAt": "2026-11-27T06:24:20+08:00",
+      "status": "active"
+    },
+    {
+      "decisionKey": "D-BATCH-SPLIT-SCOPE",
+      "choice": "A",
+      "question": "状态机没有分批推进条件，订单行只有一个 batch_id，是否支持一单多批次未定。",
+      "decision": "本期不支持一单多批次或分批到货；一行一批次，到货不足停在 received 并提示缺口；批次拆分留到下期。",
+      "affected_findings": [
+        "BOUNDARY-001"
+      ],
+      "evidence": [
+        "STEP08-MERGE.md#D-BATCH-SPLIT-SCOPE",
+        "PRD §5.1",
+        "PRD §6.1"
+      ],
+      "decidedBy": "Owner",
+      "decidedAt": "2026-11-27T06:24:20+08:00",
+      "status": "active"
+    },
+    {
+      "decisionKey": "D-VARIANCE-CLOSE-SETTLE",
+      "choice": "A",
+      "question": "有应收差异时，订单能否 closed、差异草稿能否结算，PRD 未定。",
+      "decision": "有应收差异时不自动关单；保留差异单，须结算员人工放行后才能结算；本期不做自动调整单。",
+      "affected_findings": [
+        "BOUNDARY-007"
+      ],
+      "evidence": [
+        "STEP08-MERGE.md#D-VARIANCE-CLOSE-SETTLE",
+        "PRD §5.1",
+        "PRD §5.3",
+        "PRD §7",
+        "PRD §8.5"
+      ],
+      "decidedBy": "Owner",
+      "decidedAt": "2026-11-27T06:24:20+08:00",
+      "status": "active"
+    },
+    {
+      "decisionKey": "D-B4-CONCURRENCY-FINDING",
+      "choice": "A",
+      "question": "BOUNDARY-004 是 DEMAND-003 的重复发现，还是独立的并发抢批判据。",
+      "decision": "BOUNDARY-004 不单列为独立 finding；其并发断言并入 DEMAND-003 的验收用例：两个订单各抢 6 册不超分配，失败请求不留下部分占用。",
+      "affected_findings": [
+        "BOUNDARY-004"
+      ],
+      "evidence": [
+        "STEP08-MERGE.md#D-B4-CONCURRENCY-FINDING",
+        "PRD §5.2",
+        "PRD §7",
+        "PRD §8.2"
+      ],
+      "decidedBy": "Owner",
+      "decidedAt": "2026-11-27T06:24:20+08:00",
+      "status": "active"
+    }
+  ]
+}

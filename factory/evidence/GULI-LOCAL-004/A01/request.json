@@ -1,0 +1,54 @@
+{
+  "task_id": "GULI-LOCAL-004",
+  "project_id": "LOCAL",
+  "task_type": "content",
+  "title": "小红书图文脚本（封面+6 图）",
+  "assigned_agent": "谷粒·执行01-MMX",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-004\\A01\\work\\LOCAL-PROMO.md",
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-004\\A01\\work\\GULI-BUSINESS.md"
+  ],
+  "input_hashes": {
+    "LOCAL-PROMO.md": "D31789EB5DCD429F93F02962B313FE5FF8BE10FEED00FEF6B287391789AB7C8B",
+    "GULI-BUSINESS.md": "CAAA673AD858F7F94850FA72B8DFE9BD454613826E528C9C1B84C001633EDC71"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "封面文案一句不超过 20 字，不喊'必看''爆款'",
+    "6 张图各自一个重点，每张文案不超过 25 字",
+    "结尾写清到店/私信方式，不写虚假优惠"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-11-25T16:10:50+08:00",
+  "updated_at": "2026-11-25T16:10:50+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "cover",
+        "cards"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 0,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": []
+}

@@ -1,0 +1,47 @@
+{
+  "task_id": "GULI-LOCAL-011",
+  "attempt_id": "A05",
+  "reviewer": "试点审查",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "REJECT",
+  "reasons": [
+    "朋友圈第3条「来之前先打个电话问一声更稳妥」属于主观承诺/夸大，对应验收标准「不编活动规则、不承诺客流/爆单/排名」及判定规则2b",
+    "小红书正文「电话只用来承接咨询」系照搬事实源内部口径说明，非面向顾客的推广事实，属无依据表述，对应验收标准「事实只取 LOCAL-PROMO.md」及判定规则2a"
+  ],
+  "checked": [
+    "抖音口播：地址/电话/四样商品名逐字一致，无价格数字，无品质口感时令产地描述，无客流爆单排名承诺",
+    "朋友圈第1条：货品与到店问价表述有事实源依据",
+    "朋友圈第2条：地址与商品名有事实源依据",
+    "朋友圈第3条：存在「更稳妥」主观承诺",
+    "小红书：标题与标签合规，正文含「电话只用来承接咨询」内部口径外泄"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "a130ef88-d3a4-49d4-a9ba-f76a0282bbce",
+  "finish_reason": "stop",
+  "prompt_sha256": "173E7893831FFB51D8FC38FD80F77C84168E237028AE2D9C8F54A5D4441384DD",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-011\\A05\\out\\抖音口播脚本-30秒.md",
+      "name": "抖音口播脚本-30秒.md",
+      "bytes": 1426,
+      "sha256": "6AEDD4CB09C33AE00137F9E41622808D6FDCD31638C0DDBBA643F15894FD9FB8",
+      "mtime": "2026-11-25T21:13:27+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-011\\A05\\out\\朋友圈-3条.md",
+      "name": "朋友圈-3条.md",
+      "bytes": 843,
+      "sha256": "88F597F253D17F909B2D7C042CDA4C07E84E1C8AB50D8CFD894D02FFA0F7EBB7",
+      "mtime": "2026-11-25T21:13:27+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-011\\A05\\out\\小红书笔记.md",
+      "name": "小红书笔记.md",
+      "bytes": 655,
+      "sha256": "6BF3BDF103959FBE07B267F13447D4F052F52D9A5266FD2DAF8DE1FF81427026",
+      "mtime": "2026-11-25T21:13:27+08:00"
+    }
+  ],
+  "reviewed_at": "2026-11-25T21:13:43+08:00"
+}

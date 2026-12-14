@@ -1,0 +1,29 @@
+{
+  "sent_at": "2026-11-26T01:01:09+08:00",
+  "payload": {
+    "sent": true,
+    "after": 1795626069543
+  },
+  "raw": {
+    "http_status": 200,
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 329740593,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"sent\":true,\"after\":1795626069543}"
+          }
+        ],
+        "structuredContent": {
+          "sent": true,
+          "after": 1795626069543
+        }
+      }
+    },
+    "text": "{\"sent\":true,\"after\":1795626069543}"
+  },
+  "token_fp": "1167e0d31de7f5b5",
+  "endpoint": "http://127.0.0.1:8797/mcp"
+}

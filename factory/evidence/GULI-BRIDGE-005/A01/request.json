@@ -1,0 +1,53 @@
+{
+  "task_id": "GULI-BRIDGE-005",
+  "project_id": "GULI-BRIDGE",
+  "task_type": "review",
+  "title": "1.1.17 文档修订版 · MiniMax 二次复审",
+  "assigned_agent": "谷粒·复审",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BRIDGE-005\\A01\\work\\2026-12-07-价格体系与资源页修订（待审核）.md",
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BRIDGE-005\\A01\\work\\2026-12-07-1.1.17-实施方案（待审核）.md"
+  ],
+  "input_hashes": {
+    "2026-12-07-价格体系与资源页修订（待审核）.md": "4FDE6A23EEC2269608AA0019012D59132BFB333229384FDDF65BBA5B90EA74BA",
+    "2026-12-07-1.1.17-实施方案（待审核）.md": "14CF1CA6528AD2E534EF867467B040BABCA1B3D3BDC57E9B33DAD59CA4CA6664"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "给出结论：两份文档是否可进入编码，若不可，列出唯一必须改的条目"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-12-08T00:18:48+08:00",
+  "updated_at": "2026-12-08T00:18:52+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "result.json",
+      "keys": [
+        "verdict",
+        "findings",
+        "blocking"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 1,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": [],
+  "weight": "standard"
+}

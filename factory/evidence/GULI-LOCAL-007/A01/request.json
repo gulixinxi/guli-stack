@@ -1,0 +1,55 @@
+{
+  "task_id": "GULI-LOCAL-007",
+  "project_id": "LOCAL",
+  "task_type": "research",
+  "title": "四渠道口径补全版（按 Owner 默认值填满）",
+  "assigned_agent": "谷粒·执行01-MMX",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-007\\A01\\work\\LOCAL-PROMO.md",
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-007\\A01\\work\\result_from_executor.json"
+  ],
+  "input_hashes": {
+    "LOCAL-PROMO.md": "52964FA58E42D3B3C7A17DC6D86B8E43F24E5DBF609EE27873159074A71DE1D6",
+    "result_from_executor.json": "A8B1E0B026D8AFFF5EDC529C7F6B8DBC6CEBAB931D2C6A19BC539EC2E337A7C8"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "以 LOCAL-PROMO 的「已确认口径」为准，把 001 里所有 null 填满",
+    "四个渠道的发布频次、是否买量、谁出镜必须各有值，不得留 null",
+    "团购渠道标注为暂停，并写清恢复条件",
+    "所有值必须能追到知识库的已确认口径，不得自创数字"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-11-25T16:35:18+08:00",
+  "updated_at": "2026-11-25T16:35:18+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "channel_specs",
+        "remaining_nulls"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 0,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": []
+}

@@ -1,0 +1,37 @@
+{
+  "task_id": "GULI-GEO-002",
+  "attempt_id": "A03",
+  "at": "2026-12-13T18:25:34+08:00",
+  "note": "补齐 JSON-LD 与 llms.txt 口径：删除当前服务断言，未确认项标待补",
+  "scope": "只写上面列出的目标文件，未改动其他文件",
+  "items": [
+    {
+      "path": "sites\\guliinfo\\index.html",
+      "before": {
+        "existed": true,
+        "bytes": 28093,
+        "sha256": "b13c55a3eed2f7c6ae1913dee1758aa446912764a8486cd5695b8f9eec9d0993"
+      },
+      "after": {
+        "existed": true,
+        "bytes": 28487,
+        "sha256": "f242e9fa83b20edc53bac56fc99118f62c93914c5acb5652d3b24bcb9222b971"
+      },
+      "changed": true
+    },
+    {
+      "path": "sites\\guliinfo\\llms.txt",
+      "before": {
+        "existed": true,
+        "bytes": 1909,
+        "sha256": "5e3dd3307b02303afbb79ff8274efce81eda6a9379f4248f6034736d65951f00"
+      },
+      "after": {
+        "existed": true,
+        "bytes": 1960,
+        "sha256": "622ad86fef5dd1861c5b6466a7ff62ae71303748b7e29aafdb157d430bd8acd5"
+      },
+      "changed": true
+    }
+  ]
+}

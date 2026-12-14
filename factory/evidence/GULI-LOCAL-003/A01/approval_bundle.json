@@ -1,0 +1,62 @@
+{
+  "task_id": "GULI-LOCAL-003",
+  "attempt_id": "A01",
+  "project_id": "LOCAL",
+  "title": "抖音竖屏口播脚本（15–45 秒）",
+  "executor": "minimax-api",
+  "agent": "谷粒·执行01-MMX",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "以洗车/汽修门店为例，写 15–45 秒口播，全文不超过 110 字",
+    "三段结构：开场钩子、正文（做什么+适合谁）、到店指引",
+    "不承诺客流排名，价格只写到店咨询"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "hook",
+        "body",
+        "cta",
+        "word_count"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-003\\A01\\work\\result_from_executor.json",
+      "bytes": 409,
+      "sha256": "33C73CE7A58A04A3409A62907868398D7F9CED23A13BAFF50DAC05E78C883E73",
+      "declared_sha256": "33c73ce7a58a04a3409a62907868398d7f9ced23a13baff50dac05e78c883e73",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-003\\A01\\work\\raw_reply.txt",
+      "bytes": 383,
+      "sha256": "026C096F3BECB29931B0D4CCC1BB2D746EFC75A076B9A6C7E458BD729272F8CC",
+      "declared_sha256": "026c096f3becb29931b0d4ccc1bb2d746efc75a076b9a6c7e458bd729272f8cc",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-003\\A01\\work\\prompt.txt",
+      "bytes": 4195,
+      "sha256": "10B36ACAFB31956EB0B2F12EA322441B5B144E25AACEFCB2423D40B15F518540",
+      "declared_sha256": "10b36acafb31956eb0b2f12ea322441b5b144e25aacefcb2423d40b15f518540",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": null,
+    "by": null,
+    "at": null
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:51:35+08:00",
+  "note": "工作台签收",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "6ff838e85e166456809230ffe80177ce38474a26a0003156f6e6750d50d5f2d5"
+}

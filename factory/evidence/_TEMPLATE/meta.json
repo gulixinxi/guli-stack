@@ -1,0 +1,18 @@
+{
+  "_comment": "证据目录模板：每个 attempt 一份 meta.json，缺失即视为证据不完整。",
+  "task_id": "GULI-XXXX-001",
+  "attempt_id": "A01",
+  "executor": "codex|minimax|workbuddy|doubao|dsh-agent|mock",
+  "pid": 0,
+  "port": null,
+  "token_fp": null,
+  "created_at": "YYYY-MM-DDTHH:MM:SS+08:00",
+  "host_fp": "16-hex",
+  "machine_fp": "16-hex",
+  "files": {
+    "request.json": "SHA256",
+    "result.json": "SHA256",
+    "console.log": "SHA256"
+  },
+  "reproduce_command": "python -B scripts/taskctl.py run --task GULI-XXXX-001"
+}

@@ -1,0 +1,13 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "wait_for_reply",
+    "arguments": {
+      "group": "GULI-PILOT-001 隔离试点",
+      "after": 1795565204141,
+      "timeoutSeconds": 5
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "task_id": "GULI-LOCAL-002",
+  "attempt_id": "A01",
+  "project_id": "LOCAL",
+  "title": "三类门店画像与卖点表（可说什么/不可说什么）",
+  "executor": "minimax-api",
+  "agent": "谷粒·执行01-MMX",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "覆盖汽修/洗车、餐饮、农品三类",
+    "每类给主推项目、目标顾客、可说的话、不许说的话",
+    "不许出现真实门店名、电话、地址"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "segments"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-002\\A01\\work\\result_from_executor.json",
+      "bytes": 5619,
+      "sha256": "32FECE2F89650B6EC0DE46C8634AC28EEA4A2B7A816F5A9648E7D7CFF475539C",
+      "declared_sha256": "32fece2f89650b6ec0de46c8634ac28eea4a2b7a816f5a9648e7d7cff475539c",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-002\\A01\\work\\raw_reply.txt",
+      "bytes": 5619,
+      "sha256": "32FECE2F89650B6EC0DE46C8634AC28EEA4A2B7A816F5A9648E7D7CFF475539C",
+      "declared_sha256": "32fece2f89650b6ec0de46c8634ac28eea4a2b7a816f5a9648e7d7cff475539c",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-002\\A01\\work\\prompt.txt",
+      "bytes": 4151,
+      "sha256": "55627456D56ADAB6E84A0FEE23E2ABD0D23D1764F17FABB30F0B9BC8313BDF47",
+      "declared_sha256": "55627456d56adab6e84a0fee23e2abd0d23d1764f17fabb30f0b9bc8313bdf47",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": null,
+    "by": null,
+    "at": null
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:51:41+08:00",
+  "note": "工作台签收",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "7a7d32737d22b56f44ee6f9a933330e9fd43a9aebe9848608c349a451d156459"
+}

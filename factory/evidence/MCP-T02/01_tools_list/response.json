@@ -1,0 +1,113 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "tools": [
+      {
+        "name": "list_bots",
+        "description": "List the DS Bot Bots this client may talk to, with their role and whether each is working now.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "list_groups",
+        "description": "List the DS Bot group chats this client may post in, with their members.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "send_to_bot",
+        "description": "Send a message to a Bot's own chat. It is queued if the Bot is working. Returns at once; call wait_for_reply with the returned `after` to get the answer.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "bot": {
+              "type": "string",
+              "description": "Bot id or name, from list_bots"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "bot",
+            "text"
+          ]
+        }
+      },
+      {
+        "name": "send_to_group",
+        "description": "Post a message in a group chat. Mention a member with @Name to ask that member. Returns at once; call wait_for_reply with the returned `after`.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "group": {
+              "type": "string",
+              "description": "Group id or name, from list_groups"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "group",
+            "text"
+          ]
+        }
+      },
+      {
+        "name": "wait_for_reply",
+        "description": "Wait until a Bot or group has finished working, or until the timeout, and return the messages posted after `after`. When `done` is false, call it again with the returned `after`.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "bot": {
+              "type": "string"
+            },
+            "group": {
+              "type": "string"
+            },
+            "after": {
+              "type": "number",
+              "description": "Time in ms, from send_to_bot, send_to_group or an earlier wait_for_reply"
+            },
+            "timeoutSeconds": {
+              "type": "number",
+              "description": "At most 50; default 25"
+            }
+          }
+        }
+      },
+      {
+        "name": "read_chat",
+        "description": "Read the newest messages of a Bot's chat or a group chat. Pass the returned cursor to read older ones.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "bot": {
+              "type": "string"
+            },
+            "group": {
+              "type": "string"
+            },
+            "cursor": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      {
+        "name": "list_waiting",
+        "description": "List the approvals and questions that wait for the person at the computer in this client's Bots and groups. Read only: answer them in DS Bot.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ]
+  }
+}

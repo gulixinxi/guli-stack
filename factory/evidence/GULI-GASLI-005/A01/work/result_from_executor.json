@@ -1,0 +1,92 @@
+{
+  "task_id": "GULI-GASLI-005",
+  "attempt_id": "A01",
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "代码由 MainAgent（豆包）在云主机沙箱工位仓落地并提交推送；本机仓经 GitHub main 同步到同一提交。未走直连执行器进程，身份以工单登记 executor=doubao 为准。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "def6d4c",
+  "parent_commit": "96c3456",
+  "changed_files": [
+    {"path": "gasli-server/database/migrations/2026_12_13_000002_profile_extra_fields_and_deworm.php", "change": "new", "role": "pets 加 deworm_due 列；回填 biz_types 车辆/宠物 fields_json 骨架与 pet 驱虫提醒；down() 回滚列与字典 JSON"},
+    {"path": "gasli-server/app/Services/ProfileExtraService.php", "change": "new", "role": "档案扩展属性读写：按 tenant/store/customer/profile_kind 定位，extra_json 合并 upsert，存在更新不重复插，空值不落键"},
+    {"path": "gasli-server/app/Services/BizTypeService.php", "change": "modified", "role": "补 fields(code) 字段骨架解析与 fieldOptions(code,key) 指定字段选项读取"},
+    {"path": "gasli-server/app/Services/DueService.php", "change": "modified", "role": "改车辆/宠物/次卡分段查询合并，消除三表 leftJoin 笛卡尔重复；接入宠物 vaccine/wash/deworm 到期项；STAGES 补三档"},
+    {"path": "gasli-server/app/Services/MemberPushService.php", "change": "modified", "role": "会员待办 dueDigest 宠物段补 deworm_due 驱虫，与 PC 看板口径对齐"},
+    {"path": "gasli-server/app/Http/Controllers/Web/CustomerController.php", "change": "modified", "role": "建档补 model/last_service_at/inspect_due/insure_due 既有列录入；车辆扩展 displacement/engine/color/purchase_year 写 profile_extra(vehicle)"},
+    {"path": "gasli-server/app/Http/Controllers/Web/MemberServiceController.php", "change": "modified", "role": "宠物建档补 deworm_due 主表列；gender/weight/neutered/size 写 profile_extra(pet)；表单传品种选项；体重区间校验"},
+    {"path": "gasli-server/database/seeders/DatabaseSeeder.php", "change": "modified", "role": "演示库 reminder_rules 种子补 vaccine/wash/deworm 三类宠物提醒"},
+    {"path": "gasli-server/resources/views/customers/create.blade.php", "change": "modified", "role": "车辆建档表单补车系/上次保养/年检/保险到期与排量/发动机/颜色/购车年份输入"},
+    {"path": "gasli-server/resources/views/customers/show.blade.php", "change": "modified", "role": "到期事项与提醒记录标签映射补 vaccine 疫苗/wash 美容/deworm 驱虫"},
+    {"path": "gasli-server/resources/views/members/index.blade.php", "change": "modified", "role": "宠物档案列表补驱虫到期列"},
+    {"path": "gasli-server/resources/views/members/pet-form.blade.php", "change": "modified", "role": "品种 datalist 可选手填；补驱虫到期、性别、体重、绝育、体型输入"}
+  ],
+  "migration": {
+    "name": "2026_12_13_000002_profile_extra_fields_and_deworm",
+    "pets_add_column": "deworm_due date nullable（驱虫到期，提醒基准日期，与 vaccine_due/wash_due 同构留主表）",
+    "dict_backfill": "repair/wash/fine fields_json 车辆扩展四字段骨架；pet fields_json 品种选项 + 性别/体重/绝育/体型骨架；pet reminders_json 补 deworm",
+    "rollback_verified": "沙箱 migrate:rollback --step=1 成功 drop deworm_due 列并还原字典 JSON，再 migrate 重建成功；down() 可回滚"
+  },
+  "vehicle_extra": {
+    "profile_kind": "vehicle",
+    "fields": ["displacement 排量", "engine 发动机", "color 颜色", "purchase_year 购车年份"],
+    "storage": "profile_extra.extra_json，不进 vehicles 主表；既有车牌/品牌/里程/年检/保险专属列保留",
+    "write_path": "CustomerController::store 建档插车辆后调用 ProfileExtraService::remember(..., 'vehicle', ...)",
+    "upsert_verified": "tinker 首写四键，二次仅更新 color，displacement 保留，单行不重复插；验证后清理"
+  },
+  "pet_extra": {
+    "profile_kind": "pet",
+    "main_column": "deworm_due 留 pets 主表列（提醒基准）",
+    "extra_fields": ["gender 性别", "weight 体重(kg)", "neutered 绝育", "size 体型"],
+    "storage": "profile_extra.extra_json；既有 name/breed/birthday/vaccine_due/wash_due/remark 专属列保留",
+    "write_path": "MemberServiceController::petStore 插宠物后调用 ProfileExtraService::remember(..., 'pet', ...)",
+    "validation": "体重 0–200 数字区间校验；日期格式 YYYY-MM-DD 校验含驱虫到期"
+  },
+  "breed_dict": {
+    "source": "biz_types pet 字典 fields_json 中 breed 字段 options",
+    "options_count": 12,
+    "options_sample": ["泰迪", "金毛", "拉布拉多", "柯基", "比熊", "柴犬", "中华田园犬", "英短", "美短", "布偶", "橘猫", "中华田园猫"],
+    "fallback": "表单 datalist 下拉可选，保留自定义补录兜底；本步不建独立品种维护后台",
+    "service": "BizTypeService::fieldOptions('pet', 'breed')"
+  },
+  "deworm_rule": {
+    "category": "deworm 驱虫提醒",
+    "reminders_json": "pet 字典 reminders_json = vaccine 疫苗 / wash 美容 / deworm 驱虫，advance_days 30，channel subscribe",
+    "reminder_rules_seed": "DatabaseSeeder 补 deworm(30, subscribe)；新建门店由 StoreController::seedReminderRules 按字典带出，已存在类别不回灌",
+    "stages": "DueService::STAGES 补 vaccine[30] / wash[30] / deworm[30]；SMS_AT_7 仍仅 inspect/insure",
+    "push_aligned": "MemberPushService::dueDigest 宠物段补 deworm_due，与 PC 看板同口径"
+  },
+  "dashboard_pets": {
+    "joined": "DueService::dueItems 分段查询 pets，按 customer_id 关联，不再 leftJoin 笛卡尔",
+    "pet_items": ["vaccine 疫苗到期", "wash 美容到期", "deworm 驱虫到期"],
+    "display_name": "事项 plate 位落宠物名（车辆落车牌）",
+    "dedup_verified": "临时造一条临近到期宠物核验：insure 车辆 x1、deworm/vaccine/wash 宠物各 x1，无笛卡尔重复；临时数据已清理",
+    "existing_kept": "车辆 maintain/inspect/insure 与次卡余次/到期口径不变"
+  },
+  "verification": {
+    "php_lint": "8 个改动/新增 PHP 文件 php -l 全部 No syntax errors detected",
+    "db_check": "pets 表含 deworm_due 列；pet fields_json 五字段含 12 品种选项；pet reminders 三类含 deworm；repair fields_json 四车辆字段",
+    "tinker_service": "breed options=12、vehicle fields=4；ProfileExtraService 合并 upsert 单行；dueItems 分段无重复",
+    "http_sandbox": [
+      {"case": "operator 13800000001 登录", "status": "302"},
+      {"case": "operator GET /customers/create", "status": 200, "note": "车辆 8 个新字段全部渲染"},
+      {"case": "operator GET /members/pets/create", "status": 200, "note": "品种 datalist、驱虫到期、性别/体重/绝育/体型渲染；品种选项泰迪/英短/布偶到位"},
+      {"case": "门店 mgr 13800000002/cg 登录", "status": "302"},
+      {"case": "mgr GET /members", "status": 200},
+      {"case": "mgr GET /customers/1", "status": 200}
+    ],
+    "csrf_note": "建档 POST 受登录后 session 令牌刷新、门店页无合法 CSRF 限制，停在 419（与 003/004 同既有测试环境限制）；扩展写入与防重逻辑由 SQLite/tinker 等价复刻 + 静态审查兜底"
+  },
+  "boundary_respected": [
+    "未接通短信/企微真实触达，提醒仍只登记规则与订阅消息占位",
+    "未改信息线 Fresns；两线无内容互推、无账号互通",
+    "未做服务项目定价目录、宠物洗护套餐次数与次卡挂钩（留 R2）",
+    "PC 前端按业态出卡片的混排清理留 R1-⑤；本步只补字段、规则与看板数据源",
+    "未做多级分销、未接在线支付；agri 旧模块留档不运行"
+  ],
+  "open_items_next": [
+    "R1-⑤ 前端按 profile_kind 出对应档案卡片，清理车与宠物写死混排文案",
+    "车辆品牌字典、独立品种维护后台、工单项目字典初稿留后续评估"
+  ]
+}

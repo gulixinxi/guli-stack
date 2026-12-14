@@ -1,0 +1,132 @@
+{
+  "report": "GULI-BOT-P1.1-ACCEPTANCE",
+  "version": "0.3.10-guli.9",
+  "date": "2026-11-27",
+  "result": "pass-with-scope; real write executed separately",
+  "tarball": {
+    "path": "D:\\guli\\projects\\guli-bot\\package\\guli-bot-0.3.10-guli.9.tgz",
+    "bytes": 1037661,
+    "sha256": "CB125007B715922F502FA5FDEB2985219101975A6A9206C0E81A87F3529D8008"
+  },
+  "realState": {
+    "path": "C:\\Users\\Administrator\\.dsh\\bot\\state.json",
+    "sha256": "ea45d6749106fb6fff65e43ab8b33b1fa1956cc9176aca06c4a269b77790e4fe",
+    "revision": 1065,
+    "size": 100313,
+    "mtime": "2026-11-27T13:56:22.9093518+08:00",
+    "lockPid": 37356,
+    "writtenDuringCopyAcceptance": false,
+    "note": "real write executed separately at 2026-11-27T13:56:22+08:00; desktop profile install/restart did not change state"
+  },
+  "realWrite": {
+    "report": "GULI-BOT-P1.1-REAL-WRITE.md",
+    "itemId": "pi-LIBRETAIL-s1-t1",
+    "action": "approve",
+    "revisionBefore": 1064,
+    "revisionAfter": 1065,
+    "auditId": "aud-20261127T05562-50234ede",
+    "currentSha256": "ea45d6749106fb6fff65e43ab8b33b1fa1956cc9176aca06c4a269b77790e4fe",
+    "cardsAfter": 2
+  },
+  "e2eState": {
+    "path": "D:\\guli\\projects\\guli-bot\\p11-e2e\\state.json",
+    "revisionBefore": 1064,
+    "revisionAfter": 1066,
+    "cardsBefore": 3,
+    "cardsAfterApprove": 2,
+    "cardsAfterReject": 1,
+    "t1": "done",
+    "t2": "pending",
+    "auditCount": 2
+  },
+  "registry": {
+    "path": "C:\\Users\\Administrator\\.dsh\\bot\\guli-projects.json",
+    "sha256": "5d1125c50d0812dc30f88b209c13c9111fcc6ac30fb1a6a08c17cac1e34c6d15",
+    "active": [
+      "GULI-SITE",
+      "LIBRETAIL"
+    ]
+  },
+  "checks": {
+    "A1": "pass",
+    "A2": "pass",
+    "A3": "pass",
+    "A4": "pass",
+    "A5": "pass",
+    "A6": "pass",
+    "A7": "pass",
+    "A8": "pass",
+    "A9": "pass",
+    "A10": "pass",
+    "A11": "pass",
+    "A12": "pass",
+    "A13": "pass",
+    "A14": "pass",
+    "A15": "pass",
+    "A16": "pass",
+    "A17": "pass",
+    "A18": "pass",
+    "A19": "pass",
+    "A20": "pass",
+    "A21": "pass",
+    "A22": "pass",
+    "A23": "pass",
+    "A24": "pass-end-to-end-with-model-reply",
+    "A25": "pass-desktop-profile-visible-panel"
+  },
+  "auditFields": [
+    "actor",
+    "action",
+    "itemId",
+    "from",
+    "to",
+    "revision",
+    "reason",
+    "idempotencyKey",
+    "timestamp"
+  ],
+  "scope": [
+    "copy acceptance did not write real state; real write executed separately",
+    "desktop state.lock returns STATE_LOCKED 423",
+    "owner identity is local single-user, not multi-user auth; UI label is 最终审批人, internal actor remains Owner",
+    "question only maps questions from bots in registered project rooms; unmapped questions are warnings",
+    "registry register/activate/pause/archive now in page with confirm, backup, sha256 and separate audit",
+    "question answer channel verified with a newly created real Bot session in isolated DSH; question consumed",
+    "test Bot then assigned deepseek-account/deepseek-flash and produced a visible reply; end-to-end answer closed",
+    "historical backup question still remains because its original Bot session is absent in isolated DSH",
+    "test credentials are a local copy of desktop .credentials.yaml under p11-dshhome; old 161-byte file backed up",
+    "profile rollback not repeated in P1.1",
+    "desktop fish-bot shell does not render DSH sidebar.panellist; visible entry is local 8540 bridge + Edge app window, not native sidebar",
+    "desktop UI read path verified; no second real write executed on t2/t3"
+  ],
+  "desktopProfile": {
+    "path": "C:\\Users\\Administrator\\.dsh\\profiles\\desktop",
+    "installed": "0.3.10-guli.9",
+    "bundles": [
+      "guli-bot"
+    ],
+    "dshHostPort": 8539,
+    "snapshot": {
+      "status": 200,
+      "bytes": 8042,
+      "revision": 1065,
+      "sha256": "ea45d6749106fb6fff65e43ab8b33b1fa1956cc9176aca06c4a269b77790e4fe"
+    },
+    "ui": {
+      "status": 200,
+      "bytes": 79713
+    },
+    "bridge": {
+      "port": 8540,
+      "upstream": "http://127.0.0.1:8539",
+      "launcher": "C:\\Users\\Administrator\\Desktop\\Guli Bot 待确认中心.lnk",
+      "server": "D:\\guli\\projects\\guli-bot\\ops\\guli-panel-server.cjs",
+      "screenshot": "D:\\guli\\projects\\guli-bot\\build\\guli-desktop-panel-readable-1920.png",
+      "title": "Guli Bot · 待确认中心",
+      "pageErrors": [],
+      "note": "fish-bot custom shell hides DSH sidebar.panellist; local bridge opens the real Guli panel at 1.25x, maximized, without modifying ds-bot client.js",
+      "scale": 1.25,
+      "window": "maximized"
+    }
+  }
+}

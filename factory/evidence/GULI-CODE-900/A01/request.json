@@ -1,0 +1,47 @@
+{
+  "task_id": "GULI-CODE-900",
+  "project_id": "CODE-LAB",
+  "task_type": "test",
+  "title": "目录输入测试",
+  "assigned_agent": "谷粒·执行01",
+  "executor": "dsh-agent",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\code-lab\\guli-calc"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\code-lab\\guli-calc": "70797F0D1BEC4DB145E5FCC59E0E38869D44BFC2ABE33A1E1BA3B99CE39C9B9B"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "test"
+  ],
+  "checks": [],
+  "depends_on": [],
+  "weight": "light",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-11-26T01:20:37+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

@@ -1,0 +1,19 @@
+【工单】GULI-BOT-002 / A02
+@谷粒MiniMax 本工单只由你执行，其他 Bot 请不要回复、不要抢答。
+执行器：dsh-agent（谷粒MiniMax）
+任务：汽修门店洗车套餐三档价目与朋友圈文案（重做）
+
+执行要求（逐条遵守）：
+- 三档套餐各给名称、价格区间、包含项目；金额写区间，不写单价承诺
+- 朋友圈文案不超过 80 字，不承诺客流、排名、曝光
+- 年卡卡面只写 inputs 里能查到的事实；查不到的一律填 null，禁止编造有效期、次数、赠送
+- 不用真实门店名、电话、地址
+- 只输出单条 JSON，顶层字段 task_id、tiers、moments_copy、card
+
+输出要求：
+1) 只输出一个 JSON，不要代码块标记，不要任何解释文字。
+2) JSON 必须包含这些字段：
+{"task_id":"GULI-BOT-002","tiers":[{"name":"","price_range":"","includes":""}],"moments_copy":"","card":{"valid_for":null,"times":null,"price_range":""}}
+3) 不要读写文件系统，不要调用其他 Bot，不要扩散到别的话题。
+
+完成后直接给出上述 JSON 作为回复。

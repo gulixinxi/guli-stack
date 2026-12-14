@@ -1,0 +1,90 @@
+{
+  "task_id": "GULI-GASLI-015",
+  "attempt_id": "A01",
+  "project_id": "GULI-GASLI",
+  "title": "R3-④ 档案编辑回填表单：车辆/宠物档案编辑回填与 update 落库，extra 全量重建",
+  "executor": "doubao",
+  "agent": "谷粒·执行",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "车辆与宠物既有档案出独立编辑表单，回填主表列与字典扩展字段，update 落库；extra 走全量重建 replace，清空已填字段不残留旧键；客户姓名/来源可编辑、手机只读、等级不动；权限与审计沿用建档口径；边界：不改表结构、不做多车多宠、不改手机加密hash与会员绑定、不接短信/企微ISV/订阅消息、不动团购交易/支付/退款/对账/分账/积分/卡券/优惠券/预约、不动信息线Fresns两线无互通、不新增分销佣金"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "vehicle_edit_form",
+        "pet_edit_form",
+        "extra_replace_rebuild",
+        "permission_audit",
+        "regression_ok",
+        "boundary_respected"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-015\\A01\\out\\customers__show.blade.php",
+      "bytes": 14539,
+      "sha256": "3896E1F5878F3C2B66326B6239BD0C0D574CCE6AF17895ACA596073FF1E6D74E",
+      "declared_sha256": "3896e1f5878f3c2b66326b6239bd0c0d574cce6af17895aca596073ff1e6d74e",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-015\\A01\\out\\customers__vehicle-edit.blade.php",
+      "bytes": 5989,
+      "sha256": "D9B1BF11885948C65BCB50EAECDB4D6C218A5269439BAEC4C00CEDB8A7304251",
+      "declared_sha256": "d9b1bf11885948c65bcb50eaecdb4d6c218a5269439baec4c00cedb8a7304251",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-015\\A01\\out\\members__pet-edit.blade.php",
+      "bytes": 5577,
+      "sha256": "C66D85DD59DEB207E4C29C1CEEC6FA6A73E366F222B63719D9CA1952CDDCE0DF",
+      "declared_sha256": "c66d85dd59deb207e4c29c1ceec6fa6a73e366f222b63719d9ca1952cddce0df",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-015\\A01\\out\\ProfileExtraService.php",
+      "bytes": 4299,
+      "sha256": "9DFA824BEDD35FC7CE741F881051B1EFAC39BA9994B5222758F9245603819081",
+      "declared_sha256": "9dfa824bedd35fc7ce741f881051b1efac39ba9994b5222758f9245603819081",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-015\\A01\\out\\Web__CustomerController.php",
+      "bytes": 21905,
+      "sha256": "7B033A3EA00F3098E32C3C76C4CCD85D6DCB6518539A0D6CC98886C286C7E10D",
+      "declared_sha256": "7b033a3ea00f3098e32c3c76c4ccd85d6dcb6518539a0d6cc98886c286c7e10d",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-015\\A01\\out\\Web__MemberServiceController.php",
+      "bytes": 17392,
+      "sha256": "138CFDD6CDD2906C35412E0FBB0DA66E627B9657820E08C3690BFEAAD0915858",
+      "declared_sha256": "138cfdd6cdd2906c35412e0fbb0da66e627b9657820e08c3690bfeaad0915858",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-015\\A01\\out\\web.php",
+      "bytes": 13802,
+      "sha256": "2BEA4857D6DEB04DD65B128B5C95A3D3946CFE5D51268932AA3E3ABC17B670D8",
+      "declared_sha256": "2bea4857d6deb04dd65b128b5c95a3d3946cfe5d51268932aa3e3abc17b670d8",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": "PASS",
+    "by": "内容复审01",
+    "at": "2026-12-13T23:52:50+08:00"
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-14T00:24:21+08:00",
+  "note": "",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "6a6bd24fc9688ef6ac9a49018890c229fd61e1cf0cd7f8d1a35c18d885f9d462"
+}

@@ -1,0 +1,67 @@
+{
+  "task_id": "GULI-GASLI-017",
+  "project_id": "GULI-GASLI",
+  "task_type": "test",
+  "title": "R3-⑥ 团购闭环只读摸底：下单→成团→提货→退款→结算逐环节已通/待补分级清单",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R3-06-团购闭环摸底清单-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R3-06-团购闭环摸底清单-设计稿.md": "C485D03B58731FAF18218C3AF44B942B7385CFCB3EC488A03B46ADDC0E2ADFE3",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "四端一服务一通知逐环节给出代码证据(文件·方法)与状态判定",
+    "清单按已通/骨架演示记账/代码小缺口/演示数据异常/后置资质/HITL 六类分级",
+    "含演示库复核表(活动/订单/退款/结算/商品行数与不闭合点)",
+    "本单只读摸底，不改控制器/服务/视图/路由/表结构；代码小缺口只记录定级不顺手修"
+  ],
+  "checks": [
+    {
+      "type": "json_has_keys",
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "loop_matrix",
+        "resident_side",
+        "shop_side",
+        "backend_settlement",
+        "gaps_classified",
+        "boundary_respected"
+      ]
+    }
+  ],
+  "depends_on": [
+    "GULI-GASLI-016"
+  ],
+  "weight": "standard",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-14T07:28:51+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

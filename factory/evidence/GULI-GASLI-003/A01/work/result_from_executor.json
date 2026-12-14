@@ -1,0 +1,87 @@
+{
+  "task_id": "GULI-GASLI-003",
+  "attempt_id": "A01",
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "代码由 MainAgent（豆包）在云主机沙箱工位仓落地并提交推送；本机仓经 GitHub main 同步到同一提交。未走直连执行器进程，身份以工单登记 executor=doubao 为准。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "b53d936",
+  "parent_commit": "1da5e70",
+  "changed_files": [
+    {"path": "gasli-server/database/migrations/2026_12_12_000002_create_subscription_tables.php", "change": "new", "role": "建 subscription_plans 套餐目录表与 tenant_subscriptions 租户订阅台账表；种子三档；为已有租户补 active 占位订阅；down() 可回滚"},
+    {"path": "gasli-server/app/Services/SubscriptionService.php", "change": "new", "role": "订阅读取与席位统计收口：有效订阅、席位 used/remain/超席判定、套餐默认席位兜底"},
+    {"path": "gasli-server/app/Http/Controllers/Web/SubscriptionController.php", "change": "new", "role": "operator 台账（开通/续期/暂停/登记开票号）+ 门店只读占用；写操作控制器内 isOperator 双闸，审计落 audit_logs"},
+    {"path": "gasli-server/resources/views/subscriptions/index.blade.php", "change": "new", "role": "operator 台账页与开通表单；门店只读占用块；超席告警不硬拦"},
+    {"path": "gasli-server/routes/web.php", "change": "modified", "role": "注册 /subscriptions 只读路由；四条写操作路由挂 role:operator"},
+    {"path": "gasli-server/resources/views/layouts/app.blade.php", "change": "modified", "role": "侧边导航新增「套餐台账」入口"}
+  ],
+  "migration": {
+    "name": "2026_12_12_000002_create_subscription_tables",
+    "tables": [
+      {"table": "subscription_plans", "columns": "id, code unique(20), name(40), base_seats int, includes_group bool, sort int, status(10), timestamps"},
+      {"table": "tenant_subscriptions", "columns": "id, tenant_id index, plan_code(20), seats_quota int, period_start date, period_end date, status(10), pay_channel(10)=offline, amount_paid decimal(10,2) nullable, invoice_no(40) nullable, note(200) nullable, created_by nullable, timestamps"}
+    ],
+    "seed_plans": [
+      {"code": "basic", "name": "基础版", "base_seats": 3, "includes_group": 0},
+      {"code": "standard", "name": "标准版", "base_seats": 5, "includes_group": 0},
+      {"code": "flagship", "name": "旗舰版", "base_seats": 10, "includes_group": 1}
+    ],
+    "placeholder_subscription": "为已存在且无 active 订阅的租户补一条 active 占位订阅：金额 null、渠道 offline、席位取套餐默认、周期一年、备注占位",
+    "rollback_verified": "沙箱内 migrate:rollback --step=1 成功 drop 两表，再 migrate 重建成功；down() 可回滚",
+    "boundary": "未在目录表写死价格字段；amount_paid 允许 null，不编定价"
+  },
+  "subscription_service": {
+    "class": "App\\Services\\SubscriptionService",
+    "methods": ["plans()", "activeSubscription(tenantId)", "baseSeats(planCode)", "quotaFor(tenantId)", "seatUsage(tenantId)"],
+    "seat_roles": ["owner", "mgr", "staff"],
+    "excluded_roles": ["operator", "farmer", "buyer", "agent"],
+    "quota_fallback": "无有效订阅时按 tenants.plan 对应套餐 base_seats 兜底，找不到回落 basic 3 席",
+    "seat_usage_fields": ["used", "quota", "remain", "over", "plan_code", "subscription"],
+    "stateless": "服务层只读统计与读台账，不写库、不做计费与在线支付"
+  },
+  "operator_ledger": {
+    "controller": "App\\Http\\Controllers\\Web\\SubscriptionController",
+    "operator_actions": [
+      {"action": "store", "route": "POST /subscriptions", "gate": "web_admin + role:operator + 控制器 isOperator()", "note": "开通订阅；已有 active 旧条置 cancelled，按期留历史"},
+      {"action": "renew", "route": "POST /subscriptions/{id}/renew", "gate": "web_admin + role:operator + 控制器 isOperator()", "note": "续期：旧条置 expired，新开 active；周期/席位可表单覆盖，缺省沿用旧条"},
+      {"action": "pause", "route": "POST /subscriptions/{id}/pause", "gate": "web_admin + role:operator + 控制器 isOperator()", "note": "暂停当前有效订阅，历史保留"},
+      {"action": "invoice", "route": "POST /subscriptions/{id}/invoice", "gate": "web_admin + role:operator + 控制器 isOperator()", "note": "登记开票号与线下实收金额，金额可留空"}
+    ],
+    "audit": "写操作均写 audit_logs（tenant_id/user_id/action/object/ip）",
+    "period_history": "每期一条记录；续费/加席新开一条，旧条置 expired/cancelled，不另建独立缴费流水表",
+    "pay_channel": "固定 offline；未接在线支付、无自动扣费/续费"
+  },
+  "seat_readonly": {
+    "store_roles_can_read": ["owner", "mgr", "staff"],
+    "read_scope": "门店角色只读本店所属租户的席位占用与到期，不能改套餐、不能加席",
+    "over_seat_policy": "超席仅台账/占用块告警提示，不硬拦开通或加账号；硬拦留后续版本评估",
+    "readonly_view": "门店分支无开通/续期/暂停/开票表单，仅展示套餐、used/quota/remain、状态、到期日"
+  },
+  "verification": {
+    "php_lint": "迁移 / SubscriptionService / SubscriptionController / web.php 四文件 php -l 全部 No syntax errors detected",
+    "migration_rollback": "rollback --step=1 drop 两表成功；重新 migrate 重建成功",
+    "tinker_service": "seatUsage(1) = used 8 / quota 5 / remain -3 / over true / plan_code standard；plans = basic,standard,flagship",
+    "http_sandbox": [
+      {"case": "operator 登录 13800000001", "status": "302"},
+      {"case": "operator GET /subscriptions", "status": 200, "note": "含台账、开通表单、租户 #1、超席 3 席告警"},
+      {"case": "operator POST /subscriptions/1/invoice 登记开票号", "status": "302", "note": "invoice_no 落库，空金额保持 null"},
+      {"case": "门店 mgr 13800000002/cg 登录", "status": "302"},
+      {"case": "mgr GET /subscriptions", "status": 200, "note": "只读占用块 8/5 席、standard、超席提示；无开通表单（开通订阅出现 0 次）"}
+    ],
+    "db_check": "subscription_plans 三档 basic=3/standard=5/flagship=10；tenant_subscriptions 一条 active 占位，amount_paid null、invoice_no null、pay_channel offline"
+  },
+  "boundary_respected": [
+    "未接在线支付、未做自动扣费/续费；实收金额线下手工记，定价留空待成本核算",
+    "未硬拦超席；未做多级分销/拉人头返佣",
+    "未改动 member_plans（门店→顾客服务包）、group_settlements（团购分成）、memberships（信息线遗留）",
+    "未改信息线 Fresns；两线无内容互推、无账号互通",
+    "团购增值包仅在目录 includes_group 打标记，未做团购计费链路"
+  ],
+  "open_items_next": [
+    "R1-③ 行业字典与模板配置化（GULI-GASLI-004）",
+    "R1-④ 汽修/宠物字段与提醒补齐",
+    "R1-⑤ 前端按业态渲染",
+    "月费/年费/团购增值包定价、超席硬拦策略留待后续版本"
+  ]
+}

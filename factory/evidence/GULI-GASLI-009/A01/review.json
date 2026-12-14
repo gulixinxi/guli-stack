@@ -1,0 +1,83 @@
+{
+  "task_id": "GULI-GASLI-009",
+  "attempt_id": "A01",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "appointment_slots 表字段与门店级 tenant_id/store_id、slot_key/slot_label/weekday(0=每天通用)/capacity/status(active/off)/sort/timestamps 逐项对照验收标准",
+    "member_appointments 补可空 slot_key、want_slot 保留、历史不回填",
+    "容量占位仅统计 pending+confirmed，满员不落库并返回明确提示",
+    "粗槽 morning/afternoon/evening + weekday=0 每天通用，未做时分槽/按星期/员工工位",
+    "SlotController 写操作路由挂 role:owner,mgr，index 保留 staff 只读",
+    "审计动作 slot.create/slot.update/slot.toggle，启停双向同动作且状态落对象描述",
+    "appointmentIndex 返回 active 时段与容量；appointmentStore 校验槽位 active、容量、日期非过去、14 天上限",
+    "后台时段模板页与预约列表按日期+槽显示已约 x/上限 y、满员标红",
+    "未触及积分/结算/作废链路、短信、Fresns、团购、企微 ISV、便民模块"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "69b12b3e-3600-49f8-8dd3-1c2b96867109",
+  "finish_reason": "stop",
+  "prompt_sha256": "BA8551DEB127FBF884AF160F6126219A46C58223F4527C794AD8A21041AB6916",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-009\\A01\\out\\2026_12_13_000005_appointment_slots.php",
+      "name": "2026_12_13_000005_appointment_slots.php",
+      "bytes": 3030,
+      "sha256": "E0AFB2F0FD3B08D4F6ED74088E29D1CF56548F3896F01865FAE6793CF7EE9697",
+      "mtime": "2026-12-13T16:24:09+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-009\\A01\\out\\layouts__app.blade.php",
+      "name": "layouts__app.blade.php",
+      "bytes": 7158,
+      "sha256": "7614A1FBAC3CF2AE143286701951AB65A4D8BB8429DAF7BE5AD655DBB050A4E4",
+      "mtime": "2026-12-13T16:24:09+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-009\\A01\\out\\MemberAppController.php",
+      "name": "MemberAppController.php",
+      "bytes": 38898,
+      "sha256": "E67204E572E73C04ED65345F4A2A12469FDBF38E7727157193C25D034E09C199",
+      "mtime": "2026-12-13T16:24:09+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-009\\A01\\out\\members__index.blade.php",
+      "name": "members__index.blade.php",
+      "bytes": 8244,
+      "sha256": "7877C1E53654A3BFF3EF56D22D2CB10D48311F0519D37792A3A98A349E4C3CB2",
+      "mtime": "2026-12-13T16:24:09+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-009\\A01\\out\\MemberServiceController.php",
+      "name": "MemberServiceController.php",
+      "bytes": 12598,
+      "sha256": "87549BBB9CF6456EA8E5A6BDF1D779B1DCF8EFE6952A857958C24A205CE7AC3F",
+      "mtime": "2026-12-13T16:24:09+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-009\\A01\\out\\routes__web.php",
+      "name": "routes__web.php",
+      "bytes": 12418,
+      "sha256": "1DF0C6738DA66D570C680171B6EF7DE9EB10355984002091C0030456B707A90E",
+      "mtime": "2026-12-13T16:24:09+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-009\\A01\\out\\SlotController.php",
+      "name": "SlotController.php",
+      "bytes": 7269,
+      "sha256": "F29BD617B97FD0805D53762B243BC37CCB0B803AD82F28D9F5887F879247BA74",
+      "mtime": "2026-12-13T16:24:09+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-009\\A01\\out\\slots__index.blade.php",
+      "name": "slots__index.blade.php",
+      "bytes": 6198,
+      "sha256": "8F2FC15EAB64E1C478A6A60C4D1125772CA4573A18920D038927C5C7A0BFDCE5",
+      "mtime": "2026-12-13T16:24:09+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-13T16:24:39+08:00"
+}

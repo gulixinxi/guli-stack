@@ -1,0 +1,4 @@
+{"actor": "taskctl", "data": {"agent": "谷粒GPT", "contract": "contract=SKIPPED(--no-contract)", "executor": "codex", "inputs": [{"path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-SEC-001\\A01\\work\\result_from_executor.json", "sha256": "8E2EC422E92D7E69359D7BE02DC78A30E477762E192BA8C9A1158C2ED1D671D6"}], "project": "GL123", "review_required": false, "title": "独立复审MiniMax的安全评估结论并给出必须修复项", "type": "review", "weight": "standard"}, "event": "created", "seq": 1, "ts": "2026-12-06T09:28:03+08:00"}
+{"actor": "orchestrator", "data": {"from": "PENDING", "note": "", "to": "ASSIGNED"}, "event": "status", "seq": 2, "ts": "2026-12-06T09:28:03+08:00"}
+{"actor": "executor", "data": {"from": "ASSIGNED", "note": "", "to": "ACCEPTED"}, "event": "status", "seq": 3, "ts": "2026-12-06T09:28:04+08:00"}
+{"actor": "owner", "data": {"from": "ACCEPTED", "note": "cancelled", "to": "CANCELLED"}, "event": "status", "seq": 4, "ts": "2026-12-06T09:28:16+08:00"}

@@ -1,0 +1,91 @@
+{
+  "task_id": "GULI-GASLI-011",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "R2-⑤ 短信通道接通，按已定案口径（A 骨架预留 + 仅 due/service 事务通知，promo 不开放 + 未配置/失败降级登记 skipped/failed 不阻断）落地。代码由 MainAgent（豆包）在云主机沙箱提交推送，本机仓经 GitHub main 同步到同一提交 f1d4a36。真实服务商开户、签名报备、模板审核与密钥到位后填 .env 即生效，本步不改代码。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "f1d4a36",
+  "parent_commit": "dadfd13",
+  "changed_files": [
+    {"path": "gasli-server/app/Services/Sms/SmsChannel.php", "change": "added", "role": "可插拔通道客户端：driver()/readyForCode()/readyForNotify()；aliyun dysmsapi 2017-05-25 HMAC-SHA1 手写签名（不引 SDK）、kaixintong 纯文本 HTTP；统一返回 {ok, provider_code, error}，本类不抛异常，超时 8s，异常捕进 http_error；验证码与通知入口共用同一套 driver 判定、签名、超时与错误码记录"},
+    {"path": "gasli-server/app/Services/NotifySmsService.php", "change": "added", "role": "通知短信服务：send(customer, kind, bizKey, body, params)；KINDS 仅 due/service，promo 不开放；守卫顺序=场景白名单→号码缺失(Phone::valid)→时段窗口(09:00-20:00)→同 customer+kind+biz_key 当天已 sent 去重→单周期条数上限(默认≤3)→通道未就绪→通道发送；未就绪/缺号/时段外/超上限/失败均记 skipped 或 failed，不抛 503、不阻断提醒登记；status() 返回 {driver, ready, label}，不回显密钥；日志落 sms_notify_logs"},
+    {"path": "gasli-server/database/migrations/2026_12_13_000007_create_sms_notify_logs.php", "change": "added", "role": "建 sms_notify_logs 表：id/tenant_id(index)/store_id(nullable index)/customer_id(nullable index)/phone_hash(64)/kind(10 default due)/biz_key(nullable)/channel(10 default none)/body(text nullable)/result(10 default skipped)/provider_code(nullable)/error(nullable)/sent_at(nullable)/timestamps；索引 (tenant_id,customer_id,kind,biz_key)；down dropIfExists；不改 member_verify_codes、member_push_logs、reminder_rules/reminder_logs 既有结构"},
+    {"path": "gasli-server/app/Services/SmsCodeService.php", "change": "modified", "role": "providerReady() 委托 SmsChannel::readyForCode()；deliver() 按 driver 调通道客户端，!ok 转抛 RuntimeException 维持旧 503 行为；原私有 sendAliyun/sendKaixintong/percentEncode 移除；发码/校验/60s 重发/每小时手机与 IP 频控/hash 存储/一次性消费/最多试 5 次/devMode 逻辑均未动"},
+    {"path": "gasli-server/app/Http/Controllers/Web/DueController.php", "change": "modified", "role": "index() 传入 notify 通道只读状态；send()/batchSend() 登记 reminder_logs 后对 channel 含 sms 的事项调 dispatchSms()；dispatchSms 查 customers 行→调 NotifySmsService::send(kind due)→回写 reminder_logs.result(sent/failed/skipped) 与 sent_at→写审计 notify.sms(object=customer/类型/结果)；批量循环失败不阻断、逐条记录继续；提醒审计沿用 reminder.send/reminder.batch；订阅分支本步维持登记不自动推送"},
+    {"path": "gasli-server/routes/web.php", "change": "modified", "role": "/due/send 与 /due/batch-send 两条 POST 挂 role:owner,mgr 中间件；staff 只读不可触发发送；未新增独立短信管理页或群发入口；GET /due 与 /due/export 权限沿用现状"},
+    {"path": "gasli-server/resources/views/due/index.blade.php", "change": "modified", "role": "到期看板 flash 块后加只读通道状态行：label + driver（none 显示未启用）；内联样式，不新增 CSS 类；不回显任何密钥/签名原文"},
+    {"path": "gasli-server/config/member.php", "change": "modified", "role": "sms 段补 template_notify(env SMS_TPL_NOTIFY)；新增 notify 段 window_start(SMS_NOTIFY_START,9)/window_end(SMS_NOTIFY_END,20)/max_per_cycle(SMS_NOTIFY_MAX_CYCLE,3)；既有 code_ttl/resend_seconds/max_per_hour_phone/ip/max_attempts 未动"},
+    {"path": "gasli-server/.env.example", "change": "modified", "role": "补 SMS_TPL_NOTIFY、SMS_NOTIFY_START=9、SMS_NOTIFY_END=20、SMS_NOTIFY_MAX_CYCLE=3 占位注释；凯信通方法注释改为 SmsChannel::sendKaixintong；生产 .env 本步不填真实密钥"}
+  ],
+  "channel_layer": {
+    "client": "App\\Services\\Sms\\SmsChannel",
+    "drivers": ["none", "aliyun", "kaixintong"],
+    "ready_judgement": "readyForCode 覆盖验证码模板(aliyun 需 key/secret/sign_name/template_login；kaixintong 需 endpoint/user/pass)；readyForNotify 覆盖通知模板(aliyun 需 key/secret/sign_name/template_notify；kaixintong 需 endpoint/user/pass)；none 与配置不全均判未就绪",
+    "unified_return": "{ok:bool, provider_code:string, error:string}；通道类不抛异常，是否抛错由调用方按场景决定",
+    "http": "timeout 8s；aliyun HMAC-SHA1 签名(percentEncode 对齐阿里云规范)；kaixintong GET 纯文本，success/0/数字消息 id 判成功",
+    "code_reuse": "SmsCodeService 改为复用 SmsChannel；验证码发码/校验/频控/hash/一次性消费语义不变；deliver 失败仍抛 RuntimeException，上层接口转 503，不回退固定码",
+    "no_sdk": "aliyun 手写签名不引第三方 SDK；kaixintong 接口字段若不同只改 SmsChannel::sendKaixintong"
+  },
+  "notify_service": {
+    "entry": "send($customer, string $kind, string $bizKey, string $body, array $params=[]): array{result, msg, provider_code}",
+    "kinds": ["due", "service"],
+    "promo_closed": "promo 营销召回本期不开放入口，直接记 skipped「未开放的通知类型」；退订方式/模板审核/营销频控合规留后续",
+    "guard_order": [
+      "场景白名单：kind 不在 due/service 记 skipped",
+      "号码缺失：Phone::of($customer) 取整行(优先 phone_enc 解密回退明文)，Phone::valid 不过记 skipped，不占发送额度",
+      "时段窗口：now()->hour 在 window_start..window_end 内(默认 9..20，Asia/Shanghai)，窗口外记 skipped",
+      "当天去重：同 tenant+customer+kind+biz_key 已有 result=sent 且 sent_at≥当天起始，记 skipped",
+      "条数上限：当天同 customer+kind 已 sent 条数 ≥ max_per_cycle(默认 3)记 skipped；非建档号码不占计数",
+      "通道未就绪：readyForNotify=false 记 skipped「短信通道未配置，提醒转人工回访」",
+      "通道发送：aliyun 走 template_notify 模板变量，kaixintong 走纯文本正文；ok 记 sent，否则记 failed + 服务商错误码/截断原因"
+    ],
+    "degrade": "未配置/缺号/时段外/超上限=skipped；发送失败=failed；均不抛 503、不阻断提醒登记；failed 写 Log::warning",
+    "status_readonly": "status() 返回 driver/ready/label，后台只读展示，不回显密钥、签名原文以外敏感配置",
+    "privacy": "手机号只落 phone_hash(Phone::hash=sha256(手机号+APP_KEY))，不落明文；失败只记服务商错误码与截断返回体；不打印验证码"
+  },
+  "log_table": {
+    "table": "sms_notify_logs",
+    "columns": "id, tenant_id, store_id(可空), customer_id(可空, 通知可面向非建档号码), phone_hash(64 不可逆), kind(due/service), biz_key(对齐 reminder_logs.biz_key), channel(aliyun/kaixintong/none), body(正文截断 500), result(sent/failed/skipped), provider_code(可空), error(截断 120), sent_at(成功时间可空), created_at, updated_at",
+    "result_enum": ["sent", "failed", "skipped"],
+    "indexes": ["tenant_id", "store_id", "customer_id", "(tenant_id,customer_id,kind,biz_key)"],
+    "untouched_tables": "member_verify_codes(验证码)、member_push_logs(订阅消息)、reminder_rules、reminder_logs 既有结构未改"
+  },
+  "reminder_flow": {
+    "controller": "App\\Http\\Controllers\\Web\\DueController",
+    "single": "send() 先 insertOrIgnore reminder_logs；仅当新插入且 channel 含 sms 才 dispatchSms；flash 按 sent/failed/skipped/已登记区分文案",
+    "batch": "batchSend() 切片上限 50 循环逐条登记；channel 含 sms 才 dispatchSms；failed 累加 smsFailed 进汇总文案，失败不中断循环；人工逐条/逐批触发，无后台定时任务、无一键群发",
+    "writeback": "dispatchSms 回写 reminder_logs.result=NotifySmsService 真实结果(sent/failed/skipped)，sent_at 仅 sent 落时间；现状默认 sent 改为按真实结果落",
+    "audit": "提醒审计沿用 reminder.send / reminder.batch；新增通知短信审计 notify.sms，object=customer:{id}/{bizType}:{result}，对齐 material.*/slot.* 命名惯例",
+    "permission": "send/batch-send 挂 RequireRole:owner,mgr；staff 只读；门店隔离沿用 ctx/stores/resolveStore/scopeForStaff",
+    "subscription_untouched": "MemberPushService 订阅消息链路(kind due/appointment/group_formed/group_refund、member_push_logs、授权次数)本步维持现状，不接自动下发，避免一次铺两条未就绪通道"
+  },
+  "boundary_respected": [
+    "本期只做可插拔骨架 + aliyun/kaixintong 适配预留；SMS_DRIVER=none 行为不变；真实短信实测推迟到开户/签名报备/模板审核/预充值/密钥到位后",
+    "仅到期提醒/服务通知事务短信；营销促销、召回群发短信不开放 promo 入口；不做退订回复与营销频控合规",
+    "不做一键群发、批量自动推送、后台定时任务主动发短信；批量单次≤50、人工触发、逐条去重",
+    "合规：单会员单周期条数上限默认≤3；发送时段 09:00-20:00 不凌晨发；号码缺失不占额度提示补录；停机记失败不重试同档；换号以档案最新手机号为准；已续费终止后续提醒；卡/套餐停用不发送；正文不出现「最优惠」「绝对」「保证」等违规广告用语",
+    "未动 MemberPushService 订阅消息链路；未动积分/卡券/优惠券/项目目录/预约时段/团购活动与订单/结算/退款/对账/分账",
+    "未新增分销、拉人头、佣金相关代码；未接在线支付、未设短信条数计费墙",
+    "未动信息线 Fresns；两线无内容互推、无账号互通；企微 ISV、便民信息模块未动",
+    "小程序/会员端本步不做，会员自助取用留第二阶段；未跑 uni-app 构建"
+  ],
+  "verification": {
+    "php_lint": "SmsChannel/NotifySmsService/SmsCodeService/DueController/config/member/迁移共 6 文件 php -l 通过（PHP 8.3.9，No syntax errors detected）",
+    "migrate": "artisan migrate 执行 2026_12_13_000007 DONE（迁移第 26 条）；Schema 直连核对列：id,tenant_id,store_id,customer_id,phone_hash,kind,biz_key,channel,body,result,provider_code,error,sent_at,created_at,updated_at",
+    "blade_compile": "artisan view:cache 全量 Blade 预编译成功，含改造的 due/index 视图，无模板编译错误",
+    "route_scan": "route:list 核对无独立 sms/notify/broadcast/mass/group-send 路由；send/batch-send 挂 RequireRole:owner,mgr",
+    "http_check": "本地 serve 8123：operator 13800000001 / mgr 13800000002(码 cg) / staff 13800000003(码 cg) 三视角 GET /due 均 200；none 通道状态行渲染「未配置短信通道（提醒转人工回访）」",
+    "degrade_branch": "tinker 直调 NotifySmsService：promo→skipped「未开放的通知类型」；空号→skipped「手机号缺失或格式不对，请门店补录」；service 正常号→skipped「短信通道未配置，提醒转人工回访」；日志落库 phone_hash 已置、result=skipped，不抛异常",
+    "code_regression": "devMode=1 下 SmsCodeService::send('13900001111','login') 返回 ok+dev_code，providerReady=0；发码/频控/hash/校验路径未受通道抽取影响；自测验证码与通知日志已清理",
+    "diff_scan": "累计 9 文件 +508/-112；无 var_dump/console.log/TODO 调试残留；无 pay/refund/share/commission/分销越界关键词；.env 与 database.sqlite 被 gitignore 未入库"
+  },
+  "open_items_next": [
+    "真实短信服务商开户（营业执照签名报备、模板审核、预充值账户）与密钥到位后填 .env，aliyun/kaixintong 通道即通；本步骨架不改代码",
+    "营销召回 promo 入口、退订方式与营销频控合规留后续",
+    "行业专属占位变量（车牌/宠物名）；会员端小程序自助取用留第二阶段",
+    "R3：团购真实支付回调/退款/对账分账；企微 ISV；便民模块归属待拍板；旧 campaigns 死骨架清理"
+  ]
+}

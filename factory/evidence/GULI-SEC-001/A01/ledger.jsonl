@@ -1,0 +1,5 @@
+{"actor": "taskctl", "data": {"agent": "谷粒MiniMax", "contract": "contract=SKIPPED(--no-contract)", "executor": "minimax-api", "inputs": [{"path": "D:\\guli\\projects\\gl123\\docs\\2026-12-06-安全体检-证据包.md", "sha256": "553BD1A2275DBF35AC89D5A23D23B71E2C6BFE2EE75B1F57CC060FD1C41B182B"}], "project": "GL123", "review_required": false, "title": "按证据包出具gl123.vip安全风险评估并排修复优先级", "type": "review", "weight": "standard"}, "event": "created", "seq": 1, "ts": "2026-12-06T09:25:40+08:00"}
+{"actor": "orchestrator", "data": {"from": "PENDING", "note": "", "to": "ASSIGNED"}, "event": "status", "seq": 2, "ts": "2026-12-06T09:26:10+08:00"}
+{"actor": "executor", "data": {"from": "ASSIGNED", "note": "", "to": "ACCEPTED"}, "event": "status", "seq": 3, "ts": "2026-12-06T09:26:11+08:00"}
+{"actor": "executor:minimax-api", "data": {"from": "ACCEPTED", "note": "", "to": "RUNNING"}, "event": "status", "seq": 4, "ts": "2026-12-06T09:26:14+08:00"}
+{"actor": "taskctl", "data": {"stalled_minutes": 7741.6, "status": "RUNNING"}, "event": "idle_alert", "seq": 5, "ts": "2026-12-11T18:27:50+08:00"}

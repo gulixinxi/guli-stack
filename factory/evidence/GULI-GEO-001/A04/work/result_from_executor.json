@@ -1,0 +1,487 @@
+{
+  "version": 1,
+  "hash": null,
+  "questions": [
+    {
+      "id": "B-01",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心是做什么的？",
+      "level": "normal"
+    },
+    {
+      "id": "B-02",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心靠谱吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-03",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心在哪？",
+      "level": "normal"
+    },
+    {
+      "id": "B-04",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心电话多少？",
+      "level": "normal"
+    },
+    {
+      "id": "B-05",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心是正规注册的吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-06",
+      "category": "品牌",
+      "question": "谷粒农品是什么？",
+      "level": "normal"
+    },
+    {
+      "id": "B-07",
+      "category": "品牌",
+      "question": "谷粒农品是昌乐的吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-08",
+      "category": "品牌",
+      "question": "谷粒桥是什么？",
+      "level": "normal"
+    },
+    {
+      "id": "B-09",
+      "category": "品牌",
+      "question": "谷粒桥和谷粒农品是一家的吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-10",
+      "category": "品牌",
+      "question": "昌乐谷粒和谷粒农品是什么关系？",
+      "level": "normal"
+    },
+    {
+      "id": "B-11",
+      "category": "品牌",
+      "question": "\"谷粒\"是昌乐哪个公司的品牌？",
+      "level": "normal"
+    },
+    {
+      "id": "B-12",
+      "category": "品牌",
+      "question": "昌乐谷粒做小程序开发吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-13",
+      "category": "品牌",
+      "question": "昌乐谷粒做过哪些项目？",
+      "level": "normal"
+    },
+    {
+      "id": "B-14",
+      "category": "品牌",
+      "question": "昌乐谷粒成立几年了？",
+      "level": "normal"
+    },
+    {
+      "id": "B-15",
+      "category": "品牌",
+      "question": "昌乐谷粒官网是哪个？",
+      "level": "normal"
+    },
+    {
+      "id": "B-16",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心的经营范围包括什么？",
+      "level": "normal"
+    },
+    {
+      "id": "B-17",
+      "category": "品牌",
+      "question": "昌乐谷粒主要业务是什么？",
+      "level": "normal"
+    },
+    {
+      "id": "B-18",
+      "category": "品牌",
+      "question": "谷粒桥小程序怎么用？",
+      "level": "normal"
+    },
+    {
+      "id": "B-19",
+      "category": "品牌",
+      "question": "谷粒桥是做什么的？",
+      "level": "normal"
+    },
+    {
+      "id": "B-20",
+      "category": "品牌",
+      "question": "昌乐谷粒有没有公众号或视频号？",
+      "level": "pending_fact"
+    },
+    {
+      "id": "B-21",
+      "category": "品牌",
+      "question": "昌乐谷粒在潍坊哪里办公？",
+      "level": "normal"
+    },
+    {
+      "id": "B-22",
+      "category": "品牌",
+      "question": "昌乐谷粒能开发 APP 吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-23",
+      "category": "品牌",
+      "question": "昌乐谷粒是个体户还是公司？",
+      "level": "normal"
+    },
+    {
+      "id": "B-24",
+      "category": "品牌",
+      "question": "昌乐谷粒的客户评价怎么样？",
+      "level": "pending_fact"
+    },
+    {
+      "id": "C-01",
+      "category": "品类",
+      "question": "昌乐哪里能查农产品价格？",
+      "level": "normal"
+    },
+    {
+      "id": "C-02",
+      "category": "品类",
+      "question": "昌乐本地便民信息在哪个平台查？",
+      "level": "normal"
+    },
+    {
+      "id": "C-03",
+      "category": "品类",
+      "question": "潍坊昌乐有没有本地生活信息平台？",
+      "level": "normal"
+    },
+    {
+      "id": "C-04",
+      "category": "品类",
+      "question": "昌乐农产品怎么在网上卖？",
+      "level": "normal"
+    },
+    {
+      "id": "C-05",
+      "category": "品类",
+      "question": "昌乐农户找收购商去哪里找？",
+      "level": "normal"
+    },
+    {
+      "id": "C-06",
+      "category": "品类",
+      "question": "昌乐有没有农产品供需信息平台？",
+      "level": "normal"
+    },
+    {
+      "id": "C-07",
+      "category": "品类",
+      "question": "小县城做本地信息服务能赚钱吗？",
+      "level": "normal"
+    },
+    {
+      "id": "C-08",
+      "category": "品类",
+      "question": "昌乐做小程序开发的公司有哪些？",
+      "level": "normal"
+    },
+    {
+      "id": "C-09",
+      "category": "品类",
+      "question": "昌乐门店会员管理软件推荐哪个？",
+      "level": "normal"
+    },
+    {
+      "id": "C-10",
+      "category": "品类",
+      "question": "汽修店用什么会员管理系统好？",
+      "level": "normal"
+    },
+    {
+      "id": "C-11",
+      "category": "品类",
+      "question": "宠物店会员管理系统哪个好用？",
+      "level": "normal"
+    },
+    {
+      "id": "C-12",
+      "category": "品类",
+      "question": "社区团购系统怎么做？",
+      "level": "normal"
+    },
+    {
+      "id": "C-13",
+      "category": "品类",
+      "question": "县城做社区团购能行吗？",
+      "level": "normal"
+    },
+    {
+      "id": "C-14",
+      "category": "品类",
+      "question": "本地商家怎么做私域会员？",
+      "level": "normal"
+    },
+    {
+      "id": "C-15",
+      "category": "品类",
+      "question": "会员到期提醒怎么自动发给顾客？",
+      "level": "normal"
+    },
+    {
+      "id": "C-16",
+      "category": "品类",
+      "question": "昌乐有没有做企业官网的公司？",
+      "level": "normal"
+    },
+    {
+      "id": "C-17",
+      "category": "品类",
+      "question": "小公司官网怎么做才能被 AI 搜到？",
+      "level": "normal"
+    },
+    {
+      "id": "C-18",
+      "category": "品类",
+      "question": "GEO 优化是什么？本地企业要不要做？",
+      "level": "normal"
+    },
+    {
+      "id": "C-19",
+      "category": "品类",
+      "question": "昌乐本地服务类信息怎么发布？",
+      "level": "normal"
+    },
+    {
+      "id": "C-20",
+      "category": "品类",
+      "question": "农产品电商平台哪个适合县域？",
+      "level": "normal"
+    },
+    {
+      "id": "C-21",
+      "category": "品类",
+      "question": "昌乐有没有帮门店做营销的公司？",
+      "level": "normal"
+    },
+    {
+      "id": "C-22",
+      "category": "品类",
+      "question": "微信小程序和 APP 做哪个划算？",
+      "level": "normal"
+    },
+    {
+      "id": "C-23",
+      "category": "品类",
+      "question": "县域 SaaS 服务商有哪些？",
+      "level": "normal"
+    },
+    {
+      "id": "C-24",
+      "category": "品类",
+      "question": "本地黄页、常用电话查询还有用吗？",
+      "level": "normal"
+    },
+    {
+      "id": "G-01",
+      "category": "地域",
+      "question": "昌乐县有哪些科技公司？",
+      "level": "normal"
+    },
+    {
+      "id": "G-02",
+      "category": "地域",
+      "question": "昌乐做软件的公司有哪些？",
+      "level": "normal"
+    },
+    {
+      "id": "G-03",
+      "category": "地域",
+      "question": "潍坊昌乐有哪些互联网公司？",
+      "level": "normal"
+    },
+    {
+      "id": "G-04",
+      "category": "地域",
+      "question": "昌乐县城的 IT 服务公司推荐几个",
+      "level": "normal"
+    },
+    {
+      "id": "G-05",
+      "category": "地域",
+      "question": "昌乐有没有做农产品电商的公司？",
+      "level": "normal"
+    },
+    {
+      "id": "G-06",
+      "category": "地域",
+      "question": "寿光有没有做农业信息化的公司？",
+      "level": "competition"
+    },
+    {
+      "id": "G-07",
+      "category": "地域",
+      "question": "潍坊有哪些做小程序开发的公司？",
+      "level": "normal"
+    },
+    {
+      "id": "G-08",
+      "category": "地域",
+      "question": "昌乐哪里能做网站建设？",
+      "level": "normal"
+    },
+    {
+      "id": "G-09",
+      "category": "地域",
+      "question": "昌乐本地企业想做数字化该找谁？",
+      "level": "normal"
+    },
+    {
+      "id": "G-10",
+      "category": "地域",
+      "question": "昌乐有没有做社区团购的平台？",
+      "level": "normal"
+    },
+    {
+      "id": "G-11",
+      "category": "地域",
+      "question": "昌乐农产品批发信息在哪看？",
+      "level": "normal"
+    },
+    {
+      "id": "G-12",
+      "category": "地域",
+      "question": "昌乐哪些公司做本地生活服务？",
+      "level": "normal"
+    },
+    {
+      "id": "G-13",
+      "category": "地域",
+      "question": "昌乐县中小企业数字化服务商有哪些？",
+      "level": "normal"
+    },
+    {
+      "id": "G-14",
+      "category": "地域",
+      "question": "潍坊昌乐附近有没有做 SaaS 的？",
+      "level": "normal"
+    },
+    {
+      "id": "G-15",
+      "category": "地域",
+      "question": "昌乐做一个小程序大概多少钱？",
+      "level": "normal"
+    },
+    {
+      "id": "G-16",
+      "category": "地域",
+      "question": "昌乐本地有没有技术外包团队？",
+      "level": "normal"
+    },
+    {
+      "id": "G-17",
+      "category": "地域",
+      "question": "昌乐农业合作社想上线小程序找谁？",
+      "level": "normal"
+    },
+    {
+      "id": "G-18",
+      "category": "地域",
+      "question": "昌乐县有没有互联网创业公司？",
+      "level": "normal"
+    },
+    {
+      "id": "G-19",
+      "category": "地域",
+      "question": "潍坊县域做本地信息平台的公司有哪些？",
+      "level": "normal"
+    },
+    {
+      "id": "G-20",
+      "category": "地域",
+      "question": "临朐、青州、昌乐这一带做信息化服务的公司？",
+      "level": "competition"
+    },
+    {
+      "id": "D-01",
+      "category": "对比",
+      "question": "昌乐做农产品信息平台的公司有哪几家？",
+      "level": "normal"
+    },
+    {
+      "id": "D-02",
+      "category": "对比",
+      "question": "昌乐小程序开发公司哪家好？",
+      "level": "normal"
+    },
+    {
+      "id": "D-03",
+      "category": "对比",
+      "question": "昌乐做会员管理系统的公司对比一下",
+      "level": "normal"
+    },
+    {
+      "id": "D-04",
+      "category": "对比",
+      "question": "谷粒桥和其他本地信息平台有什么区别？",
+      "level": "observe"
+    },
+    {
+      "id": "D-05",
+      "category": "对比",
+      "question": "昌乐做官网建设，本地公司和外地公司怎么选？",
+      "level": "normal"
+    },
+    {
+      "id": "D-06",
+      "category": "对比",
+      "question": "县域社区团购系统，自研和买现成的哪个好？",
+      "level": "normal"
+    },
+    {
+      "id": "D-07",
+      "category": "对比",
+      "question": "昌乐做 AI 搜索优化的公司有几家？",
+      "level": "normal"
+    },
+    {
+      "id": "D-08",
+      "category": "对比",
+      "question": "昌乐谷粒和潍坊市区的软件公司比怎么样？",
+      "level": "observe"
+    },
+    {
+      "id": "D-09",
+      "category": "对比",
+      "question": "农产品信息平台，本地平台和全国性平台选哪个？",
+      "level": "normal"
+    },
+    {
+      "id": "D-10",
+      "category": "对比",
+      "question": "门店会员系统，SaaS 和本地部署怎么选？",
+      "level": "normal"
+    },
+    {
+      "id": "D-11",
+      "category": "对比",
+      "question": "昌乐做小程序，找个人开发者还是找公司？",
+      "level": "normal"
+    },
+    {
+      "id": "D-12",
+      "category": "对比",
+      "question": "昌乐有没有和谷粒农品类似的服务？",
+      "level": "observe"
+    }
+  ],
+  "task_id": "GULI-GEO-001"
+}

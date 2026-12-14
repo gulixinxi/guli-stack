@@ -1,0 +1,15 @@
+{
+  "status": "D3_MARC_SAMPLE_PASS",
+  "source": "SAMPLE",
+  "total": 20,
+  "ready": 18,
+  "incomplete": 2,
+  "created": 20,
+  "skipped": 0,
+  "exported": 18,
+  "missingStatus": "MARC_INCOMPLETE",
+  "missingFields": [
+    "isbn"
+  ],
+  "note": "SAMPLE 只验证解析、缺字段拒绝和导出规则，不代表真实书目源可用"
+}

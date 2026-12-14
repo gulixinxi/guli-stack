@@ -1,0 +1,50 @@
+{
+  "status": "TARGET_CONFIRMED_BASELINE_NOT_READY",
+  "record_id": "TARGET-BOOK-WHOLESALE-20261127",
+  "target": {
+    "name": "book-wholesale",
+    "path": "D:\\guli\\projects\\book-wholesale",
+    "kind": "独立图书供应链平台",
+    "stack": [
+      "NestJS",
+      "Prisma",
+      "MySQL"
+    ],
+    "frontends": [
+      "book-admin",
+      "portal-web"
+    ],
+    "backend": "book-server",
+    "package_name": "book-supply-platform-backend"
+  },
+  "database": {
+    "engine": "MySQL",
+    "host": "192.168.2.228",
+    "port": 63307,
+    "database": "book_supply",
+    "reachable": false
+  },
+  "baseline": {
+    "git_repo": false,
+    "prisma_migrations": false,
+    "node_modules": false,
+    "live_db_reachable": false,
+    "schema_models": 24,
+    "src_modules": 18,
+    "library_marc_inventory_pool_modules": false
+  },
+  "checks": 29,
+  "passed": 29,
+  "failed": [],
+  "generated_at": "2026-11-26T22:59:22.203Z",
+  "evidence": {
+    "target_json": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\BOOK-WHOLESALE-TARGET.json",
+    "target_md": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\BOOK-WHOLESALE-TARGET.md",
+    "prd": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\PRD-PILOT-01.md",
+    "decision_log": "C:\\Users\\Administrator\\Doubao\\chats\\2026-11-24\\new-chat-1\\DECISION_LOG.md",
+    "plan": "D:\\guli\\projects\\guli-factory\\docs\\projects\\DSH-OPS\\PLAN-DSH-OPS-01.md",
+    "package": "D:\\guli\\projects\\book-wholesale\\book-server\\package.json",
+    "schema": "D:\\guli\\projects\\book-wholesale\\book-server\\prisma\\schema.prisma",
+    "env": "D:\\guli\\projects\\book-wholesale\\book-server\\.env"
+  }
+}

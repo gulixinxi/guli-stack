@@ -1,0 +1,53 @@
+{
+  "task_id": "GULI-BRIDGE-007",
+  "project_id": "GULI-BRIDGE",
+  "task_type": "review",
+  "title": "1.1.17 文档第四轮复审",
+  "assigned_agent": "谷粒·复审",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BRIDGE-007\\A01\\work\\2026-12-07-价格体系与资源页修订（待审核）.md",
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BRIDGE-007\\A01\\work\\2026-12-07-1.1.17-实施方案（待审核）.md"
+  ],
+  "input_hashes": {
+    "2026-12-07-价格体系与资源页修订（待审核）.md": "741D98E5E3F5CEE93F79EEF433E0B35448E12EDBDB600F64B1EE6DFF85D385B8",
+    "2026-12-07-1.1.17-实施方案（待审核）.md": "36D607CB31B69E60BB89C48433471CF0915CF3B60924CAB7DEEA4F4663C55E20"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "若上一轮 MANIFEST-ORDER 已闭合，blocking 必须为空数组"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-12-08T00:26:36+08:00",
+  "updated_at": "2026-12-08T00:26:37+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "result.json",
+      "keys": [
+        "verdict",
+        "findings",
+        "blocking"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 1,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": [],
+  "weight": "standard"
+}

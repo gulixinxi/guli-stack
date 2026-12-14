@@ -1,0 +1,2622 @@
+【本机直连复审】GULI-GASLI-007 / A01
+你只做复审：不执行任务、不改写产物、不调用其他工具。你无法访问文件系统，判定只依据下面内联的原文。
+
+原始目标：R2-① 门店端卡/券/积分模板配置：卡种券种模板 + 会员等级后台配置
+验收标准：
+- 新建 card_templates 表：次卡(name/times/item_name/price_label/valid_days)、储值(name/balance/bonus/valid_days)，门店级 tenant+store，status active/off，sort；owner/mgr 可新增编辑停用，staff 只读引用
+- 新建 coupon_templates 表：name/face_value/min_order(0 为无门槛)/valid_days/scope_note/status/sort，门店级；同样 owner/mgr 可配、staff 只读
+- cards/coupons 增可空 template_id；发卡发券选模板回填默认值且柜台可微调，保留不选模板的自由录入入口；历史卡券 template_id 为空不回填；实例落库快照字段，后续模板改规则不影响已发出的卡券
+- member_levels 增 status；后台可新增/编辑/停用等级(code 租户内唯一/name/min_points/discount/perks/sort)；抵扣规则 updateRule 与 quoteRedeem 计分试算逻辑不动
+- 路由 /cards/templates* /coupons/templates* /points/levels*；模板写操作按 role 限 owner/mgr；模板增改停写审计日志
+- 边界：不做项目定价目录与历史回看、素材文案库、排班、短信接通；不接在线支付、不多级分销；不动信息线 Fresns，两线无互推互通；小程序端本步不改；团购交易链路、企微 ISV、便民模块不动
+明确不做的事：（按验收标准边界）
+
+事实源（原文内联，逐字核对用）：
+--- R2-01-门店卡券积分模板-设计稿.md ｜ 11621 字节 ｜ sha256 12EBB327473FF40FB2A7B15F9D58D262A90FEF09E096BF6493B3901B0FB14D8B ---
+# R2-① 门店端卡/券/积分模板配置 · 设计稿（待 Owner 定案）
+
+> 项目：GULI-GASLI（经营线 / gasli-server）｜基线 `149040c`（main，R1-⑤ 已签收 OWNER_APPROVED）
+> 状态：**评估稿，未改业务代码**；待 Owner 点头后建单执行。
+> 依据清单：`docs/handover/店掌柜-汽修宠物模板-功能清单与二期顺序.md` §六 行 89、§十 R2 首条（行 128）。
+> 上游依赖：GULI-GASLI-006（前端业态渲染，已签收）。
+> 下游：R2-② 工单项目模板与定价目录、历史回看；R2-③ 预约排班；R2-④ 素材文案库；R2-⑤ 短信接通；R3 团购交易链路、企微 ISV、便民模块。
+
+## 一、要解决什么
+
+R1 把地基、业态字典、档案字段和前端渲染补齐了，但**门店经营层的卡、券、积分仍靠柜台逐张自由录入**：
+
+- 开卡时手填类型/次数/金额/有效期，没有可复用的"卡种"（如洗车 10 次卡、充 500 送 50），重复录入易错、无法标准化推广。
+- 发券时手填券名/面额/有效天数，没有"券种"模板，也没有使用门槛、适用范围这类券规则。
+- 会员等级只有表和只读展示，后台没有新增/编辑等级的入口；抵扣规则已有配置入口，等级规则缺一块。
+
+本步把**卡种、券种做成门店可配置的模板**：先建模板，发卡/发券时选模板带出默认值、柜台可再微调；补齐**会员等级后台配置**；抵扣规则沿用现有 `/points/rule`，本步只核对不重做。
+
+## 二、现状盘点（证据：基线 149040c，vm 工位仓 + SQLite 演示库直连）
+
+### 2.1 次卡 / 储值（`cards` + `CardsController`）
+
+- 表 `cards`：`id, tenant_id, store_id, customer_id, type(times/balance), total_times, used_times, balance, expire_at, status, created_at, updated_at`；**无模板关联列**。
+- 控制器 `CardsController`：`index / create / store / show / useTimes / recharge`；`create` 表单自由选类型、填次数（次卡）或金额（储值）、选有效期日期。
+- 演示库 `cards` 49 行历史数据；模板上线后这些历史卡 `template_id` 留空，必须兼容。
+- 门店开关：`stores.features.card`（0/1），`cardOn()` 判定入口可见；历史卡数据在关闭后仍保留。
+- 缺口：无卡种模板；次卡无适用项目、标价；储值无面值档位、赠送规则；有效期按日期手填，没有"有效天数"口径。
+
+### 2.2 优惠券（`coupons` + `CouponController`）
+
+- 表 `coupons`：`id, tenant_id, store_id, customer_id, template_name, face_value, status(issued/used/expired), issued_at, used_at, expire_at, created_at, updated_at`；**无模板关联列、无门槛、无适用范围列**。
+- 控制器 `CouponController`：`index / store / markUsed`；`store` 按手机号查本店已建档客户，自由填券名、面额、有效天数（默认 30 天）。
+- 演示库 `coupons` 2 行历史数据；`template_id` 留空兼容。
+- 缺口：无券种模板；无"满 N 元可用"门槛；无适用范围说明；券名逐张手打。
+
+### 2.3 积分与等级（`member_levels` / `point_transactions` / `point_redeem_rules` + `MemberPointService` + `PointController`）
+
+- 表 `member_levels`：`id, tenant_id, code, name, min_points, discount, perks, sort, created_at, updated_at`；**无 status 停用列**；tenant 1 已有 5 级种子（新客/熟客/银卡/金卡/黑金）。
+- 表 `point_redeem_rules`：`step_points, step_amount, max_ratio, max_amount, min_order, status`；抵扣规则后台 `PointController::updateRule` 已可配。
+- `MemberPointService`：`levels / levelFor / nextLevel / redeemRule / quoteRedeem / change`；等级按累计积分 `points_total` 判定，扣分不掉级。
+- `PointController`：`index`（排行榜 + 等级列表 + 抵扣规则表单）、`updateRule`（抵扣规则）、`adjust`（手工加减分）。
+- 缺口：**等级只有读取展示，无新增/编辑/停用入口**；等级门槛、折扣、权益说明需后台可维护。
+
+### 2.4 路由与权限现状
+
+- 既有路由：`/cards*`、`/coupons*`、`/points*`；角色常量 `operator/owner/mgr/staff`，`STORE_ROLES=[owner,mgr,staff]`，中间件别名 `role`、`web_admin`。
+- 现状 `staff` 只能给自己名下客户开卡/发券/调分；模板配置属于门店经营规则，本步沿用：**owner/mgr 可配模板，staff 只读引用模板**。
+
+## 三、方案（推荐默认口径）
+
+### 3.1 模板层级：门店级
+
+- 卡种、券种模板挂 `tenant_id + store_id`，每店自建自用；不做跨店共享、不做平台预置通用模板（平台预置留后续 R 期）。
+- 模板配置权限：`owner / mgr` 可新增、编辑、停用；`staff` 只能在发卡/发券时引用模板，不能改模板。
+- 被引用过的模板**不物理删除**，置 `off` 停用；新发卡/发券只列 `active` 模板。
+
+### 3.2 卡种模板（新表 `card_templates`）
+
+| 列 | 口径 |
+|---|---|
+| `type` | `times` 次卡 / `balance` 储值，与 `cards.type` 对齐 |
+| `name` | 卡种名（如"洗车 10 次卡""充 500 送 50"），20 字内 |
+| `times` | 次卡次数；储值可空 |
+| `item_name` | 适用项目（自由文本占位，如"精致洗车"）；项目字典/定价目录属 R2-②，本步不挂联 |
+| `price_label` | 标价/原价展示（可空，仅柜台展示用，不参与线上收款） |
+| `balance` | 储值面值；次卡可空 |
+| `bonus` | 储值赠送金额（可空；本步只做固定赠金额，不做赠送比例，见待拍板 2） |
+| `valid_days` | 有效天数；`0` = 长期有效 |
+| `status` | `active / off` |
+| `sort` | 列表排序 |
+
+### 3.3 券种模板（新表 `coupon_templates`）
+
+| 列 | 口径 |
+|---|---|
+| `name` | 券种名，20 字内 |
+| `face_value` | 面额 |
+| `min_order` | 使用门槛（满 N 元可用）；`0` = 无门槛 |
+| `valid_days` | 有效天数 |
+| `scope_note` | 适用范围说明（自由文本，可空，如"仅限美容项目"） |
+| `status` | `active / off` |
+| `sort` | 列表排序 |
+
+### 3.4 实例卡/券关联模板（兼容历史）
+
+- `cards` 增 `template_id`（可空外键，不强约束到模板行）；`coupons` 增 `template_id`（可空）。
+- 发卡/发券表单：先选模板，字段自动回填；保留"自定义（不选模板）"入口，等价现状自由录入。
+- 落库时把模板快照字段写入实例（次卡次数/储值面值/赠送/天数、券面额/门槛/天数），后续模板改规则不影响已发出的卡和券。
+- 历史 49 张卡、2 张券 `template_id` 为空，不回填、不改动。
+
+### 3.5 卡种模板后台
+
+- 列表：按门店列卡种，区分次卡/储值，显示状态、排序；可新增、编辑、停用。
+- 表单按 `type` 分流：次卡填次数/适用项目/标价/有效天数；储值填面值/赠送金额/有效天数。
+- 操作写审计日志（`card.template.*`）。
+
+### 3.6 券种模板后台
+
+- 列表：按门店列券种，显示面额/门槛/有效天数/状态；可新增、编辑、停用。
+- 表单：券名/面额/门槛/有效天数/适用范围说明。
+- 操作写审计日志（`coupon.template.*`）。
+
+### 3.7 会员等级后台配置
+
+- `member_levels` 增 `status`（`active/off`，可空回落 active）；后台可新增、编辑、停用等级。
+- 可配字段：`code`（租户内唯一）、等级名、门槛累计积分 `min_points`、折扣 `discount`、权益说明 `perks`、排序 `sort`。
+- 抵扣规则（`point_redeem_rules`）沿用现有 `/points/rule` 表单，本步不改抵扣试算逻辑（`quoteRedeem`）。
+- 等级变更写审计日志（`point.level.*`）。
+
+### 3.8 发卡 / 发券表单接模板
+
+- `cards.create`：模板选择器 → 回填类型/次数/面值/赠送/有效天数；柜台仍可改；不选模板走原自由录入。
+- 发券（`coupons.index` 内联表单或独立页，沿用现状内联）：模板选择器 → 回填券名/面额/门槛/天数/范围；柜台仍可改。
+- 选模板后有效期由"日期选择"改为按天数推算（保留长期口径）。
+
+## 四、待拍板（推荐口径，不擅自定）
+
+1. **模板层级**：推荐门店级模板（tenant + store），门店自建自用；平台预置通用卡券种本步不做，留后续。
+2. **储值赠送口径**：推荐本步只做"固定赠金额"（充 500 赠 50）；"赠送比例"（充 500 赠 10%）本步不纳入，留后续。
+3. **次卡适用项目**：本步用自由文本占位；项目字典/定价目录属 R2-②，本步不与项目目录挂联。
+4. **券门槛与范围**：推荐支持"无门槛 + 满 N 元可用"两态；适用范围用自由文本说明，不做项目勾选（项目目录同上，留 R2-②）。
+5. **等级 CRUD 是否本步一并做**：推荐一并补齐等级后台（表已在、缺口小，清单 R2-① 明确含"积分模板配置"）；若要缩小本步范围，等级后台可拆到 R2-后续，但抵扣规则仍不动。
+6. **是否按业态带出默认卡种**：本步不按业态预置卡种（如洗车店默认 10 次洗车卡），门店自建；行业默认卡种模板留后续与行业字典联动。
+
+## 五、工程改动面（拍板后据此建单）
+
+### 迁移（database/migrations）
+
+- 新建 `card_templates` 表（字段见 3.2）。
+- 新建 `coupon_templates` 表（字段见 3.3）。
+- `cards` 增 `template_id`（可空）；`coupons` 增 `template_id`（可空）。
+- `member_levels` 增 `status`（可空，回落 active）。
+
+### Web 控制器（app/Http/Controllers/Web）
+
+- `CardsController`：增模板列表/新建/编辑/停用；`create/store` 接模板回填与 `template_id` 落库。
+- `CouponController`：增模板列表/新建/编辑/停用；`store` 接模板回填与 `template_id` 落库。
+- `PointController`：增等级新增/编辑/停用；`index` 传等级可配数据；抵扣规则 `updateRule` 不动。
+
+### 视图（resources/views）
+
+- `cards/`：新增卡种模板列表/表单页；`cards/create.blade.php` 接模板选择回填。
+- `coupons/`：新增券种模板列表/表单；`coupons/index.blade.php` 发券表单接模板选择回填。
+- `points/index.blade.php`：等级区块补新增/编辑/停用表单；抵扣规则表单沿用。
+
+### 路由（routes/web.php）
+
+- 卡种模板：`/cards/templates*`；券种模板：`/coupons/templates*`；等级：`/points/levels*`。
+- 模板写操作按 `role` 限定 owner/mgr。
+
+### 服务与审计
+
+- 复用 `CardLedger`（实例卡流水）、既有审计 `audit()`；模板增改停写新动作码。
+- 不新增支付/短信/推送通道；不改动 `MemberPointService` 抵扣与计分逻辑。
+
+## 六、本期不做（边界）
+
+- 不做工单项目模板与定价目录、套餐次数与档案挂钩、里程曲线/用料历史回看（R2-②）。
+- 不做预约排班与时段容量（R2-③）；不做营销素材/文案库（R2-④）；不接通短信通道（R2-⑤，`SMS_DRIVER=none` 维持）。
+- 不接在线支付、不做多级分销/拉人头；卡券均为柜台线下收款记账，系统不收钱。
+- 不动信息线 Fresns；两线无内容互推、无账号互通。
+- 不动团购增值包交易链路、企微 ISV、便民信息模块（R3）。
+- 小程序端本步不改：会员端只只读既有卡券积分，模板配置在 PC 门店后台；会员自助选卡购券留二阶段。
+
+## 七、依赖与顺序
+
+- 上游：GULI-GASLI-006（已 OWNER_APPROVED）。
+- 下游：R2-② 工单项目模板与定价目录；R2-③ 预约排班；R2-④ 素材文案库；R2-⑤ 短信接通；R3 增值包与对外接入。
+
+
+--- 店掌柜-汽修宠物模板-功能清单与二期顺序.md ｜ 9610 字节 ｜ sha256 E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81 ---
+# 店掌柜 · 汽修/宠物模板功能清单与二期顺序
+
+> 状态：只读评估后落档（2026-12-12）。本文只做现状核对与排期，未改业务代码、未动线上配置。
+> 模式定案：系统商，多租户 SaaS，一套系统服务多家纯线下门店，门店轻维护；不做个人团长。
+> 收费：按店月付起步、年付优惠档，不买断；基础店费 + 席位加价；**团购模块单独做增值包**；短信条数、营销素材为其他增值包。
+> 首批行业：**汽修（含洗车、精修）、宠物**。
+
+## 一、现状核对依据
+
+- 后端：`D:\guli\projects\gasli-server\gasli-server\`（Laravel）
+- 前端：`D:\guli\projects\gasli-server\mp-member\`（uni-app Vue3）
+- 核心迁移：
+  - `2026_11_19_000001_create_core_tables.php`：租户、门店、账号、会员、车辆、工单、卡、券、提醒、活动等底座表
+  - `2026_11_19_000002_add_features_to_stores.php`：门店功能开关 `features`
+  - `2026_11_26_000001_create_member_app_tables.php`：会员端登录凭据、宠物档案、预约、服务包
+  - `2026_11_26_000004/000005`：积分表、积分兑换规则
+  - `2026_11_28_100001_group_buy_core.php`：团购一套表（增值包，本期冻结）
+
+图例：✅ 已有　🟡 占位/半成品　⬜ 待建
+
+## 二、底座（多租户与账号）
+
+| 能力 | 状态 | 表 / 接口 / 说明 |
+|---|---|---|
+| 租户 | ✅ | `tenants`：`plan`（basic/standard/flagship）、`status` |
+| 门店 | ✅ | `stores`：`name`、`code`（一店一码）、`biz_type`、`address`、`phone`、`pay_mch_id`（门店商户号预留）、`features`（功能开关 JSON） |
+| 门店员工账号 | ✅ | `users`：`role`（owner 店主 / mgr 店长 / staff 店员 / farmer / buyer），`api_tokens` 登录凭据 |
+| 数据域隔离 | ✅ | 业务表带 `tenant_id`（租户）+ `store_id`（门店）；`staff` 只见本人名下客户（`owner_user_id`） |
+| 平台运营方角色 | ⬜ | 现有 `users` 角色体系里没有平台管理员/审核/财务角色 |
+| 席位计数与套餐开通 | ⬜ | 无按员工席位数统计、无套餐开通/到期台账（收费要用到） |
+
+## 三、会员档案（通用，两行业共用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 客户档案 | ✅ | `customers`：称呼、手机、`level`（high/potential/sleep/lost/new）、`tags`、`source`、`last_visit_at`、归属店员、`openid`、`phone_hash`（脱敏） |
+| 会员端登录 | ✅ | `member_tokens`，与门店后台 token 完全分开，带过期校验 |
+| 等级/标签规则 | 🟡 | 字段已有，分级规则、标签字典未配置 |
+| 会员自助编辑档案 | ⬜ | 现档案由门店后台建档，会员端只读 |
+
+## 四、汽修模板（repair 维修 / wash 洗车 / fine 精修）
+
+### 4.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 车辆档案 | ✅ | `vehicles`：`plate_no`（车牌）、`brand`/`model`（品牌车型）、`mileage`（里程）、`last_service_at`（上次到店）、`inspect_due`（年检到期）、`insure_due`（保险到期） |
+| 到店工单 | ✅ | `service_orders`：`vehicle_id`、`items_json`（项目明细 JSON）、`amount`、`status`（draft 草稿 / done 完成 / void 作废）、`created_by` |
+| 到期提醒规则 | ✅ | `reminder_rules`：`maintain` 保养、`inspect` 年检、`insure` 保险；含 `advance_days`（提前天数）、`channel`（subscribe 订阅消息 / sms 短信 / manual 手动） |
+| 到期清单 | ✅ | 会员端 `dueList`：车年检、保险 60 天内到期项 |
+| 业态文案 | ✅ | 前端映射：repair 汽车维修、wash 洗车养护、fine 精修 |
+
+### 4.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 行业项目字典 | ⬜ | 工单 `items_json` 是自由文本，没有保养/维修/钣喷/美容/洗车的项目模板与定价目录 |
+| 车型扩展字段 | ⬜ | 缺排量、发动机、颜色、购车年份等可选属性 |
+| 洗车/精修/维修区分模板 | 🟡 | 三个 `biz_type` 已区分，但项目、提醒、卡种模板未分别带出 |
+| 历史回看 | 🟡 | 有工单流水，但无里程曲线、上次项目/用料的连贯回看 |
+| 多车管理 | ✅ | 一个客户可挂多辆车（`vehicles.customer_id`），未做数量限制 |
+
+## 五、宠物模板（pet）
+
+### 5.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 宠物档案 | ✅ | `pets`：`name`、`breed`（品种）、`birthday`（生日）、`vaccine_due`（疫苗到期）、`wash_due`（洗澡/美容套餐到期）、`remark` |
+| 到期提醒 | ✅ | 疫苗到期、套餐到期进入会员端 60 天清单 |
+
+### 5.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 宠物扩展字段 | ⬜ | 缺性别、体重、绝育、驱虫日期、宠物体型等 |
+| 驱虫/美容提醒 | ⬜ | 现仅疫苗、套餐两项；驱虫提醒、美容洗护次数未纳入 |
+| 品种字典 | ⬜ | `breed` 自由填写，无品种字典与常用品种下拉 |
+| 套餐次数挂钩 | 🟡 | 次卡走通用 `cards`，宠物专属洗护套餐次数未与档案绑定 |
+| 前端混排文案 | 🟡 | 页面标题写死"我的车与宠物"，需按业态只显示对应卡片 |
+
+## 六、卡券、储值、积分（通用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 次卡/储值卡 | ✅ | `cards`：`type`（times 次卡 / balance 储值）、`total_times`/`used_times`、`balance`、`expire_at`、`status`；有卡流水台账 |
+| 优惠券 | ✅ | `coupons`：`template_name`、`face_value`、`status`（issued/used/expired）、`expire_at` |
+| 积分 | ✅ | 积分表 + 兑换规则表；`MemberPointService` |
+| 门店端配卡/发券 | 🟡 | Web 后台有 `CardsController`、`CouponController`，模板与规则配置待补齐 |
+| 营销素材/文案库 | ⬜ | `campaigns` 有活动名/受众/渠道/计划时间/状态，但无素材内容模板、文案库 |
+
+## 七、预约与消息触达
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 到店预约 | ✅ | `member_appointments`：手机、车牌/宠物名、期望日期、时段（上午/下午/全天）、项目备注、状态、店员备注；线上只登记、门店回电确认、不收款 |
+| 订阅消息推送 | ✅ | `MemberPushService`：模板 id、授权回报、频控、发送日志；`reminder_logs` 去重 |
+| 短信通道 | 🟡 | `SmsCodeService` 有 provider 抽象；`SMS_DRIVER=none` 时 503，营销/提醒短信未接通 |
+| 企业微信对接 | 🟡 | 仅有 `WeComBotController`（机器人回调）、`WeComKfController`（企微客服）；**未做 ISV 第三方授权流程**（`suite_id` 应用编号、`suite_ticket` 票据、`permanent_code` 永久授权码、可见范围同步） |
+| 预约排班/时段容量 | ⬜ | 无门店排班、时段可约数量控制 |
+
+## 八、团购（增值包，本期冻结占位）
+
+- 表骨架：`group_products`、`group_campaigns`、`group_orders`、`group_payments`、`group_refunds`、`group_settlements`、`group_store_activities`。
+- 现状：下单为 demo 支付（直接记已付，`out_trade_no`/`transaction_id` 为空）；退款写流水非原路真退；无支付回调、退款审核、对账分账打款。
+- 定性：团购作为**单独增值包**，真实交易链路等公司主体、商户号、资质到位后再接，本期不改。
+
+## 九、待建：行业模板配置化（本期改造核心）
+
+现状问题：车辆、宠物字段和文案写死在 `vehicles`/`pets` 表与前端页面里，新增行业要改代码。改造方向：
+
+1. **行业字典表**：`biz_type` 编码、行业名、图标、默认档案字段集、默认提醒项、默认项目模板、默认 `features`、排序。
+2. **档案属性可扩展**：通用扩展属性（JSON 或扩展表），新车/宠物之外的行业不用改主表结构。
+3. **前端按业态渲染**：根据门店 `biz_type` 渲染对应档案卡片与提醒项，去掉"车与宠物"写死文案。
+4. **提醒规则按模板带出**：新门店建档时，按行业模板写入默认提前天数与渠道。
+
+## 十、二期迭代顺序建议
+
+### R1 基础通用层（先把地基和两行业补齐）
+- 平台运营方角色与权限；
+- 席位数统计、套餐开通/到期台账（支撑月付/年付计费）；
+- 行业字典与模板配置化（第九节 1–4）；
+- 汽修：车辆扩展字段、工单项目字典初稿；
+- 宠物：扩展字段、驱虫/美容提醒项、品种字典；
+- 前端业态文案泛化，档案卡片按行业渲染。
+
+### R2 门店经营层
+- 门店端卡/券/积分模板配置；
+- 工单项目模板与定价目录、历史回看；
+- 预约排班与时段容量；
+- 营销素材/文案库；
+- 短信通道接通（driver 从 none 切换到真实服务商）。
+
+### R3 增值包与对外接入
+- 团购增值包：真实支付回调、退款审核原路退、对账分账打款；
+- 企微 ISV 第三方应用：扫码授权安装、通讯录同步、应用上架（需公司主体 + 商户号）；
+- 便民信息模块（常用电话/服务网点/本地新闻）——归属经营线还是信息线待拍板。
+
+## 十一、待拍板事项
+
+1. 基础版含几个店员席位（建议 2–3 席，超出加价）；
+2. 月费/年费/团购增值包具体金额（需先核算服务器分摊、企微接口许可费、短信、运维成本再加毛利）；
+3. 首批目标门店是否已在用企业微信（决定先走企微入口还是自有小程序/H5）；
+4. 便民信息模块归属哪条线；
+5. 团购增值包的功能边界（门店自用卖次卡套餐，还是平台统一运营）。
+
+
+交付物（原文内联）：
+--- CardsController.php ｜ 21917 字节 ｜ sha256 5ED5D33B7D98938ABB333BFA0589FBA95C2EDCD978C9785883718545509374EC ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Services\CardLedger;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 次卡 / 储值（PC 后台）
+ * 口径：只做柜台记账，线上不收款；开关关掉的门店看不到入口，历史卡数据保留。
+ * 次卡按次核销，储值按金额扣减，操作都写审计日志。
+ */
+class CardsController extends Controller
+{
+    public function index(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $store = $this->findStore($tenantId, $storeId);
+
+        if (!$this->cardOn($store)) {
+            return view('cards.index', $this->offPayload($user, $stores, $storeId, $store));
+        }
+
+        $type = (string) $request->input('type', 'all');
+        $status = (string) $request->input('status', 'all');
+        $kw = trim((string) $request->input('kw', ''));
+        $page = max(1, (int) $request->input('page', 1));
+        $per = 20;
+
+        $base = DB::table('cards as k')
+            ->join('customers as c', 'c.id', '=', 'k.customer_id')
+            ->where('k.tenant_id', $tenantId)
+            ->where('k.store_id', $storeId)
+            ->when($user->role === 'staff', fn ($q) => $q->where('c.owner_user_id', $user->id))
+            ->when($type !== 'all', fn ($q) => $q->where('k.type', $type))
+            ->when($kw !== '', fn ($q) => $q->where(function ($q) use ($kw) {
+                $q->where('c.name', 'like', "%{$kw}%")->orWhere('c.phone', 'like', "%{$kw}%");
+            }));
+
+        if ($status === 'active') {
+            $base->where('k.status', 'active');
+        } elseif ($status === 'usedup') {
+            $base->where('k.status', '!=', 'active');
+        } elseif ($status === 'expiring') {
+            $base->where('k.status', 'active')
+                ->whereNotNull('k.expire_at')
+                ->where('k.expire_at', '>=', now()->toDateString())
+                ->where('k.expire_at', '<=', now()->addDays(30)->toDateString());
+        }
+
+        $stats = [
+            'customers' => (clone $base)->distinct('k.customer_id')->count('k.customer_id'),
+            'balance'   => (float) (clone $base)->where('k.type', 'balance')->where('k.status', 'active')->sum('k.balance'),
+            'times'     => (int) (clone $base)->where('k.type', 'times')->where('k.status', 'active')->selectRaw('coalesce(sum(total_times - used_times),0) as n')->value('n'),
+            'month'     => (clone $base)->where('k.created_at', '>=', now()->startOfMonth())->count(),
+        ];
+
+        $total = (clone $base)->count();
+        $pages = max(1, (int) ceil($total / $per));
+        $page = min($page, $pages);
+
+        $cards = $base->select('k.*', 'c.name as customer_name', 'c.phone as customer_phone')
+            ->orderByDesc('k.id')
+            ->offset(($page - 1) * $per)->limit($per)->get();
+
+        $off = false;
+
+        return view('cards.index', compact(
+            'user', 'stores', 'storeId', 'store', 'cards', 'stats', 'type', 'status', 'kw', 'page', 'pages', 'total', 'off'
+        ));
+    }
+
+    public function create(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $store = $this->findStore($tenantId, $storeId);
+
+        if (!$this->cardOn($store)) {
+            return redirect('/cards')->with('flash', ['ok' => false, 'msg' => '这家店没有启用次卡储值，先到门店设置打开']);
+        }
+
+        $kw = trim((string) $request->input('kw', ''));
+        $customers = DB::table('customers')
+            ->where('tenant_id', $tenantId)->where('store_id', $storeId)
+            ->when($user->role === 'staff', fn ($q) => $q->where('owner_user_id', $user->id))
+            ->when($kw !== '', fn ($q) => $q->where(function ($q) use ($kw) {
+                $q->where('name', 'like', "%{$kw}%")->orWhere('phone', 'like', "%{$kw}%");
+            }))
+            ->orderByDesc('last_visit_at')->limit(120)->get();
+
+        $templates = $this->cardTemplates($tenantId, $storeId, 'active');
+
+        return view('cards.create', compact('user', 'stores', 'storeId', 'store', 'customers', 'kw', 'templates'));
+    }
+
+    public function store(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $storeId = (int) $request->input('store');
+        if ($user->role !== 'owner') {
+            $storeId = (int) $user->store_id;
+        }
+
+        $data = $request->validate([
+            'customer_id' => 'required|integer',
+            'template_id' => 'nullable|integer',
+            'type'        => 'required|in:times,balance',
+            'times'       => 'nullable|integer|min:1|max:200',
+            'amount'      => 'nullable|numeric|min:1|max:100000',
+            'expire_at'   => 'nullable|date',
+        ], [], [
+            'customer_id' => '客户', 'template_id' => '卡种模板', 'type' => '卡类型', 'times' => '次数', 'amount' => '金额', 'expire_at' => '有效期',
+        ]);
+
+        $customer = DB::table('customers')->where('id', $data['customer_id'])
+            ->where('tenant_id', $tenantId)->where('store_id', $storeId)->first();
+        if (!$customer) {
+            abort(403, '这个客户不归本店');
+        }
+        if ($user->role === 'staff' && (int) $customer->owner_user_id !== (int) $user->id) {
+            abort(403, '只能给自己名下客户开卡');
+        }
+
+        // 选模板：带出类型/次数/面值/有效天数，柜台仍可微调；不选模板等价原自由录入
+        $template = null;
+        if (!empty($data['template_id'])) {
+            $template = DB::table('card_templates')->where('tenant_id', $tenantId)
+                ->where('store_id', $storeId)->where('id', $data['template_id'])
+                ->where('status', 'active')->first();
+            if (!$template) {
+                return back()->withInput()->with('flash', ['ok' => false, 'msg' => '卡种模板不存在或已停用']);
+            }
+        }
+
+        $type = $template->type ?? $data['type'];
+        $times = !empty($data['times']) ? (int) $data['times'] : (int) ($template->times ?? 0);
+        $amount = !empty($data['amount']) ? (float) $data['amount'] : (float) ($template->balance ?? 0);
+        $validDays = $template ? (int) $template->valid_days : 0;
+        $expireAt = $data['expire_at'] ?: ($validDays > 0 ? now()->addDays($validDays)->toDateString() : null);
+
+        if ($type === 'times' && $times < 1) {
+            return back()->withInput()->with('flash', ['ok' => false, 'msg' => '次卡要填次数']);
+        }
+        if ($type === 'balance' && $amount <= 0) {
+            return back()->withInput()->with('flash', ['ok' => false, 'msg' => '储值要填金额']);
+        }
+
+        $id = DB::table('cards')->insertGetId([
+            'tenant_id'   => $tenantId,
+            'store_id'    => $storeId,
+            'customer_id' => $data['customer_id'],
+            'template_id' => $template?->id,
+            'type'        => $type,
+            'total_times' => $type === 'times' ? $times : 0,
+            'used_times'  => 0,
+            'balance'     => $type === 'balance' ? $amount : 0,
+            'expire_at'   => $expireAt,
+            'status'      => 'active',
+            'created_at'  => now(),
+            'updated_at'  => now(),
+        ]);
+
+        $card = DB::table('cards')->where('id', $id)->first();
+        CardLedger::record($card, 'open', [
+            'amount' => $card->balance,
+            'times' => $card->total_times,
+            'balance_after' => $card->balance,
+            'times_after' => $card->total_times,
+            'operator_id' => $user->id,
+            'note' => '开卡（线下收款）' . ($template ? ' · 模板：' . $template->name : ''),
+        ]);
+
+        $this->audit($tenantId, $user->id, 'card.open', 'card:' . $id . ' | ' . $customer->name . ' | ' . $type);
+
+        return redirect('/cards/' . $id)->with('flash', [
+            'ok'  => true,
+            'msg' => '开卡成功，收款在线下柜台完成，系统只记账',
+        ]);
+    }
+
+    public function show(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+
+        $card = DB::table('cards as k')->join('customers as c', 'c.id', '=', 'k.customer_id')
+            ->where('k.id', $id)->where('k.tenant_id', $tenantId)
+            ->select('k.*', 'c.name as customer_name', 'c.phone as customer_phone', 'c.owner_user_id')
+            ->first();
+        if (!$card) {
+            abort(404);
+        }
+        if ($user->role === 'staff' && (int) $card->owner_user_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        $store = $this->findStore($tenantId, (int) $card->store_id);
+
+        $others = DB::table('cards')->where('customer_id', $card->customer_id)
+            ->where('id', '!=', $card->id)->orderByDesc('id')->limit(5)->get();
+
+        $ledger = DB::table('card_transactions')->where('card_id', $card->id)
+            ->orderByDesc('id')->limit(30)->get();
+
+        return view('cards.show', compact('user', 'stores', 'storeId', 'store', 'card', 'others', 'ledger'));
+    }
+
+    /** 次卡核销一次 */
+    public function useTimes(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $card = $this->ownCard($user, $tenantId, $id);
+        if ($card->type !== 'times') {
+            return back()->with('flash', ['ok' => false, 'msg' => '这是储值卡，按金额扣，不用核销次数']);
+        }
+        if ($card->status !== 'active' || (int) $card->used_times >= (int) $card->total_times) {
+            return back()->with('flash', ['ok' => false, 'msg' => '次数已经用完了，续卡再核销']);
+        }
+
+        $used = (int) $card->used_times + 1;
+        $left = (int) $card->total_times - $used;
+
+        DB::table('cards')->where('id', $id)->update([
+            'used_times' => $used,
+            'status'     => $left <= 0 ? 'used_up' : 'active',
+            'updated_at' => now(),
+        ]);
+
+        CardLedger::record(
+            DB::table('cards')->where('id', $id)->first(),
+            'consume',
+            ['times' => 1, 'times_after' => max(0, $left), 'operator_id' => $user->id, 'note' => '核销一次']
+        );
+
+        $this->audit($tenantId, $user->id, 'card.use', 'card:' . $id . ' | 剩' . max(0, $left) . '次');
+
+        return back()->with('flash', [
+            'ok'  => true,
+            'msg' => $left > 0 ? "已核销一次，还剩 {$left} 次" : '已核销一次，这张卡用完了',
+        ]);
+    }
+
+    /** 储值充值（线下收款） */
+    public function recharge(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $card = $this->ownCard($user, $tenantId, $id);
+        if ($card->type !== 'balance') {
+            return back()->with('flash', ['ok' => false, 'msg' => '这是次卡，按次数核销，不能充值']);
+        }
+
+        $amount = (float) $request->input('amount', 0);
+        if ($amount <= 0) {
+            return back()->with('flash', ['ok' => false, 'msg' => '充值金额要大于 0']);
+        }
+
+        DB::table('cards')->where('id', $id)->update([
+            'balance'    => (float) $card->balance + $amount,
+            'status'     => 'active',
+            'updated_at' => now(),
+        ]);
+
+        CardLedger::record(
+            DB::table('cards')->where('id', $id)->first(),
+            'recharge',
+            ['amount' => $amount, 'balance_after' => (float) $card->balance + $amount, 'operator_id' => $user->id, 'note' => '柜台充值']
+        );
+
+        $this->audit($tenantId, $user->id, 'card.recharge', 'card:' . $id . ' | +' . $amount . '元');
+
+        return back()->with('flash', [
+            'ok'  => true,
+            'msg' => '已充值 ' . $amount . ' 元，余额 ' . ((float) $card->balance + $amount) . ' 元（线下收款）',
+        ]);
+    }
+
+    /** 卡种模板列表（owner/mgr 可配，staff 只读引用） */
+    public function templates(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $store = $this->findStore($tenantId, $storeId);
+        $templates = $this->cardTemplates($tenantId, $storeId, null);
+        $canEdit = in_array($user->role, ['owner', 'mgr'], true);
+
+        return view('cards.templates', compact('user', 'stores', 'storeId', 'store', 'templates', 'canEdit'));
+    }
+
+    /** 新建卡种模板 */
+    public function templateStore(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了卡种模板，找店长']);
+        }
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $data = $this->validateCardTemplate($request);
+
+        if ($data['type'] === 'times' && (int) ($data['times'] ?? 0) < 1) {
+            return back()->withInput()->with('flash', ['ok' => false, 'msg' => '次卡模板要填次数']);
+        }
+        if ($data['type'] === 'balance' && (float) ($data['balance'] ?? 0) <= 0) {
+            return back()->withInput()->with('flash', ['ok' => false, 'msg' => '储值模板要填面值']);
+        }
+
+        $id = DB::table('card_templates')->insertGetId([
+            'tenant_id'   => $tenantId,
+            'store_id'    => $storeId,
+            'type'        => $data['type'],
+            'name'        => $data['name'],
+            'times'       => $data['type'] === 'times' ? (int) $data['times'] : null,
+            'item_name'   => $data['item_name'] ?? null,
+            'price_label' => isset($data['price_label']) ? (float) $data['price_label'] : null,
+            'balance'     => $data['type'] === 'balance' ? (float) $data['balance'] : null,
+            'bonus'       => isset($data['bonus']) ? (float) $data['bonus'] : null,
+            'valid_days'  => (int) ($data['valid_days'] ?? 0),
+            'status'      => 'active',
+            'sort'        => (int) ($data['sort'] ?? 0),
+            'created_at'  => now(),
+            'updated_at'  => now(),
+        ]);
+
+        $this->audit($tenantId, $user->id, 'card.template', 'template:' . $id . ' | 新建 | ' . $data['name']);
+
+        return redirect('/cards/templates?store=' . $storeId)->with('flash', ['ok' => true, 'msg' => '卡种模板已保存']);
+    }
+
+    /** 编辑卡种模板 */
+    public function templateUpdate(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了卡种模板，找店长']);
+        }
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $tpl = DB::table('card_templates')->where('tenant_id', $tenantId)->where('store_id', $storeId)->where('id', $id)->first();
+        if (!$tpl) {
+            abort(404);
+        }
+        $data = $this->validateCardTemplate($request);
+
+        if ($data['type'] === 'times' && (int) ($data['times'] ?? 0) < 1) {
+            return back()->withInput()->with('flash', ['ok' => false, 'msg' => '次卡模板要填次数']);
+        }
+        if ($data['type'] === 'balance' && (float) ($data['balance'] ?? 0) <= 0) {
+            return back()->withInput()->with('flash', ['ok' => false, 'msg' => '储值模板要填面值']);
+        }
+
+        DB::table('card_templates')->where('id', $id)->update([
+            'type'        => $data['type'],
+            'name'        => $data['name'],
+            'times'       => $data['type'] === 'times' ? (int) $data['times'] : null,
+            'item_name'   => $data['item_name'] ?? null,
+            'price_label' => isset($data['price_label']) ? (float) $data['price_label'] : null,
+            'balance'     => $data['type'] === 'balance' ? (float) $data['balance'] : null,
+            'bonus'       => isset($data['bonus']) ? (float) $data['bonus'] : null,
+            'valid_days'  => (int) ($data['valid_days'] ?? 0),
+            'sort'        => (int) ($data['sort'] ?? 0),
+            'updated_at'  => now(),
+        ]);
+
+        $this->audit($tenantId, $user->id, 'card.template', 'template:' . $id . ' | 编辑 | ' . $data['name']);
+
+        return redirect('/cards/templates?store=' . $storeId)->with('flash', ['ok' => true, 'msg' => '卡种模板已更新']);
+    }
+
+    /** 停用 / 启用卡种模板（不物理删除，已发实例不受影响） */
+    public function templateToggle(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了卡种模板，找店长']);
+        }
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $tpl = DB::table('card_templates')->where('tenant_id', $tenantId)->where('store_id', $storeId)->where('id', $id)->first();
+        if (!$tpl) {
+            abort(404);
+        }
+        $next = $tpl->status === 'active' ? 'off' : 'active';
+        DB::table('card_templates')->where('id', $id)->update(['status' => $next, 'updated_at' => now()]);
+        $this->audit($tenantId, $user->id, 'card.template', 'template:' . $id . ' | ' . ($next === 'off' ? '停用' : '启用'));
+
+        return back()->with('flash', ['ok' => true, 'msg' => $next === 'off' ? '已停用，新卡不再选它，历史卡保留' : '已启用']);
+    }
+
+    private function validateCardTemplate(Request $request): array
+    {
+        $data = $request->validate([
+            'type'        => 'required|in:times,balance',
+            'name'        => 'required|string|max:40',
+            'times'       => 'nullable|integer|min:1|max:200',
+            'item_name'   => 'nullable|string|max:60',
+            'price_label' => 'nullable|numeric|min:0|max:100000',
+            'balance'     => 'nullable|numeric|min:0|max:100000',
+            'bonus'       => 'nullable|numeric|min:0|max:100000',
+            'valid_days'  => 'nullable|integer|min:0|max:365',
+            'sort'        => 'nullable|integer|min:0|max:999',
+        ], [], [
+            'type' => '卡类型', 'name' => '卡种名', 'times' => '次数', 'item_name' => '适用项目',
+            'price_label' => '标价', 'balance' => '面值', 'bonus' => '赠送金额', 'valid_days' => '有效天数',
+        ]);
+
+        return $data;
+    }
+
+    private function cardTemplates(int $tenantId, int $storeId, ?string $status)
+    {
+        return DB::table('card_templates')->where('tenant_id', $tenantId)->where('store_id', $storeId)
+            ->when($status, fn ($q, $s) => $q->where('status', $s))
+            ->orderBy('sort')->orderBy('id')->get();
+    }
+
+    private function ownCard(object $user, int $tenantId, int $id): object
+    {
+        $card = DB::table('cards as k')->join('customers as c', 'c.id', '=', 'k.customer_id')
+            ->where('k.id', $id)->where('k.tenant_id', $tenantId)
+            ->select('k.*', 'c.owner_user_id')
+            ->first();
+        if (!$card) {
+            abort(404);
+        }
+        if ($user->role === 'staff' && (int) $card->owner_user_id !== (int) $user->id) {
+            abort(403);
+        }
+        return $card;
+    }
+
+    private function cardOn(?object $store): bool
+    {
+        if (!$store) {
+            return false;
+        }
+        $f = json_decode($store->features ?? '{}', true) ?: [];
+        return (int) ($f['card'] ?? 0) === 1;
+    }
+
+    private function findStore(int $tenantId, int $storeId): ?object
+    {
+        return DB::table('stores')->where('tenant_id', $tenantId)->where('id', $storeId)->first();
+    }
+
+    private function audit(int $tenantId, int $userId, string $action, string $object): void
+    {
+        DB::table('audit_logs')->insert([
+            'tenant_id'  => $tenantId,
+            'user_id'    => $userId,
+            'action'     => $action,
+            'object'     => $object,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function offPayload(object $user, array $stores, int $storeId, ?object $store): array
+    {
+        return [
+            'user' => $user, 'stores' => $stores, 'storeId' => $storeId, 'store' => $store,
+            'cards' => collect(), 'stats' => ['customers' => 0, 'balance' => 0, 'times' => 0, 'month' => 0],
+            'type' => 'all', 'status' => 'all', 'kw' => '', 'page' => 1, 'pages' => 1, 'total' 
+…（截断，原文共 20888 字）
+
+--- CouponController.php ｜ 14290 字节 ｜ sha256 30CECE8E8EC2CF80EF4C7CFE7134ED0A7E07D95D16C2C171EC68FCD95EA1BCD6 ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Support\Phone;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 优惠券（PC 后台发放与核销）
+ * 口径：券只是权益凭证，不含支付；线上不发钱、不收款，成交仍在线下柜台。
+ * 发放必须落到已建档的客户（手机号查 customer），跨门店不可发。
+ */
+class CouponController extends Controller
+{
+    public function index(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $store = DB::table('stores')->where('id', $storeId)->first();
+
+        $status = (string) $request->input('status', 'issued');
+        $kw = trim((string) $request->input('kw', ''));
+        $page = max(1, (int) $request->input('page', 1));
+        $per = 20;
+
+        $base = DB::table('coupons as p')
+            ->join('customers as c', 'c.id', '=', 'p.customer_id')
+            ->where('p.tenant_id', $tenantId)
+            ->where('p.store_id', $storeId)
+            ->when($user->role === 'staff', fn ($q) => $q->where('c.owner_user_id', $user->id))
+            ->when($kw !== '', fn ($q) => $q->where(function ($q) use ($kw) {
+                $q->where('c.name', 'like', "%{$kw}%")
+                    ->orWhere('c.phone', 'like', "%{$kw}%")
+                    ->orWhere('p.template_name', 'like', "%{$kw}%");
+            }));
+
+        if ($status === 'issued') {
+            $base->where('p.status', 'issued');
+        } elseif ($status === 'used') {
+            $base->where('p.status', 'used');
+        } elseif ($status === 'expired') {
+            $base->where('p.status', 'issued')
+                ->whereNotNull('p.expire_at')
+                ->where('p.expire_at', '<', now()->toDateString());
+        }
+
+        $total = (clone $base)->count();
+        $rows = $base->orderByDesc('p.id')->forPage($page, $per)
+            ->get(['p.*', 'c.name as customer_name', 'c.phone as customer_phone'])
+            ->map(function ($r) {
+                $r->customer_phone_masked = Phone::mask($r->customer_phone);
+                $r->expired = $r->expire_at && $r->expire_at < now()->toDateString();
+
+                return $r;
+            });
+
+        $stats = [
+            'issued' => DB::table('coupons')->where('tenant_id', $tenantId)->where('store_id', $storeId)
+                ->where('status', 'issued')->where(fn ($q) => $q->whereNull('expire_at')->orWhere('expire_at', '>=', now()->toDateString()))->count(),
+            'used' => DB::table('coupons')->where('tenant_id', $tenantId)->where('store_id', $storeId)->where('status', 'used')->count(),
+            'expiring' => DB::table('coupons')->where('tenant_id', $tenantId)->where('store_id', $storeId)
+                ->where('status', 'issued')->whereNotNull('expire_at')
+                ->whereBetween('expire_at', [now()->toDateString(), now()->addDays(7)->toDateString()])->count(),
+        ];
+
+        $templates = $this->couponTemplates($tenantId, $storeId, 'active');
+        $canEdit = in_array($user->role, ['owner', 'mgr'], true);
+
+        return view('coupons.index', compact('user', 'stores', 'storeId', 'store', 'rows', 'total', 'page', 'per', 'status', 'kw', 'stats', 'templates', 'canEdit'));
+    }
+
+    /** 发券：手机号必须是本店已建档客户 */
+    public function store(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+
+        $phone = trim((string) $request->input('phone'));
+
+        // 选模板：回填券名/面额/有效天数，柜台仍可微调；不选模板等价原自由录入
+        $template = null;
+        if (!empty($request->input('template_id'))) {
+            $template = DB::table('coupon_templates')->where('tenant_id', $tenantId)
+                ->where('store_id', $storeId)->where('id', $request->input('template_id'))
+                ->where('status', 'active')->first();
+            if (!$template) {
+                return back()->withInput()->with('flash', ['ok' => false, 'msg' => '券种模板不存在或已停用']);
+            }
+        }
+
+        $name = trim((string) $request->input('template_name')) ?: ($template->name ?? '');
+        $value = (float) ($request->input('face_value') ?: ($template->face_value ?? 0));
+        $days = (int) ($request->input('days') ?: ($template->valid_days ?? 30));
+
+        if (!preg_match('/^1[3-9]\d{9}$/', $phone)) {
+            return back()->with('flash', ['ok' => false, 'msg' => '客户手机号要 11 位']);
+        }
+        if ($name === '' || mb_strlen($name) > 20) {
+            return back()->with('flash', ['ok' => false, 'msg' => '券名必填，20 字以内']);
+        }
+        if ($value <= 0 || $value > 5000) {
+            return back()->with('flash', ['ok' => false, 'msg' => '面额要在 0-5000 之间']);
+        }
+        if ($days < 1 || $days > 365) {
+            $days = 30;
+        }
+
+        $customer = DB::table('customers')
+            ->where('tenant_id', $tenantId)
+            ->where(function ($q) use ($phone) {
+                $q->where('phone_hash', Phone::hash($phone))->orWhere('phone', $phone);
+            })
+            ->first();
+
+        if (!$customer) {
+            return back()->with('flash', ['ok' => false, 'msg' => '这个手机号还没建档，先去「客户档案」建客户再发券']);
+        }
+        if ((int) $customer->store_id !== $storeId) {
+            return back()->with('flash', ['ok' => false, 'msg' => '该客户不属于当前门店，不能发券']);
+        }
+
+        $id = DB::table('coupons')->insertGetId([
+            'tenant_id' => $tenantId,
+            'store_id' => $storeId,
+            'customer_id' => $customer->id,
+            'template_id' => $template?->id,
+            'template_name' => $name,
+            'face_value' => $value,
+            'status' => 'issued',
+            'issued_at' => now(),
+            'expire_at' => now()->addDays($days)->toDateString(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->audit($tenantId, (int) $user->id, 'coupon.issue', 'coupon:' . $id . ($template ? ' | 模板:' . $template->name : ''));
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已给 ' . $customer->name . ' 发「' . $name . '」，' . $days . ' 天内有效']);
+    }
+
+    /** 柜台核销 */
+    public function markUsed(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $coupon = DB::table('coupons')->where('tenant_id', $tenantId)->where('id', $id)->first();
+        if (!$coupon) {
+            return back()->with('flash', ['ok' => false, 'msg' => '券不存在']);
+        }
+        if ($coupon->status !== 'issued') {
+            return back()->with('flash', ['ok' => false, 'msg' => '这张券已经用过了']);
+        }
+        if ($coupon->expire_at && $coupon->expire_at < now()->toDateString()) {
+            return back()->with('flash', ['ok' => false, 'msg' => '券已过期，不能核销']);
+        }
+
+        DB::table('coupons')->where('id', $id)->update([
+            'status' => 'used',
+            'used_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->audit($tenantId, (int) $user->id, 'coupon.use', 'coupon:' . $id);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已核销「' . $coupon->template_name . '」']);
+    }
+
+    /** 券种模板列表（owner/mgr 可配，staff 只读引用） */
+    public function templates(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $store = DB::table('stores')->where('id', $storeId)->first();
+        $templates = $this->couponTemplates($tenantId, $storeId, null);
+        $canEdit = in_array($user->role, ['owner', 'mgr'], true);
+
+        return view('coupons.templates', compact('user', 'stores', 'storeId', 'store', 'templates', 'canEdit'));
+    }
+
+    /** 新建券种模板 */
+    public function templateStore(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了券种模板，找店长']);
+        }
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $data = $this->validateCouponTemplate($request);
+
+        $id = DB::table('coupon_templates')->insertGetId([
+            'tenant_id'   => $tenantId,
+            'store_id'    => $storeId,
+            'name'        => $data['name'],
+            'face_value'  => $data['face_value'],
+            'min_order'   => (float) ($data['min_order'] ?? 0),
+            'valid_days'  => (int) ($data['valid_days'] ?? 30),
+            'scope_note'  => $data['scope_note'] ?? null,
+            'status'      => 'active',
+            'sort'        => (int) ($data['sort'] ?? 0),
+            'created_at'  => now(),
+            'updated_at'  => now(),
+        ]);
+
+        $this->audit($tenantId, (int) $user->id, 'coupon.template', 'template:' . $id . ' | 新建 | ' . $data['name']);
+
+        return redirect('/coupons/templates?store=' . $storeId)->with('flash', ['ok' => true, 'msg' => '券种模板已保存']);
+    }
+
+    /** 编辑券种模板 */
+    public function templateUpdate(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了券种模板，找店长']);
+        }
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $tpl = DB::table('coupon_templates')->where('tenant_id', $tenantId)->where('store_id', $storeId)->where('id', $id)->first();
+        if (!$tpl) {
+            abort(404);
+        }
+        $data = $this->validateCouponTemplate($request);
+
+        DB::table('coupon_templates')->where('id', $id)->update([
+            'name'        => $data['name'],
+            'face_value'  => $data['face_value'],
+            'min_order'   => (float) ($data['min_order'] ?? 0),
+            'valid_days'  => (int) ($data['valid_days'] ?? 30),
+            'scope_note'  => $data['scope_note'] ?? null,
+            'sort'        => (int) ($data['sort'] ?? 0),
+            'updated_at'  => now(),
+        ]);
+
+        $this->audit($tenantId, (int) $user->id, 'coupon.template', 'template:' . $id . ' | 编辑 | ' . $data['name']);
+
+        return redirect('/coupons/templates?store=' . $storeId)->with('flash', ['ok' => true, 'msg' => '券种模板已更新']);
+    }
+
+    /** 停用 / 启用券种模板（不物理删除，已发券不受影响） */
+    public function templateToggle(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了券种模板，找店长']);
+        }
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $tpl = DB::table('coupon_templates')->where('tenant_id', $tenantId)->where('store_id', $storeId)->where('id', $id)->first();
+        if (!$tpl) {
+            abort(404);
+        }
+        $next = $tpl->status === 'active' ? 'off' : 'active';
+        DB::table('coupon_templates')->where('id', $id)->update(['status' => $next, 'updated_at' => now()]);
+        $this->audit($tenantId, (int) $user->id, 'coupon.template', 'template:' . $id . ' | ' . ($next === 'off' ? '停用' : '启用'));
+
+        return back()->with('flash', ['ok' => true, 'msg' => $next === 'off' ? '已停用，新券不再选它，历史券保留' : '已启用']);
+    }
+
+    private function validateCouponTemplate(Request $request): array
+    {
+        return $request->validate([
+            'name'       => 'required|string|max:40',
+            'face_value' => 'required|numeric|min:0.01|max:5000',
+            'min_order'  => 'nullable|numeric|min:0|max:5000',
+            'valid_days' => 'nullable|integer|min:1|max:365',
+            'scope_note' => 'nullable|string|max:120',
+            'sort'       => 'nullable|integer|min:0|max:999',
+        ], [], [
+            'name' => '券种名', 'face_value' => '面额', 'min_order' => '使用门槛',
+            'valid_days' => '有效天数', 'scope_note' => '适用范围',
+        ]);
+    }
+
+    private function couponTemplates(int $tenantId, int $storeId, ?string $status)
+    {
+        return DB::table('coupon_templates')->where('tenant_id', $tenantId)->where('store_id', $storeId)
+            ->when($status, fn ($q, $s) => $q->where('status', $s))
+            ->orderBy('sort')->orderBy('id')->get();
+    }
+
+    private function audit(int $tenantId, int $userId, string $action, string $object): void
+    {
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $userId, 'action' => $action,
+            'object' => $object, 'ip' => request()->ip(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    private function ctx(Request $request): array
+    {
+        $user = $request->attributes->get('user');
+
+        return [$user, (int) $user->tenant_id];
+    }
+
+    private function stores(object $user, int $tenantId): array
+    {
+        $q = DB::table('stores')->where('tenant_id', $tenantId);
+        if ($user->role !== 'owner') {
+            $q->where('id', $user->store_id);
+        }
+
+        return $q->get()->toArray();
+    }
+
+    private function resolveStore(Request $request, object $user, array $stores): int
+    {
+        if ($user->role !== 'owner') {
+            return (int) $user->store_id;
+        }
+        $sid = (int) $request->input('store', 0);
+        foreach ($stores as $s) {
+            if ((int) $s->id === $sid) {
+                return $sid;
+            }
+        }
+
+        return (int) ($stores[0]->id ?? 0);
+    }
+}
+
+
+--- PointController.php ｜ 12544 字节 ｜ sha256 F4CD55FE9025C83EEF84B4A26A80EB56C7262D465DE4B55B346C01EB7EEE6267 ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Services\MemberPointService;
+use App\Support\Phone;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 积分与等级（PC 后台）
+ * 口径：积分只在工单结算自动产生；后台只做两件事——看排行榜、手工加减分（补偿/纠错）。
+ * 积分不抵现，等级折扣由店员在柜台手工执行。
+ */
+class PointController extends Controller
+{
+    public function index(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $store = DB::table('stores')->where('id', $storeId)->first();
+
+        $svc = app(MemberPointService::class);
+        $levels = $svc->levels($tenantId);
+
+        $rows = DB::table('customers as c')
+            ->where('c.tenant_id', $tenantId)
+            ->where('c.store_id', $storeId)
+            ->when($user->role === 'staff', fn ($q) => $q->where('c.owner_user_id', $user->id))
+            ->orderByDesc('c.points_total')->orderByDesc('c.points')
+            ->limit(50)
+            ->get(['c.id', 'c.name', 'c.phone', 'c.points', 'c.points_total', 'c.level'])
+            ->map(function ($c) use ($levels) {
+                $c->phone_masked = Phone::mask($c->phone);
+                $lv = collect($levels)->firstWhere('code', $c->level);
+                $c->level_name = $lv->name ?? '新客';
+
+                return $c;
+            });
+
+        $stats = [
+            'members' => DB::table('customers')->where('tenant_id', $tenantId)->where('store_id', $storeId)->count(),
+            'with_points' => DB::table('customers')->where('tenant_id', $tenantId)->where('store_id', $storeId)->where('points_total', '>', 0)->count(),
+            'total_points' => (int) DB::table('customers')->where('tenant_id', $tenantId)->where('store_id', $storeId)->sum('points'),
+            'today_earn' => (int) DB::table('point_transactions')->where('tenant_id', $tenantId)->where('store_id', $storeId)
+                ->where('type', 'earn')->where('created_at', '>=', now()->startOfDay())->sum('points'),
+        ];
+
+        $redeem = $svc->redeemRule($tenantId);
+        $canEdit = in_array($user->role, ['owner', 'mgr'], true);
+
+        return view('points.index', compact('user', 'stores', 'storeId', 'store', 'rows', 'stats', 'levels', 'redeem', 'canEdit'));
+    }
+
+    /** 改抵扣规则：比例/封顶/门槛 */
+    public function updateRule(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了规则，找店长']);
+        }
+
+        $stepPoints = (int) $request->input('step_points', 100);
+        $stepAmount = (float) $request->input('step_amount', 5);
+        $ratio = (float) $request->input('max_ratio', 20) / 100;
+        $maxAmount = (float) $request->input('max_amount', 50);
+        $minOrder = (float) $request->input('min_order', 20);
+        $on = (bool) $request->input('on');
+
+        if ($stepPoints < 10 || $stepPoints > 10000) {
+            return back()->with('flash', ['ok' => false, 'msg' => '每档积分数要在 10-10000 之间']);
+        }
+        if ($stepAmount <= 0 || $stepAmount > 1000) {
+            return back()->with('flash', ['ok' => false, 'msg' => '每档抵扣金额要在 0-1000 之间']);
+        }
+        if ($ratio <= 0 || $ratio > 1) {
+            return back()->with('flash', ['ok' => false, 'msg' => '抵扣比例要在 1%-100% 之间']);
+        }
+        if ($maxAmount <= 0 || $maxAmount > 5000) {
+            return back()->with('flash', ['ok' => false, 'msg' => '单笔封顶要在 0-5000 之间']);
+        }
+
+        DB::table('point_redeem_rules')->updateOrInsert(
+            ['tenant_id' => $tenantId],
+            [
+                'step_points' => $stepPoints, 'step_amount' => $stepAmount,
+                'max_ratio' => $ratio, 'max_amount' => $maxAmount, 'min_order' => $minOrder,
+                'status' => $on ? 'active' : 'off',
+                'updated_at' => now(), 'created_at' => now(),
+            ]
+        );
+
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => (int) $user->id, 'action' => 'point.rule',
+            'object' => 'redeem ' . $stepPoints . '分=' . $stepAmount . '元 ratio=' . $ratio . ' cap=' . $maxAmount,
+            'ip' => $request->ip(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '抵扣规则已更新']);
+    }
+
+    /** 手工加减分：必须写原因 */
+    public function adjust(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+
+        $phone = trim((string) $request->input('phone'));
+        $delta = (int) $request->input('delta');
+        $note = trim((string) $request->input('note'));
+
+        if (!preg_match('/^1[3-9]\d{9}$/', $phone)) {
+            return back()->with('flash', ['ok' => false, 'msg' => '客户手机号要 11 位']);
+        }
+        if ($delta === 0 || abs($delta) > 5000) {
+            return back()->with('flash', ['ok' => false, 'msg' => '加减分数值要在 ±5000 内且不为 0']);
+        }
+        if (mb_strlen($note) < 2) {
+            return back()->with('flash', ['ok' => false, 'msg' => '调整要写原因，至少两个字']);
+        }
+
+        $customer = DB::table('customers')
+            ->where('tenant_id', $tenantId)
+            ->where(function ($q) use ($phone) {
+                $q->where('phone_hash', Phone::hash($phone))->orWhere('phone', $phone);
+            })
+            ->first();
+
+        if (!$customer) {
+            return back()->with('flash', ['ok' => false, 'msg' => '这个手机号没建档']);
+        }
+        if ((int) $customer->store_id !== $storeId) {
+            return back()->with('flash', ['ok' => false, 'msg' => '该客户不属于当前门店']);
+        }
+
+        $res = app(MemberPointService::class)->change((int) $customer->id, $delta, 'adjust', null, $note, (int) $user->id);
+
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => (int) $user->id, 'action' => 'point.adjust',
+            'object' => 'customer:' . $customer->id . ' ' . ($delta > 0 ? '+' : '') . $delta,
+            'ip' => $request->ip(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return back()->with('flash', [
+            'ok' => true,
+            'msg' => $customer->name . ' 积分 ' . ($delta > 0 ? '+' : '') . $delta . '，现余额 ' . $res['balance'],
+        ]);
+    }
+
+    /** 新建会员等级（owner/mgr） */
+    public function levelStore(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了等级，找店长']);
+        }
+
+        $data = $this->validateLevel($request, $tenantId, null);
+
+        $id = DB::table('member_levels')->insertGetId([
+            'tenant_id'  => $tenantId,
+            'code'       => $data['code'],
+            'name'       => $data['name'],
+            'min_points' => (int) $data['min_points'],
+            'discount'   => (float) $data['discount'],
+            'perks'      => $data['perks'] ?? null,
+            'sort'       => (int) ($data['sort'] ?? 0),
+            'status'     => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => (int) $user->id, 'action' => 'point.level',
+            'object' => 'level:' . $id . ' | 新建 | ' . $data['name'],
+            'ip' => $request->ip(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '等级「' . $data['name'] . '」已保存']);
+    }
+
+    /** 编辑会员等级 */
+    public function levelUpdate(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了等级，找店长']);
+        }
+        $level = DB::table('member_levels')->where('tenant_id', $tenantId)->where('id', $id)->first();
+        if (!$level) {
+            abort(404);
+        }
+        $data = $this->validateLevel($request, $tenantId, $id);
+
+        DB::table('member_levels')->where('id', $id)->update([
+            'code'       => $data['code'],
+            'name'       => $data['name'],
+            'min_points' => (int) $data['min_points'],
+            'discount'   => (float) $data['discount'],
+            'perks'      => $data['perks'] ?? null,
+            'sort'       => (int) ($data['sort'] ?? 0),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => (int) $user->id, 'action' => 'point.level',
+            'object' => 'level:' . $id . ' | 编辑 | ' . $data['name'],
+            'ip' => $request->ip(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '等级「' . $data['name'] . '」已更新']);
+    }
+
+    /** 停用 / 启用等级（不物理删除） */
+    public function levelToggle(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了等级，找店长']);
+        }
+        $level = DB::table('member_levels')->where('tenant_id', $tenantId)->where('id', $id)->first();
+        if (!$level) {
+            abort(404);
+        }
+        $next = ($level->status ?? 'active') === 'active' ? 'off' : 'active';
+        DB::table('member_levels')->where('id', $id)->update(['status' => $next, 'updated_at' => now()]);
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => (int) $user->id, 'action' => 'point.level',
+            'object' => 'level:' . $id . ' | ' . ($next === 'off' ? '停用' : '启用'),
+            'ip' => $request->ip(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return back()->with('flash', ['ok' => true, 'msg' => $next === 'off' ? '已停用，不再按此等级判定' : '已启用']);
+    }
+
+    private function validateLevel(Request $request, int $tenantId, ?int $excludeId): array
+    {
+        $data = $request->validate([
+            'code'       => 'required|string|max:20',
+            'name'       => 'required|string|max:30',
+            'min_points' => 'required|integer|min:0|max:1000000',
+            'discount'   => 'required|numeric|min:0.5|max:1.00',
+            'perks'      => 'nullable|string|max:200',
+            'sort'       => 'nullable|integer|min:0|max:999',
+        ], [], [
+            'code' => '等级编码', 'name' => '等级名', 'min_points' => '门槛积分',
+            'discount' => '折扣', 'perks' => '权益说明',
+        ]);
+
+        $dup = DB::table('member_levels')->where('tenant_id', $tenantId)->where('code', $data['code']);
+        if ($excludeId) {
+            $dup->where('id', '!=', $excludeId);
+        }
+        if ($dup->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['code' => '该等级编码已存在']);
+        }
+
+        return $data;
+    }
+
+    private function ctx(Request $request): array
+    {
+        $user = $request->attributes->get('user');
+
+        return [$user, (int) $user->tenant_id];
+    }
+
+    private function stores(object $user, int $tenantId): array
+    {
+        $q = DB::table('stores')->where('tenant_id', $tenantId);
+        if ($user->role !== 'owner') {
+            $q->where('id', $user->store_id);
+        }
+
+        return $q->get()->toArray();
+    }
+
+    private function resolveStore(Request $request, object $user, array $stores): int
+    {
+        if ($user->role !== 'owner') {
+            return (int) $user->store_id;
+        }
+        $sid = (int) $request->input('store', 0);
+        foreach ($stores as $s) {
+            if ((int) $s->id === $sid) {
+                return $sid;
+            }
+        }
+
+        return (int) ($stores[0]->id ?? 0);
+    }
+}
+
+
+--- MemberPointService.php ｜ 8855 字节 ｜ sha256 B7B9AB53B3CDEC127103CE0CDA81733B8BC562216313DE49508BABDA2CCCAA79 ---
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 会员积分与等级
+ * 规则：
+ *  - 工单结算 1 元 = 1 分（向下取整）；充卡、开卡、服务包不给分
+ *  - 积分不抵现，只用于等级；等级折扣由店员在柜台手工执行（避免算错钱）
+ *  - 等级按 points_total（累计获得）判定，扣分不会掉级
+ */
+class MemberPointService
+{
+    /** 结算得分：默认 1 元 1 分 */
+    public function pointsForAmount(float $amount): int
+    {
+        return max(0, (int) floor($amount));
+    }
+
+    public function levels(int $tenantId): array
+    {
+        return DB::table('member_levels')->where('tenant_id', $tenantId)
+            ->orderBy('min_points')->get()->all();
+    }
+
+    /** 按累计积分算当前等级（停用等级不参与判定，旧数据 status 为空按 active 回落） */
+    public function levelFor(int $tenantId, int $totalPoints): ?object
+    {
+        return DB::table('member_levels')->where('tenant_id', $tenantId)
+            ->where(fn ($q) => $q->where('status', 'active')->orWhereNull('status'))
+            ->where('min_points', '<=', $totalPoints)
+            ->orderByDesc('min_points')->first();
+    }
+
+    /** 下一档等级（用于进度条，停用等级不计入） */
+    public function nextLevel(int $tenantId, int $totalPoints): ?object
+    {
+        return DB::table('member_levels')->where('tenant_id', $tenantId)
+            ->where(fn ($q) => $q->where('status', 'active')->orWhereNull('status'))
+            ->where('min_points', '>', $totalPoints)
+            ->orderBy('min_points')->first();
+    }
+
+    /** 抵扣规则（按租户） */
+    public function redeemRule(int $tenantId): array
+    {
+        $r = DB::table('point_redeem_rules')->where('tenant_id', $tenantId)->where('status', 'active')->first();
+        if (!$r) {
+            return ['on' => false, 'step_points' => 100, 'step_amount' => 5, 'max_ratio' => 0.2, 'max_amount' => 50, 'min_order' => 20];
+        }
+
+        return [
+            'on' => true,
+            'step_points' => (int) $r->step_points,
+            'step_amount' => (float) $r->step_amount,
+            'max_ratio' => (float) $r->max_ratio,
+            'max_amount' => (float) $r->max_amount,
+            'min_order' => (float) $r->min_order,
+        ];
+    }
+
+    /**
+     * 抵扣试算
+     * @param float $orderAmount 订单原价
+     * @param int   $wantPoints  想用多少分（0 = 不抵扣）
+     */
+    public function quoteRedeem($customer, float $orderAmount, int $wantPoints = 0): array
+    {
+        $rule = $this->redeemRule((int) $customer->tenant_id);
+        $zero = ['ok' => false, 'points' => 0, 'cash' => 0.0, 'payable' => $orderAmount, 'msg' => '', 'rule' => $rule];
+
+        if (!$rule['on'] || $rule['step_points'] <= 0 || $rule['step_amount'] <= 0) {
+            return $zero + ['msg' => '这家店没开积分抵扣'];
+        }
+        if ($orderAmount < $rule['min_order']) {
+            return $zero + ['msg' => '订单满 ' . rtrim(rtrim(number_format($rule['min_order'], 2, '.', ''), '0'), '.') . ' 元才能用积分'];
+        }
+
+        // 上限：订单比例 / 单笔封顶
+        $capCash = min($orderAmount * $rule['max_ratio'], $rule['max_amount']);
+        $capPoints = (int) floor($capCash / $rule['step_amount']) * $rule['step_points'];
+        $capPoints = min($capPoints, (int) $customer->points);
+
+        // 按实际分数抵扣（1 分 = step_amount / step_points 元），不强制整档
+        $points = max(0, min((int) $wantPoints, $capPoints));
+
+        if ($points <= 0) {
+            return $zero + ['cap_points' => $capPoints, 'msg' => '可用 0 分，或积分不够抵 1 元'];
+        }
+
+        $cash = ($points / $rule['step_points']) * $rule['step_amount'];
+        if ($cash < 0.01) {
+            return $zero + ['cap_points' => $capPoints, 'msg' => '积分太少，抵不到 1 分钱'];
+        }
+        $cash = min($cash, $orderAmount);
+        $payable = round($orderAmount - $cash, 2);
+
+        return [
+            'ok' => true,
+            'points' => $points,
+            'cash' => round($cash, 2),
+            'payable' => $payable,
+            'cap_points' => $capPoints,
+            'msg' => '用 ' . $points . ' 分抵 ' . $cash . ' 元',
+            'rule' => $rule,
+        ];
+    }
+
+    /**
+     * 变动积分
+     * @param int  $delta     正数加分、负数减分（减分不会把余额减成负数）
+     * @param string $type    earn / adjust
+     */
+    public function change(int $customerId, int $delta, string $type = 'adjust', ?int $orderId = null, ?string $note = null, ?int $operatorId = null): array
+    {
+        $customer = DB::table('customers')->where('id', $customerId)->first();
+        if (!$customer) {
+            return ['ok' => false, 'msg' => '客户不存在'];
+        }
+
+        $before = (int) $customer->points;
+        $after = max(0, $before + $delta);
+        $totalAfter = max(0, (int) $customer->points_total + max(0, $delta));
+
+        $level = $this->levelFor((int) $customer->tenant_id, $totalAfter);
+
+        DB::table('customers')->where('id', $customerId)->update([
+            'points' => $after,
+            'points_total' => $totalAfter,
+            'level' => $level->code ?? $customer->level,
+            'updated_at' => now(),
+        ]);
+
+        DB::table('point_transactions')->insert([
+            'tenant_id' => $customer->tenant_id,
+            'store_id' => $customer->store_id,
+            'customer_id' => $customerId,
+            'type' => $type,
+            'points' => $delta,
+            'balance_after' => $after,
+            'order_id' => $orderId,
+            'note' => $note,
+            'operator_id' => $operatorId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return ['ok' => true, 'balance' => $after, 'total' => $totalAfter, 'level' => $level->name ?? ''];
+    }
+
+    /** 会员端数据：余额 + 等级 + 进度 + 最近流水 */
+    public function overview($member, int $limit = 20): array
+    {
+        $levels = $this->levels((int) $member->tenant_id);
+        $current = $this->levelFor((int) $member->tenant_id, (int) $member->points_total);
+        $next = $this->nextLevel((int) $member->tenant_id, (int) $member->points_total);
+
+        $redeem = $this->redeemRule((int) $member->tenant_id);
+
+        $rows = DB::table('point_transactions')->where('customer_id', $member->id)
+            ->orderByDesc('id')->limit($limit)->get();
+
+        return [
+            'balance' => (int) $member->points,
+            'total' => (int) $member->points_total,
+            'level' => $current ? [
+                'code' => $current->code,
+                'name' => $current->name,
+                'discount' => (float) $current->discount,
+                'perks' => $current->perks,
+            ] : ['code' => 'NEW', 'name' => '新客', 'discount' => 1.0, 'perks' => '到店正常价'],
+            'next' => $next ? ['name' => $next->name, 'min_points' => (int) $next->min_points, 'need' => max(0, (int) $next->min_points - (int) $member->points_total)] : null,
+            'rule' => '工单结算 1 元得 1 分；充卡、开卡、服务包不给分。积分可在结账时抵扣：'
+                . ($redeem['on']
+                    ? $redeem['step_points'] . ' 分抵 ' . rtrim(rtrim(number_format($redeem['step_amount'], 2, '.', ''), '0'), '.')
+                      . ' 元，每单最多抵订单的 ' . round($redeem['max_ratio'] * 100) . '%、封顶 '
+                      . rtrim(rtrim(number_format($redeem['max_amount'], 2, '.', ''), '0'), '.') . ' 元，满 '
+                      . rtrim(rtrim(number_format($redeem['min_order'], 2, '.', ''), '0'), '.') . ' 元可用。'
+                    : '这家店暂时没开积分抵扣。')
+                . '等级折扣由店员在柜台手工执行。',
+            'redeem' => $redeem,
+            'levels' => array_map(fn ($l) => [
+                'code' => $l->code, 'name' => $l->name, 'min_points' => (int) $l->min_points,
+                'discount' => ((float) $l->discount >= 1) ? '无折扣' : rtrim(rtrim(number_format((float) $l->discount * 10, 1, '.', ''), '0'), '.') . ' 折',
+                'perks' => $l->perks,
+                'on' => $current && $l->code === $current->code,
+            ], $levels),
+            'list' => $rows->map(fn ($r) => [
+                'id' => $r->id,
+                'type' => $r->type,
+                'type_text' => ['earn' => '消费得分', 'redeem' => '积分抵扣', 'adjust' => '手工调整'][$r->type] ?? $r->type,
+                'points' => (int) $r->points,
+                'balance_after' => (int) $r->balance_after,
+                'note' => $r->note,
+                'at' => substr((string) $r->created_at, 0, 16),
+            ])->all(),
+        ];
+    }
+}
+
+
+--- 2026_12_13_000003_card_coupon_templates.php ｜ 3753 字节 ｜ sha256 A885ECF6024D0913589B98D537CA7C84BA9DA77FEB8B0EEE6A7DE1F869824468 ---
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * R2-① 门店端卡/券/积分模板配置。
+ *
+ * - card_templates：门店自建卡种模板（次卡 / 储值），门店级 tenant+store；发卡选模板带出默认值，
+ *   柜台可再微调；被引用过的模板置 off 停用，不物理删除。
+ * - coupon_templates：门店自建券种模板（面额 / 门槛 / 有效天数 / 适用范围）；发券选模板回填。
+ * - cards / coupons 增可空 template_id：历史自由录入卡券 template_id 留空，不回填；实例落库快照
+ *   字段，后续模板改规则不影响已发出的卡券。
+ * - member_levels 增 status：等级可停用；抵扣规则表与计分逻辑本步不动。
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('card_templates', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('tenant_id')->index();
+            $t->foreignId('store_id')->index();
+            $t->string('type', 10)->default('times');      // times 次卡 / balance 储值
+            $t->string('name', 40);                          // 卡种名
+            $t->integer('times')->nullable();                // 次卡次数；储值可空
+            $t->string('item_name', 60)->nullable();         // 适用项目（自由文本，项目字典属 R2-②）
+            $t->decimal('price_label', 10, 2)->nullable();  // 标价/原价展示，仅柜台展示不收款
+            $t->decimal('balance', 10, 2)->nullable();       // 储值面值；次卡可空
+            $t->decimal('bonus', 10, 2)->nullable();         // 储值固定赠送金额（不做比例赠送）
+            $t->integer('valid_days')->default(0);           // 有效天数；0 = 长期有效
+            $t->string('status', 10)->default('active');     // active / off
+            $t->integer('sort')->default(0);
+            $t->timestamps();
+        });
+
+        Schema::create('coupon_templates', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('tenant_id')->index();
+            $t->foreignId('store_id')->index();
+            $t->string('name', 40);                           // 券种名
+            $t->decimal('face_value', 10, 2)->default(0);     // 面额
+            $t->decimal('min_order', 10, 2)->default(0);      // 使用门槛；0 = 无门槛
+            $t->integer('valid_days')->default(30);          // 有效天数
+            $t->string('scope_note', 120)->nullable();      // 适用范围说明（自由文本）
+            $t->string('status', 10)->default('active');     // active / off
+            $t->integer('sort')->default(0);
+            $t->timestamps();
+        });
+
+        Schema::table('cards', function (Blueprint $t) {
+            $t->foreignId('template_id')->nullable()->after('customer_id');
+        });
+
+        Schema::table('coupons', function (Blueprint $t) {
+            $t->foreignId('template_id')->nullable()->after('customer_id');
+        });
+
+        Schema::table('member_levels', function (Blueprint $t) {
+            $t->string('status', 10)->nullable()->default('active')->after('perks');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('member_levels', function (Blueprint $t) {
+            $t->dropColumn('status');
+        });
+        Schema::table('coupons', function (Blueprint $t) {
+            $t->dropColumn('template_id');
+        });
+        Schema::table('cards', function (Blueprint $t) {
+            $t->dropColumn('template_id');
+        });
+        Schema::dropIfExists('coupon_templates');
+        Schema::dropIfExists('card_templates');
+    }
+};
+
+
+--- routes__web.php ｜ 11374 字节 ｜ sha256 8315261B453A254D664FCF1E8AC3791566077D309799C00CA271FF3C71CB65B1 ---
+<?php
+
+use App\Http\Controllers\Web\CardsController;
+use App\Http\Controllers\Web\CouponController;
+use App\Http\Controllers\Web\CustomerController;
+use App\Http\Controllers\Web\DeletionController;
+use App\Http\Controllers\Web\DueController;
+use App\Http\Controllers\Web\FeedController;
+use App\Http\Controllers\Web\StoreController;
+use App\Http\Controllers\Web\SubscriptionController;
+use App\Http\Controllers\Web\GroupProductController;
+use App\Http\Controllers\Web\GroupCampaignController;
+use App\Http\Controllers\Web\GroupOrderController;
+use App\Http\Controllers\Web\GroupSettlementController;
+use App\Http\Controllers\Web\LoginController;
+use App\Http\Controllers\Web\MemberServiceController;
+use App\Http\Controllers\Web\OfferController;
+use App\Http\Controllers\Web\OrderController;
+use App\Http\Controllers\Web\PointController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| PC 后台（Blade）：到期看板 + 客户档案 + 工单
+*/
+
+Route::get('/login', [LoginController::class, 'form'])->name('login');
+Route::post('/login', [LoginController::class, 'login']);
+Route::get('/logout', [LoginController::class, 'logout']);
+
+Route::middleware('web_admin')->group(function () {
+    Route::get('/', [DueController::class, 'index']);
+    Route::get('/due', [DueController::class, 'index'])->name('due.index');
+    Route::post('/due/send', [DueController::class, 'send'])->name('due.send');
+    Route::post('/due/batch-send', [DueController::class, 'batchSend'])->name('due.batch');
+    Route::get('/due/export', [DueController::class, 'export'])->name('due.export');
+
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+    Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+    Route::get('/customers/export', [CustomerController::class, 'export'])->name('customers.export');
+    Route::get('/customers/{id}', [CustomerController::class, 'show'])->whereNumber('id')->name('customers.show');
+    Route::post('/customers/{id}/phone', [CustomerController::class, 'revealPhone'])->whereNumber('id');
+
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create');
+    Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+    Route::post('/orders/{id}/void', [OrderController::class, 'void'])->whereNumber('id')->name('orders.void');
+    Route::get('/orders/{id}', [OrderController::class, 'show'])->whereNumber('id')->name('orders.show');
+
+    // 信息线遗留 Feed：仅门店角色 owner/mgr 可达，不挂平台 operator；控制器内部逻辑保留未改
+    Route::get('/feed', [FeedController::class, 'index'])->name('feed.index')->middleware('role:owner,mgr');
+    Route::get('/feed/farms', [FeedController::class, 'farms'])->name('feed.farms')->middleware('role:owner,mgr');
+    Route::post('/feed/farms/{id}/approve', [FeedController::class, 'farmApprove'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/farms/{id}/reject', [FeedController::class, 'farmReject'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/{id}/offline', [FeedController::class, 'offline'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/{id}/restore', [FeedController::class, 'restore'])->whereNumber('id')->middleware('role:owner,mgr');
+
+    Route::get('/members', [MemberServiceController::class, 'index'])->name('members.index');
+    Route::get('/member-deletions', [DeletionController::class, 'index'])->name('member-deletions.index');
+    Route::post('/member-deletions/{id}', [DeletionController::class, 'handle'])->whereNumber('id');
+    Route::get('/members/pets/create', [MemberServiceController::class, 'petCreate'])->name('members.pets.create');
+    Route::post('/members/pets', [MemberServiceController::class, 'petStore'])->name('members.pets.store');
+    Route::post('/members/appointments/{id}/status', [MemberServiceController::class, 'appointmentStatus'])->whereNumber('id');
+    Route::post('/members/applies/{id}/status', [MemberServiceController::class, 'applyStatus'])->whereNumber('id');
+
+    Route::get('/points', [PointController::class, 'index'])->name('points.index');
+    Route::post('/points/adjust', [PointController::class, 'adjust'])->name('points.adjust');
+    Route::post('/points/rule', [PointController::class, 'updateRule'])->name('points.rule');
+    Route::post('/points/levels', [PointController::class, 'levelStore'])->name('points.level.store');
+    Route::post('/points/levels/{id}', [PointController::class, 'levelUpdate'])->whereNumber('id')->name('points.level.update');
+    Route::post('/points/levels/{id}/toggle', [PointController::class, 'levelToggle'])->whereNumber('id')->name('points.level.toggle');
+
+    Route::get('/coupons', [CouponController::class, 'index'])->name('coupons.index');
+    Route::post('/coupons', [CouponController::class, 'store'])->name('coupons.store');
+    Route::post('/coupons/{id}/use', [CouponController::class, 'markUsed'])->whereNumber('id')->name('coupons.use');
+    Route::get('/coupons/templates', [CouponController::class, 'templates'])->name('coupons.templates');
+    Route::post('/coupons/templates', [CouponController::class, 'templateStore'])->name('coupons.templates.store');
+    Route::post('/coupons/templates/{id}', [CouponController::class, 'templateUpdate'])->whereNumber('id')->name('coupons.templates.update');
+    Route::post('/coupons/templates/{id}/toggle', [CouponController::class, 'templateToggle'])->whereNumber('id')->name('coupons.templates.toggle');
+
+    Route::get('/cards', [CardsController::class, 'index'])->name('cards.index');
+    Route::get('/cards/create', [CardsController::class, 'create'])->name('cards.create');
+    Route::get('/cards/templates', [CardsController::class, 'templates'])->name('cards.templates');
+    Route::post('/cards', [CardsController::class, 'store'])->name('cards.store');
+    Route::post('/cards/templates', [CardsController::class, 'templateStore'])->name('cards.templates.store');
+    Route::post('/cards/templates/{id}', [CardsController::class, 'templateUpdate'])->whereNumber('id')->name('cards.templates.update');
+    Route::post('/cards/templates/{id}/toggle', [CardsController::class, 'templateToggle'])->whereNumber('id')->name('cards.templates.toggle');
+    Route::post('/cards/{id}/use', [CardsController::class, 'useTimes'])->whereNumber('id');
+    Route::post('/cards/{id}/recharge', [CardsController::class, 'recharge'])->whereNumber('id');
+    Route::get('/cards/{id}', [CardsController::class, 'show'])->whereNumber('id')->name('cards.show');
+
+    Route::get('/offers', [OfferController::class, 'index'])->name('offers.index');
+    Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
+    Route::get('/offers/kf', [OfferController::class, 'kfIndex'])->name('offers.kf');
+    Route::post('/offers/kf', [OfferController::class, 'kfStore']);
+    Route::post('/offers/kf/contact', [OfferController::class, 'kfBindContact']);
+    Route::post('/offers/kf/link', [OfferController::class, 'kfLink']);
+    Route::post('/offers/kf/{id}/toggle', [OfferController::class, 'kfToggle'])->whereNumber('id');
+    Route::get('/offers/{id}/edit', [OfferController::class, 'edit'])->whereNumber('id')->name('offers.edit');
+    Route::post('/offers/{id}/update', [OfferController::class, 'update'])->whereNumber('id');
+    Route::post('/offers/{id}/publish', [OfferController::class, 'publish'])->whereNumber('id');
+    Route::post('/offers/{id}/reject', [OfferController::class, 'reject'])->whereNumber('id');
+    Route::post('/offers/{id}/close', [OfferController::class, 'close'])->whereNumber('id');
+
+    // 团购（谷粒团购）
+    Route::get('/group/products', [GroupProductController::class, 'index'])->name('group.products');
+    Route::post('/group/products', [GroupProductController::class, 'store']);
+    Route::post('/group/products/{id}/update', [GroupProductController::class, 'update'])->whereNumber('id');
+    Route::post('/group/products/{id}/toggle', [GroupProductController::class, 'toggle'])->whereNumber('id');
+    Route::post('/group/products/{id}/delete', [GroupProductController::class, 'destroy'])->whereNumber('id');
+
+    // 团购活动（平台发 + 门店自主开团审核）
+    Route::get('/group/campaigns', [GroupCampaignController::class, 'index'])->name('group.campaigns');
+    Route::post('/group/campaigns', [GroupCampaignController::class, 'store']);
+    Route::post('/group/campaigns/{id}/review', [GroupCampaignController::class, 'review'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/settle', [GroupCampaignController::class, 'settle'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/close', [GroupCampaignController::class, 'close'])->whereNumber('id')->middleware('role:operator');
+
+    // 团购订单 / 提货清单
+    Route::get('/group/orders', [GroupOrderController::class, 'index'])->name('group.orders');
+    Route::get('/group/orders/print', [GroupOrderController::class, 'printDelivery'])->name('group.orders.print');
+    Route::post('/group/orders/{id}/pickup', [GroupOrderController::class, 'pickup'])->whereNumber('id');
+    Route::post('/group/orders/{id}/refund', [GroupOrderController::class, 'refund'])->whereNumber('id')->middleware('role:operator');
+
+    // 佣金结算（推广服务费）
+    Route::get('/group/settlements', [GroupSettlementController::class, 'index'])->name('group.settlements');
+    Route::post('/group/settlements', [GroupSettlementController::class, 'generate'])->middleware('role:operator');
+    Route::post('/group/settlements/{id}/confirm', [GroupSettlementController::class, 'confirm'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/settlements/{id}/pay', [GroupSettlementController::class, 'pay'])->whereNumber('id')->middleware('role:operator');
+
+    Route::get('/stores', [StoreController::class, 'index'])->name('stores.index');
+    Route::post('/stores', [StoreController::class, 'store'])->middleware('role:operator');
+    Route::post('/stores/import', [StoreController::class, 'import'])->middleware('role:operator');
+    Route::post('/stores/{id}/group', [StoreController::class, 'groupSettings'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/stores/{id}/features', [StoreController::class, 'updateFeatures'])->whereNumber('id')->middleware('role:operator');
+
+    // 套餐与订阅台账（平台 operator 写；门店角色只读本店租户占用）
+    Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
+    Route::post('/subscriptions', [SubscriptionController::class, 'store'])->middleware('role:operator');
+    Route::post('/subscriptions/{id}/renew', [SubscriptionController::class, 'renew'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/subscriptions/{id}/pause', [SubscriptionController::class, 'pause'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/subscriptions/{id}/invoice', [SubscriptionController::class, 'invoice'])->whereNumber('id')->middleware('role:operator');
+});
+
+
+--- cards__create.blade.php ｜ 5904 字节 ｜ sha256 C1CE55D8FB049539F949B302D13C4A26E2851621E663EBE9141DA05D497EB139 ---
+@extends('layouts.app')
+
+@section('title', '开卡 · 谷粒店掌柜')
+
+@section('content')
+<div class="topbar">
+  <div>
+    <div class="sub"><a href="/cards" style="color:#0f766e">← 回次卡储值</a></div>
+    <h1 style="margin-top:6px">开一张卡</h1>
+    <div class="sub">先线下收钱，再在这里记账 · 次卡按次核销，储值按金额扣</div>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:16px">
+  <form method="post" action="/cards">
+    @csrf
+    <input type="hidden" name="store" value="{{ $storeId }}">
+
+    <div style="padding:16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:14px 20px">
+      <div>
+        <label class="sub">客户（姓名或手机号）</label>
+        <div style="display:flex;gap:8px;margin-top:5px">
+          <input id="kwInput" value="{{ $kw }}" placeholder="输入后点搜"
+                 style="flex:1;padding:8px 11px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px">
+          <button type="button" class="btn" onclick="doSearch()">搜</button>
+        </div>
+        <select name="customer_id" required
+                style="width:100%;margin-top:8px;padding:9px 11px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px;background:#fff">
+          <option value="">— 选客户 —</option>
+          @foreach ($customers as $c)
+            <option value="{{ $c->id }}" {{ (int)old('customer_id') === (int)$c->id ? 'selected' : '' }}>{{ $c->name }} · {{ $c->phone }}</option>
+          @endforeach
+        </select>
+        @if ($customers->isEmpty())
+          <div class="sub" style="margin-top:6px;color:#b42318">没搜到客户，先去客户档案建档。</div>
+        @endif
+      </div>
+
+      <div>
+        <label class="sub">卡种模板（可选，选好自动带出；不选则自由录入）</label>
+        <select id="tplSelect" name="template_id" onchange="applyTemplate()"
+                style="width:100%;margin-top:5px;padding:9px 11px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px;background:#fff">
+          <option value="">— 自定义（不选模板） —</option>
+          @foreach ($templates as $t)
+            <option value="{{ $t->id }}"
+              data-type="{{ $t->type }}" data-times="{{ $t->times }}" data-balance="{{ $t->balance }}"
+              data-days="{{ $t->valid_days }}">{{ $t->name }}</option>
+          @endforeach
+        </select>
+        <div style="margin-top:8px">
+          <a class="sub" href="/cards/templates?store={{ $storeId }}">管理卡种模板 →</a>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:0 18px 16px;display:grid;grid-template-columns:1fr 1fr;gap:14px 20px">
+      <div>
+        <label class="sub">卡类型</label>
+        <div style="display:flex;gap:16px;margin-top:8px;font-size:13px">
+          <label style="display:flex;gap:6px;align-items:center">
+            <input type="radio" name="type" value="times" onchange="toggleType()" {{ old('type', 'times') === 'times' ? 'checked' : '' }}> 次卡（洗 10 次这类）
+          </label>
+          <label style="display:flex;gap:6px;align-items:center">
+            <input type="radio" name="type" value="balance" onchange="toggleType()" {{ old('type') === 'balance' ? 'checked' : '' }}> 储值（充 500 这类）
+          </label>
+        </div>
+
+        <div id="timesBox" style="margin-top:10px">
+          <label class="sub">次数</label>
+          <input name="times" value="{{ old('times', 10) }}" type="number" min="1" max="200"
+                 style="width:100%;margin-top:5px;padding:8px 11px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px">
+        </div>
+        <div id="balanceBox" style="margin-top:10px;display:none">
+          <label class="sub">充值金额（元）</label>
+          <input name="amount" value="{{ old('amount') }}" type="number" min="1" step="1"
+                 style="width:100%;margin-top:5px;padding:8px 11px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px">
+        </div>
+
+        <div style="margin-top:10px">
+          <label class="sub">有效期（可不填，不填就是长期）</label>
+          <input name="expire_at" type="date" value="{{ old('expire_at') }}"
+                 style="width:100%;margin-top:5px;padding:8px 11px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px">
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:0 18px 20px">
+      @if ($errors->any())
+        <div class="flash bad" style="margin-bottom:12px">{{ $errors->first() }}</div>
+      @endif
+      <div style="display:flex;gap:10px">
+        <button class="btn primary" type="submit">保存并记账</button>
+        <a class="btn ghost" href="/cards">取消</a>
+        <span class="sub" style="margin-left:auto">线上不收款，钱在柜台收</span>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+  function doSearch() {
+    const kw = document.getElementById('kwInput').value.trim();
+    window.location = '/cards/create?store={{ $storeId }}&kw=' + encodeURIComponent(kw);
+  }
+  function toggleType() {
+    const isTimes = document.querySelector('[name=type]:checked').value === 'times';
+    document.getElementById('timesBox').style.display = isTimes ? 'block' : 'none';
+    document.getElementById('balanceBox').style.display = isTimes ? 'none' : 'block';
+  }
+  function applyTemplate() {
+    const opt = document.getElementById('tplSelect').selectedOptions[0];
+    if (!opt || !opt.value) { return; }
+    const type = opt.dataset.type;
+    if (type) {
+      document.querySelector('input[name=type][value=' + type + ']').checked = true;
+      toggleType();
+    }
+    if (opt.dataset.times) document.querySelector('input[name=times]').value = opt.dataset.times;
+    if (opt.dataset.balance) document.querySelector('input[name=amount]').value = opt.dataset.balance;
+  }
+  document.addEventListener('DOMContentLoaded', toggleType);
+</script>
+@endsection
+
+
+--- cards__templates.blade.php ｜ 7778 字节 ｜ sha256 172031A5E74DE14093C5A065FBF9347ACD5C5EA2F9464B5521BB56031EC59F56 ---
+@extends('layouts.app')
+
+@section('title', '卡种模板 · 谷粒店掌柜')
+
+@section('content')
+<style>
+  .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+  .tbl th{text-align:left;font-weight:600;color:#5b6472;background:#fbfcfd;padding:9px 16px;border-bottom:1px solid #eef0f3;white-space:nowrap}
+  .tbl td{padding:11px 16px;border-bottom:1px solid #f2f4f6;vertical-align:top}
+  .panel{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;overflow:hidden}
+  .ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #eef0f3;background:#fafbfc}
+  .ph b{font-size:14px}
+  .form{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;padding:16px}
+  .form .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .form label{display:block;font-size:12px;color:#5b6472;margin-bottom:5px}
+  .form input,.form select{height:34px;padding:0 10px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px}
+</style>
+<div class="topbar">
+  <div>
+    <h1>卡种模板</h1>
+    <div class="sub">先建好常用次卡 / 储值卡种，开卡时一键带出 · 收款仍在线下柜台，系统只记账</div>
+  </div>
+  <div class="who">
+    <b>{{ $user->name }}</b>
+    {{ ['owner' => '老板', 'mgr' => '店长', 'staff' => '店员'][$user->role] ?? $user->role }}
+    <a href="/logout">退出</a>
+  </div>
+</div>
+
+@if (session('flash'))
+  <div class="flash {{ session('flash.ok') ? 'ok' : 'bad' }}">{{ session('flash.msg') }}</div>
+@endif
+
+@if ($user->role === 'owner')
+  <div class="storetabs" style="margin-top:14px">
+    @foreach ($stores as $s)
+      <a class="st {{ (int)$s->id === $storeId ? 'on' : '' }}"
+         href="{{ request()->fullUrlWithQuery(['store' => $s->id]) }}">{{ $s->name }}</a>
+    @endforeach
+  </div>
+@endif
+
+<div style="margin-top:14px">
+  <a class="btn ghost" href="/cards?store={{ $storeId }}">← 回次卡储值</a>
+</div>
+
+@if ($canEdit)
+<div class="form">
+  <form id="tplForm" method="post" action="/cards/templates?store={{ $storeId }}">
+    @csrf
+    <input type="hidden" name="template_id" id="tplId" value="">
+    <div class="row">
+      <div style="width:120px"><label>卡类型</label>
+        <select name="type" id="fType" onchange="toggleType()">
+          <option value="times">次卡</option>
+          <option value="balance">储值</option>
+        </select>
+      </div>
+      <div style="width:200px"><label>卡种名</label><input name="name" id="fName" maxlength="40" placeholder="如 洗车 10 次卡"></div>
+      <div id="timesBox">
+        <div class="row">
+          <div style="width:110px"><label>次数</label><input name="times" id="fTimes" type="number" min="1" max="200"></div>
+          <div style="width:170px"><label>适用项目</label><input name="item_name" id="fItem" maxlength="60" placeholder="如 精致洗车"></div>
+          <div style="width:120px"><label>标价（元）</label><input name="price_label" id="fPrice" type="number" step="0.01" min="0"></div>
+        </div>
+      </div>
+      <div id="balanceBox" style="display:none">
+        <div class="row">
+          <div style="width:120px"><label>面值（元）</label><input name="balance" id="fBalance" type="number" step="0.01" min="0"></div>
+          <div style="width:120px"><label>赠送金额（元）</label><input name="bonus" id="fBonus" type="number" step="0.01" min="0" placeholder="可空"></div>
+        </div>
+      </div>
+      <div style="width:120px"><label>有效天数（0=长期）</label><input name="valid_days" id="fDays" type="number" min="0" max="365" value="0"></div>
+      <div style="width:90px"><label>排序</label><input name="sort" id="fSort" type="number" min="0" max="999" value="0"></div>
+      <button class="btn primary" type="submit" id="submitBtn">保存模板</button>
+      <button class="btn ghost" type="button" onclick="resetForm()">清空</button>
+    </div>
+  </form>
+</div>
+@endif
+
+<div class="panel">
+  <div class="ph"><b>本店卡种（{{ $templates->count() }}）</b><span class="sub">停用后新卡不再选它，已发出的卡保留不变</span></div>
+  @if ($templates->isEmpty())
+    <div class="empty">
+      <b>还没有卡种模板</b>
+      建一个常用次卡或储值卡种，开卡时直接带出次数 / 面值 / 有效期。
+    </div>
+  @else
+    <table class="tbl">
+      <thead><tr><th>卡种</th><th>类型</th><th>规则</th><th>有效期</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+      @foreach ($templates as $t)
+        <tr>
+          <td><b>{{ $t->name }}</b></td>
+          <td><span class="badge {{ $t->type === 'times' ? 'b-maintain' : 'b-insure' }}">{{ $t->type === 'times' ? '次卡' : '储值' }}</span></td>
+          <td style="font-size:12.5px;color:#4b5563">
+            @if ($t->type === 'times')
+              {{ (int)$t->times }} 次@if ($t->item_name) · {{ $t->item_name }}@endif
+              @if ($t->price_label) <span class="sub">标价 {{ number_format((float)$t->price_label, 0) }}</span>@endif
+            @else
+              面值 {{ number_format((float)$t->balance, 0) }} 元@if ((float)($t->bonus ?? 0) > 0) · 赠 {{ number_format((float)$t->bonus, 0) }} 元@endif
+            @endif
+          </td>
+          <td>{{ (int)$t->valid_days > 0 ? (int)$t->valid_days . ' 天' : '长期' }}</td>
+          <td>
+            @if (($t->status ?? 'active') === 'active')
+              <span class="badge b-inspect">启用</span>
+            @else
+              <span class="badge b-card">停用</span>
+            @endif
+          </td>
+          <td style="white-space:nowrap">
+            @if ($canEdit)
+              <button class="btn sm" type="button" onclick='editTpl(@json($t))'>编辑</button>
+              <form method="post" action="/cards/templates/{{ $t->id }}/toggle?store={{ $storeId }}" style="display:inline">
+                @csrf
+                <button class="btn sm" type="submit">{{ ($t->status ?? 'active') === 'active' ? '停用' : '启用' }}</button>
+              </form>
+            @else
+              <span class="sub">—</span>
+            @endif
+          </td>
+        </tr>
+      @endforeach
+      </tbody>
+    </table>
+  @endif
+</div>
+
+<script>
+  function toggleType() {
+    var isTimes = document.getElementById('fType').value === 'times';
+    document.getElementById('timesBox').style.display = isTimes ? 'block' : 'none';
+    document.getElementById('balanceBox').style.display = isTimes ? 'none' : 'block';
+  }
+  function resetForm() {
+    document.getElementById('tplForm').action = '/cards/templates?store={{ $storeId }}';
+    document.getElementById('tplId').value = '';
+    document.getElementById('tplForm').reset();
+    document.getElementById('submitBtn').textContent = '保存模板';
+    toggleType();
+  }
+  function editTpl(t) {
+    document.getElementById('tplForm').action = '/cards/templates/' + t.id + '?store={{ $storeId }}';
+    document.getElementById('tplId').value = t.id;
+    document.getElementById('fType').value = t.type;
+    document.getElementById('fName').value = t.name || '';
+    document.getElementById('fTimes').value = t.times || '';
+    document.getElementById('fItem').value = t.item_name || '';
+    document.getElementById('fPrice').value = t.price_label || '';
+    document.getElementById('fBalance').value = t.balance || '';
+    document.getElementById('fBonus').value = t.bonus || '';
+    document.getElementById('fDays').value = t.valid_days || 0;
+    document.getElementById('fSort').value = t.sort || 0;
+    document.getElementById('submitBtn').textContent = '保存修改';
+    toggleType();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+  document.addEventListener('DOMContentLoaded', toggleType);
+</script>
+@endsection
+
+
+--- coupons__index.blade.php ｜ 7149 字节 ｜ sha256 7E06879C2FADC20CF1A853B7598D4C70C37FDC509D44224125A4E356C9324C9F ---
+@extends('layouts.app')
+
+@section('title', '优惠券 · 谷粒店掌柜')
+
+@section('content')
+<style>
+  .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+  .tbl th{text-align:left;font-weight:600;color:#5b6472;background:#fbfcfd;padding:9px 16px;border-bottom:1px solid #eef0f3;white-space:nowrap}
+  .tbl td{padding:11px 16px;border-bottom:1px solid #f2f4f6;vertical-align:top}
+  .panel{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;overflow:hidden}
+  .ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #eef0f3;background:#fafbfc}
+  .ph b{font-size:14px}
+  .form{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;padding:16px}
+  .form .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .form label{display:block;font-size:12px;color:#5b6472;margin-bottom:5px}
+  .form input{height:34px;padding:0 10px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px}
+</style>
+<div class="topbar">
+  <div>
+    <h1>优惠券</h1>
+    <div class="sub">发券、核销都在柜台做 · 券只是权益凭证，小程序内不收款</div>
+  </div>
+  <div class="who">
+    <b>{{ $user->name }}</b>
+    {{ ['owner' => '老板', 'mgr' => '店长', 'staff' => '店员'][$user->role] ?? $user->role }}
+    <a href="/logout">退出</a>
+  </div>
+</div>
+
+@if (session('flash'))
+  <div class="flash {{ session('flash.ok') ? 'ok' : 'bad' }}">{{ session('flash.msg') }}</div>
+@endif
+
+@if ($user->role === 'owner')
+  <div class="storetabs" style="margin-top:14px">
+    @foreach ($stores as $s)
+      <a class="st {{ (int)$s->id === $storeId ? 'on' : '' }}"
+         href="{{ request()->fullUrlWithQuery(['store' => $s->id]) }}">{{ $s->name }}</a>
+    @endforeach
+  </div>
+@endif
+
+<div class="kpis" style="margin-top:14px">
+  <div class="kpi ok"><div class="lab">在手可用</div><div class="num">{{ $stats['issued'] }}<small>张</small></div></div>
+  <div class="kpi"><div class="lab">7 天内到期</div><div class="num">{{ $stats['expiring'] }}<small>张</small></div></div>
+  <div class="kpi"><div class="lab">已核销</div><div class="num">{{ $stats['used'] }}<small>张</small></div></div>
+  <div class="kpi"><div class="lab">当前门店</div><div class="num" style="font-size:16px">{{ $store ? $store->name : '—' }}</div></div>
+</div>
+
+<div class="form">
+  <form method="post" action="/coupons" class="row">
+    @csrf
+    <input type="hidden" name="store" value="{{ $storeId }}">
+    <div style="width:170px"><label>客户手机号</label><input name="phone" placeholder="必须是已建档客户" required></div>
+    <div style="width:200px"><label>券种模板（可选）</label>
+      <select id="tplSelect" name="template_id" onchange="applyTemplate()"
+              style="width:100%;height:34px;padding:0 10px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px;background:#fff">
+        <option value="">— 自定义 —</option>
+        @foreach ($templates as $t)
+          <option value="{{ $t->id }}" data-name="{{ $t->name }}" data-value="{{ $t->face_value }}" data-days="{{ $t->valid_days }}">{{ $t->name }}</option>
+        @endforeach
+      </select>
+    </div>
+    <div style="width:180px"><label>券名</label><input name="template_name" id="fName" placeholder="洗车立减10元" required></div>
+    <div style="width:110px"><label>面额（元）</label><input name="face_value" id="fValue" type="number" step="0.01" min="1" value="10"></div>
+    <div style="width:110px"><label>有效天数</label><input name="days" id="fDays" type="number" min="1" max="365" value="30"></div>
+    <button class="btn" type="submit" style="height:34px">发券</button>
+    <span class="sub" style="font-size:12px;color:#8a94a3">
+      <a href="/coupons/templates?store={{ $storeId }}">管理券种模板 →</a>
+    </span>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="ph">
+    <b>券记录（共 {{ $total }} 张）</b>
+    <span class="sub">
+      @foreach (['issued' => '在手', 'used' => '已用', 'expired' => '过期'] as $k => $lab)
+        <a href="{{ request()->fullUrlWithQuery(['status' => $k, 'page' => 1]) }}"
+           style="margin-left:10px;{{ $status === $k ? 'color:#0f766e;font-weight:600' : 'color:#8a94a3' }}">{{ $lab }}</a>
+      @endforeach
+      <form method="get" style="display:inline;margin-left:12px">
+        <input type="hidden" name="store" value="{{ $storeId }}">
+        <input type="hidden" name="status" value="{{ $status }}">
+        <input name="kw" value="{{ $kw }}" placeholder="姓名/手机/券名" style="height:28px;padding:0 8px;border:1px solid #dfe3e8;border-radius:7px;font-size:12px">
+      </form>
+    </span>
+  </div>
+
+  @if ($rows->isEmpty())
+    <div class="empty">这个筛选下没有券。用上面的表单发一张试试。</div>
+  @else
+    <table class="tbl">
+      <thead><tr><th>客户</th><th>券</th><th>面额</th><th>有效期</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+      @foreach ($rows as $r)
+        <tr>
+          <td><a href="/customers/{{ $r->customer_id }}" style="color:#111827;font-weight:600">{{ $r->customer_name }}</a>
+            <div class="sub">{{ $r->customer_phone_masked }}</div></td>
+          <td>{{ $r->template_name }}</td>
+          <td>{{ rtrim(rtrim(number_format((float)$r->face_value, 2, '.', ''), '0'), '.') }} 元</td>
+          <td>{{ $r->expire_at ?: '长期' }}
+            @if ($r->expired)<div class="sub" style="color:#b45309">已过期</div>@endif</td>
+          <td>
+            @if ($r->status === 'used')
+              <span class="badge b-card">已核销</span><div class="sub">{{ substr((string)$r->used_at, 0, 16) }}</div>
+            @elseif ($r->expired)
+              <span class="badge b-insure">过期</span>
+            @else
+              <span class="badge b-inspect">可用</span>
+            @endif
+          </td>
+          <td>
+            @if ($r->status === 'issued' && !$r->expired)
+              <form method="post" action="/coupons/{{ $r->id }}/use" style="display:inline">
+                @csrf
+                <button class="btn sm" type="submit">核销</button>
+              </form>
+            @else
+              <span class="sub">—</span>
+            @endif
+          </td>
+        </tr>
+      @endforeach
+      </tbody>
+    </table>
+    @if ($total > $per)
+      <div style="padding:12px 16px">
+        @for ($i = 1; $i <= ceil($total / $per); $i++)
+          <a href="{{ request()->fullUrlWithQuery(['page' => $i]) }}"
+             style="margin-right:8px;{{ $page === $i ? 'color:#0f766e;font-weight:600' : 'color:#8a94a3' }}">{{ $i }}</a>
+        @endfor
+      </div>
+    @endif
+  @endif
+</div>
+
+<script>
+  function applyTemplate() {
+    const opt = document.getElementById('tplSelect').selectedOptions[0];
+    if (!opt || !opt.value) { return; }
+    if (opt.dataset.name) document.getElementById('fName').value = opt.dataset.name;
+    if (opt.dataset.value) document.getElementById('fValue').value = opt.dataset.value;
+    if (opt.dataset.days) document.getElementById('fDays').value = opt.dataset.days;
+  }
+</script>
+@endsection
+
+
+--- coupons__templates.blade.php ｜ 6211 字节 ｜ sha256 B724E71BB7F996B5F7D1D823D45A53BEAE5169DCA7C7F3226AECDAE55D61F8FA ---
+@extends('layouts.app')
+
+@section('title', '券种模板 · 谷粒店掌柜')
+
+@section('content')
+<style>
+  .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+  .tbl th{text-align:left;font-weight:600;color:#5b6472;background:#fbfcfd;padding:9px 16px;border-bottom:1px solid #eef0f3;white-space:nowrap}
+  .tbl td{padding:11px 16px;border-bottom:1px solid #f2f4f6;vertical-align:top}
+  .panel{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;overflow:hidden}
+  .ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #eef0f3;background:#fafbfc}
+  .ph b{font-size:14px}
+  .form{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;padding:16px}
+  .form .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .form label{display:block;font-size:12px;color:#5b6472;margin-bottom:5px}
+  .form input{height:34px;padding:0 10px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px}
+</style>
+<div class="topbar">
+  <div>
+    <h1>券种模板</h1>
+    <div class="sub">常用券种先建好，发券时一键带出面额 / 门槛 / 有效期 · 券只是权益凭证，不在线收款</div>
+  </div>
+  <div class="who">
+    <b>{{ $user->name }}</b>
+    {{ ['owner' => '老板', 'mgr' => '店长', 'staff' => '店员'][$user->role] ?? $user->role }}
+    <a href="/logout">退出</a>
+  </div>
+</div>
+
+@if (session('flash'))
+  <div class="flash {{ session('flash.ok') ? 'ok' : 'bad' }}">{{ session('flash.msg') }}</div>
+@endif
+
+@if ($user->role === 'owner')
+  <div class="storetabs" style="margin-top:14px">
+    @foreach ($stores as $s)
+      <a class="st {{ (int)$s->id === $storeId ? 'on' : '' }}"
+         href="{{ request()->fullUrlWithQuery(['store' => $s->id]) }}">{{ $s->name }}</a>
+    @endforeach
+  </div>
+@endif
+
+<div style="margin-top:14px">
+  <a class="btn ghost" href="/coupons?store={{ $storeId }}">← 回优惠券</a>
+</div>
+
+@if ($canEdit)
+<div class="form">
+  <form id="tplForm" method="post" action="/coupons/templates?store={{ $storeId }}">
+    @csrf
+    <input type="hidden" name="template_id" id="tplId" value="">
+    <div class="row">
+      <div style="width:200px"><label>券种名</label><input name="name" id="fName" maxlength="40" placeholder="如 洗车立减 10 元"></div>
+      <div style="width:120px"><label>面额（元）</label><input name="face_value" id="fValue" type="number" step="0.01" min="0.01" max="5000"></div>
+      <div style="width:130px"><label>使用门槛（元，0=无门槛）</label><input name="min_order" id="fMin" type="number" step="0.01" min="0" value="0"></div>
+      <div style="width:110px"><label>有效天数</label><input name="valid_days" id="fDays" type="number" min="1" max="365" value="30"></div>
+      <div style="width:200px"><label>适用范围（可空）</label><input name="scope_note" id="fScope" maxlength="120" placeholder="如 仅限美容项目"></div>
+      <div style="width:90px"><label>排序</label><input name="sort" id="fSort" type="number" min="0" max="999" value="0"></div>
+      <button class="btn primary" type="submit" id="submitBtn">保存模板</button>
+      <button class="btn ghost" type="button" onclick="resetForm()">清空</button>
+    </div>
+  </form>
+</div>
+@endif
+
+<div class="panel">
+  <div class="ph"><b>本店券种（{{ $templates->count() }}）</b><span class="sub">停用后新券不再选它，已发出的券保留不变</span></div>
+  @if ($templates->isEmpty())
+    <div class="empty">
+      <b>还没有券种模板</b>
+      建一个常用立减券，发券时直接带出面额、门槛和有效期。
+    </div>
+  @else
+    <table class="tbl">
+      <thead><tr><th>券种</th><th>面额</th><th>门槛</th><th>有效期</th><th>适用范围</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+      @foreach ($templates as $t)
+        <tr>
+          <td><b>{{ $t->name }}</b></td>
+          <td>{{ rtrim(rtrim(number_format((float)$t->face_value, 2, '.', ''), '0'), '.') }} 元</td>
+          <td>{{ (float)($t->min_order ?? 0) > 0 ? '满 ' . rtrim(rtrim(number_format((float)$t->min_order, 2, '.', ''), '0'), '.') . ' 元' : '无门槛' }}</td>
+          <td>{{ (int)$t->valid_days }} 天</td>
+          <td style="font-size:12.5px;color:#4b5563">{{ $t->scope_note ?: '—' }}</td>
+          <td>
+            @if (($t->status ?? 'active') === 'active')
+              <span class="badge b-inspect">启用</span>
+            @else
+              <span class="badge b-card">停用</span>
+            @endif
+          </td>
+          <td style="white-space:nowrap">
+            @if ($canEdit)
+              <button class="btn sm" type="button" onclick='editTpl(@json($t))'>编辑</button>
+              <form method="post" action="/coupons/templates/{{ $t->id }}/toggle?store={{ $storeId }}" style="display:inline">
+                @csrf
+                <button class="btn sm" type="submit">{{ ($t->status ?? 'active') === 'active' ? '停用' : '启用' }}</button>
+              </form>
+            @else
+              <span class="sub">—</span>
+            @endif
+          </td>
+        </tr>
+      @endforeach
+      </tbody>
+    </table>
+  @endif
+</div>
+
+<script>
+  function resetForm() {
+    document.getElementById('tplForm').action = '/coupons/templates?store={{ $storeId }}';
+    document.getElementById('tplId').value = '';
+    document.getElementById('tplForm').reset();
+    document.getElementById('submitBtn').textContent = '保存模板';
+  }
+  function editTpl(t) {
+    document.getElementById('tplForm').action = '/coupons/templates/' + t.id + '?store={{ $storeId }}';
+    document.getElementById('tplId').value = t.id;
+    document.getElementById('fName').value = t.name || '';
+    document.getElementById('fValue').value = t.face_value ?? '';
+    document.getElementById('fMin').value = t.min_order ?? 0;
+    document.getElementById('fDays').value = t.valid_days || 30;
+    document.getElementById('fScope').value = t.scope_note || '';
+    document.getElementById('fSort').value = t.sort || 0;
+    document.getElementById('submitBtn').textContent = '保存修改';
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+</script>
+@endsection
+
+
+--- points__index.blade.php ｜ 9098 字节 ｜ sha256 B932CCDD1D9A40ED7B6E06D5B1854F4E5390C4D6016E73079202E7AF2D922F32 ---
+@extends('layouts.app')
+
+@section('title', '积分等级 · 谷粒店掌柜')
+
+@section('content')
+<style>
+  .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+  .tbl th{text-align:left;font-weight:600;color:#5b6472;background:#fbfcfd;padding:9px 16px;border-bottom:1px solid #eef0f3;white-space:nowrap}
+  .tbl td{padding:11px 16px;border-bottom:1px solid #f2f4f6}
+  .panel{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;overflow:hidden}
+  .ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #eef0f3;background:#fafbfc}
+  .ph b{font-size:14px}
+  .form{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;padding:16px}
+  .form .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .form label{display:block;font-size:12px;color:#5b6472;margin-bottom:5px}
+  .form input{height:34px;padding:0 10px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px}
+  .lv{display:flex;gap:10px;flex-wrap:wrap;padding:14px 16px}
+  .lv .item{flex:1;min-width:150px;border:1px solid #eef0f3;border-radius:9px;padding:10px 12px;background:#fbfcfd}
+  .lv .item b{display:block;font-size:13.5px}
+  .lv .item span{font-size:12px;color:#7b8494}
+</style>
+<div class="topbar">
+  <div>
+    <h1>积分等级</h1>
+    <div class="sub">工单结算自动给分（1 元 = 1 分）· 积分不抵现，等级折扣柜台手工执行</div>
+  </div>
+  <div class="who">
+    <b>{{ $user->name }}</b>
+    {{ ['owner' => '老板', 'mgr' => '店长', 'staff' => '店员'][$user->role] ?? $user->role }}
+    <a href="/logout">退出</a>
+  </div>
+</div>
+
+@if (session('flash'))
+  <div class="flash {{ session('flash.ok') ? 'ok' : 'bad' }}">{{ session('flash.msg') }}</div>
+@endif
+
+@if ($user->role === 'owner')
+  <div class="storetabs" style="margin-top:14px">
+    @foreach ($stores as $s)
+      <a class="st {{ (int)$s->id === $storeId ? 'on' : '' }}"
+         href="{{ request()->fullUrlWithQuery(['store' => $s->id]) }}">{{ $s->name }}</a>
+    @endforeach
+  </div>
+@endif
+
+<div class="kpis" style="margin-top:14px">
+  <div class="kpi ok"><div class="lab">有积分的会员</div><div class="num">{{ $stats['with_points'] }}<small>/{{ $stats['members'] }}</small></div></div>
+  <div class="kpi"><div class="lab">积分余额合计</div><div class="num">{{ $stats['total_points'] }}<small>分</small></div></div>
+  <div class="kpi"><div class="lab">今日新增</div><div class="num">{{ $stats['today_earn'] }}<small>分</small></div></div>
+</div>
+
+<div class="panel">
+  <div class="ph"><b>等级规则</b><span class="sub">按累计获得积分判等级，扣分不掉级</span></div>
+
+  @if ($canEdit)
+  <form id="lvForm" method="post" action="/points/levels" class="row" style="padding:16px;border-bottom:1px solid #eef0f3">
+    @csrf
+    <input type="hidden" name="level_id" id="lvId" value="">
+    <div style="width:110px"><label>等级编码</label><input name="code" id="fCode" maxlength="20" placeholder="SILVER"></div>
+    <div style="width:120px"><label>等级名</label><input name="name" id="fName" maxlength="30" placeholder="银卡"></div>
+    <div style="width:110px"><label>门槛积分</label><input name="min_points" id="fPoints" type="number" min="0" value="0"></div>
+    <div style="width:110px"><label>折扣(0.95=95折)</label><input name="discount" id="fDiscount" type="number" step="0.01" min="0.5" max="1.00" value="1.00"></div>
+    <div style="width:200px"><label>权益说明</label><input name="perks" id="fPerks" maxlength="200" placeholder="可空"></div>
+    <div style="width:80px"><label>排序</label><input name="sort" id="fSort" type="number" min="0" max="999" value="0"></div>
+    <button class="btn primary" type="submit" id="lvSubmit">保存等级</button>
+    <button class="btn ghost" type="button" onclick="resetLevel()">清空</button>
+  </form>
+  @endif
+
+  <div class="lv">
+    @foreach ($levels as $l)
+      @php $off = ($l->status ?? 'active') !== 'active'; @endphp
+      <div class="item" style="{{ $off ? 'opacity:.55' : '' }}">
+        <b>{{ $l->name }} @if ($off)<span class="badge b-card">停用</span>@endif</b>
+        <span>{{ (int)$l->min_points }} 分起 · {{ round((float)$l->discount * 10, 1) }} 折</span>
+        <span style="display:block;margin-top:4px">{{ $l->perks ?: '—' }}</span>
+        @if ($canEdit)
+        <div style="margin-top:8px;display:flex;gap:6px">
+          <button class="btn sm" type="button" onclick='editLevel(@json($l))'>编辑</button>
+          <form method="post" action="/points/levels/{{ $l->id }}/toggle" style="display:inline">
+            @csrf
+            <button class="btn sm" type="submit">{{ $off ? '启用' : '停用' }}</button>
+          </form>
+        </div>
+        @endif
+      </div>
+    @endforeach
+  </div>
+</div>
+
+<div class="panel">
+  <div class="ph"><b>积分抵扣规则</b><span class="sub">改完立刻生效，开单页面按新规则算</span></div>
+  <form method="post" action="/points/rule" class="row" style="padding:16px">
+    @csrf
+    <div style="width:90px"><label>开关</label>
+      <select name="on" style="height:34px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px">
+        <option value="1" {{ $redeem['on'] ? 'selected' : '' }}>开启</option>
+        <option value="0" {{ $redeem['on'] ? '' : 'selected' }}>关闭</option>
+      </select>
+    </div>
+    <div style="width:110px"><label>每档积分</label><input name="step_points" type="number" min="10" value="{{ $redeem['step_points'] }}"></div>
+    <div style="width:110px"><label>抵多少钱</label><input name="step_amount" type="number" step="0.01" min="1" value="{{ $redeem['step_amount'] }}"></div>
+    <div style="width:110px"><label>最多抵 %</label><input name="max_ratio" type="number" step="1" min="1" max="100" value="{{ round($redeem['max_ratio'] * 100) }}"></div>
+    <div style="width:110px"><label>单笔封顶</label><input name="max_amount" type="number" step="0.01" min="1" value="{{ $redeem['max_amount'] }}"></div>
+    <div style="width:110px"><label>订单满</label><input name="min_order" type="number" step="0.01" min="0" value="{{ $redeem['min_order'] }}"></div>
+    <button class="btn" type="submit" style="height:34px">保存规则</button>
+  </form>
+</div>
+
+<div class="form">
+  <form method="post" action="/points/adjust" class="row">
+    @csrf
+    <input type="hidden" name="store" value="{{ $storeId }}">
+    <div style="width:170px"><label>客户手机号</label><input name="phone" placeholder="必须是已建档客户" required></div>
+    <div style="width:120px"><label>加减分（负数为扣）</label><input name="delta" type="number" step="1" placeholder="如 20 或 -10" required></div>
+    <div style="width:280px"><label>原因（写清楚，会进审计）</label><input name="note" placeholder="如：投诉补偿 / 重复加分纠正" required></div>
+    <button class="btn" type="submit" style="height:34px">调整积分</button>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="ph"><b>会员积分榜（前 50）</b><span class="sub">{{ $store ? $store->name : '' }}</span></div>
+  @if ($rows->isEmpty())
+    <div class="empty">还没有会员。会员在小程序登录后会自动出现在这里。</div>
+  @else
+    <table class="tbl">
+      <thead><tr><th>#</th><th>会员</th><th>等级</th><th>当前积分</th><th>累计获得</th><th></th></tr></thead>
+      <tbody>
+      @foreach ($rows as $i => $r)
+        <tr>
+          <td class="sub">{{ $i + 1 }}</td>
+          <td><a href="/customers/{{ $r->id }}" style="color:#111827;font-weight:600">{{ $r->name }}</a>
+            <div class="sub">{{ $r->phone_masked }}</div></td>
+          <td><span class="badge b-inspect">{{ $r->level_name }}</span></td>
+          <td style="font-weight:700">{{ (int)$r->points }}</td>
+          <td class="sub">{{ (int)$r->points_total }}</td>
+          <td><a class="btn sm" href="/customers/{{ $r->id }}">看档案</a></td>
+        </tr>
+      @endforeach
+      </tbody>
+    </table>
+  @endif
+</div>
+
+<script>
+  function resetLevel() {
+    document.getElementById('lvForm').action = '/points/levels';
+    document.getElementById('lvId').value = '';
+    document.getElementById('lvForm').reset();
+    document.getElementById('fCode').readOnly = false;
+    document.getElementById('lvSubmit').textContent = '保存等级';
+  }
+  function editLevel(l) {
+    document.getElementById('lvForm').action = '/points/levels/' + l.id;
+    document.getElementById('lvId').value = l.id;
+    document.getElementById('fCode').value = l.code || '';
+    document.getElementById('fCode').readOnly = true;
+    document.getElementById('fName').value = l.name || '';
+    document.getElementById('fPoints').value = l.min_points ?? 0;
+    document.getElementById('fDiscount').value = l.discount ?? 1;
+    document.getElementById('fPerks').value = l.perks || '';
+    document.getElementById('fSort').value = l.sort || 0;
+    document.getElementById('lvSubmit').textContent = '保存修改';
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+</script>
+@endsection
+
+
+机器核验结果（taskctl 直接读文件计算，已入证据。这部分不是给你复算的）：
+（本单未配置机器核验项）
+
+判定规则：
+1) 字数、条数、标签数、地址/电话/商品名是否逐字出现、有没有价格数字——一律以上面的机器核验结果为准。不得自行复算字数，不得以字数超限/不足驳回，也不得推翻机器已判过的项。
+2) 你只判机器判不了的三类：a) 某句能否在事实源里找到依据；b) 主观承诺或夸大（如「不费事」「更稳妥」「最好」）；c) 与事实源直接矛盾。
+3) 同一批事实同一套标准，不临时加严或放宽；新增判据必须写明对应验收标准的哪一条。
+4) 机器核验已判 FAIL 的项，直接 REJECT 并引用机器结论，不要另算。
+
+只输出一行 JSON，不要解释、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

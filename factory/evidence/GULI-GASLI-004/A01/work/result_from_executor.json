@@ -1,0 +1,74 @@
+{
+  "task_id": "GULI-GASLI-004",
+  "attempt_id": "A01",
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "代码由 MainAgent（豆包）在云主机沙箱工位仓落地并提交推送；本机仓经 GitHub main 同步到同一提交。未走直连执行器进程，身份以工单登记 executor=doubao 为准。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "96c3456",
+  "parent_commit": "b53d936",
+  "changed_files": [
+    {"path": "gasli-server/database/migrations/2026_12_13_000001_create_biz_dict_tables.php", "change": "new", "role": "建 biz_types 行业字典表 + profile_extra 档案通用扩展表；种子首批 6 编码；down() 可回滚"},
+    {"path": "gasli-server/app/Services/BizTypeService.php", "change": "new", "role": "字典读取收口：活跃字典/编码/标签/合法性校验/回落/档案类型/提醒项/默认开关解析"},
+    {"path": "gasli-server/app/Http/Controllers/Web/StoreController.php", "change": "modified", "role": "标签与合法枚举改读字典；非法业态回落 market；建档按模板补默认提醒规则不回灌；导入回落 market、默认开关读字典"}
+  ],
+  "migration": {
+    "name": "2026_12_13_000001_create_biz_dict_tables",
+    "tables": [
+      {"table": "biz_types", "columns": "id, code unique(20), name(40), icon(40) nullable, profile_kind(20), fields_json text nullable, reminders_json text nullable, items_json text nullable, default_features_json text nullable, sort int, status(10)=active, timestamps"},
+      {"table": "profile_extra", "columns": "id, tenant_id index, store_id nullable index, customer_id index, profile_kind(20), extra_json text nullable, timestamps"}
+    ],
+    "seed_codes": ["repair", "wash", "fine", "pet", "hair", "market"],
+    "profile_kind_map": {"repair": "vehicle", "wash": "vehicle", "fine": "vehicle", "pet": "pet", "hair": "generic", "market": "generic"},
+    "template_json_status": "fields_json/items_json 空骨架 []，default_features_json {\"card\":0}，reminders_json 按行业给提醒项初稿；明细字段留 R1-④",
+    "rollback_verified": "沙箱内 migrate:rollback --step=1 drop 两表成功，再 migrate 重建成功；down() 可回滚"
+  },
+  "biz_dict": {
+    "service": "App\\Services\\BizTypeService",
+    "methods": ["allActive()", "row(code)", "codes()", "labels()", "isValid(code)", "resolve(code)", "profileKind(code)", "reminders(code)", "defaultFeatures(code)"],
+    "fallback": "未知/缺失编码回落 market；未知 profile_kind 回落 generic",
+    "dict_maintenance": "字典由平台 operator 维护；本步服务只读取解析，未做字典增删改后台页（留后续）",
+    "profile_extra_boundary": "扩展表已建并预留 profile_kind+extra_json 机制；车辆/宠物既有专属字段仍留 vehicles/pets 主表，本步未接扩展表单写入，车型/宠物扩展字段与品种字典留 R1-④"
+  },
+  "enum_read_dict": {
+    "controller": "App\\Http\\Controllers\\Web\\StoreController",
+    "index_labels": "index() 标签改读 BizTypeService::labels()，移除原硬编码 6 项标签数组",
+    "store_validation": "store() 经 BizTypeService::resolve() 收口，非法编码回落 market；门店只能选字典内业态",
+    "import_fallback": "import() 批量导入未指定业态固定回落 market；默认功能开关读字典 defaultFeatures('market')",
+    "hardcoded_removed": "控制器与视图均无 repair/wash/fine/pet/hair/market 硬编码枚举数组残留",
+    "permission": "门店建档/导入/业态写操作挂既有 role:operator；门店角色只读选用（R1-① 既成件）"
+  },
+  "remind_seed": {
+    "method": "StoreController::seedReminderRules(tenantId, biz, code)",
+    "trigger": "门店建档 store() 成功后按所选业态 reminders_json 带出默认提醒规则",
+    "rule_target": "reminder_rules（tenant_id + 提醒类别 biz_type + advance_days + channel + enabled=1）",
+    "no_backfill": "租户已存在同一提醒类别规则则跳过，不自动回灌、不覆盖人工调整",
+    "seed_by_biz": {"repair": ["maintain", "inspect", "insure"], "wash": ["maintain"], "fine": ["maintain"], "pet": ["vaccine", "wash"], "hair": [], "market": []},
+    "verified": "SQLite 直连复刻：pet 模板补缺 vaccine/wash，原有 card/inspect/insure/maintain 不回灌；测试新增已清理恢复四条基线规则"
+  },
+  "verification": {
+    "php_lint": "迁移 / BizTypeService / StoreController 三文件 php -l 全部 No syntax errors detected",
+    "tinker_service": "codes=repair,wash,fine,pet,hair,market；labels 六标签正确；isValid(repair)=true、isValid(bogus)=false；resolve(bogus)=market；profileKind(pet)=pet、profileKind(bogus)=generic；repair reminders=3、market reminders=0；defaultFeatures(pet)={card:0}；容器可解析注入",
+    "db_check": "biz_types 6 行 profile_kind 映射 vehicle/vehicle/vehicle/pet/generic/generic；profile_extra 列齐；repair reminders_json 三类提醒",
+    "http_sandbox": [
+      {"case": "operator 登录 13800000001", "status": "302"},
+      {"case": "operator GET /stores", "status": 200, "note": "字典徽标标签渲染：repair→汽修、wash→洗车、fine→精修、market→社区超市"},
+      {"case": "门店 mgr 13800000002/cg 登录", "status": "302"},
+      {"case": "mgr GET /stores", "status": 200, "note": "只读本店业态标签，无写表单"}
+    ],
+    "csrf_note": "建档 POST 因登录后 session 令牌刷新、门店页无表单可取 CSRF，HTTP 写闸停在 419（与 003 同既有测试环境限制）；role:operator 为 R1-① 已签收既成件，写闸与防重逻辑由静态审查 + SQLite 等价复刻兜底"
+  },
+  "boundary_respected": [
+    "未重构/未迁移既有 vehicles/pets 历史结构，专属字段保留",
+    "车型/宠物扩展字段、品种字典、驱虫美容提醒明细留 R1-④；PC 前端按业态出卡片的混排清理留 R1-⑤",
+    "未接通短信/企微真实触达，提醒仍只登记规则与日志占位",
+    "未改信息线 Fresns；两线无内容互推、无账号互通",
+    "本步不做会员端 uni-app 业态渲染；未做服务项目定价目录（留 R2）"
+  ],
+  "open_items_next": [
+    "R1-④ 汽修/宠物字段与提醒补齐（填字典 fields_json/品种字典/提醒项）",
+    "R1-⑤ 前端按 profile_kind 出对应档案卡片",
+    "字典平台维护后台页、新行业增补流程留后续评估"
+  ]
+}

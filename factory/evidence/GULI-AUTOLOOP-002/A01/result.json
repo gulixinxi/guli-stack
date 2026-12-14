@@ -1,0 +1,40 @@
+{
+  "task_id": "GULI-AUTOLOOP-002",
+  "attempt_id": "A01",
+  "executor": "mock",
+  "exit_code": 0,
+  "started_at": "2026-12-02T02:53:43+08:00",
+  "finished_at": "2026-12-02T02:53:43+08:00",
+  "outputs": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-AUTOLOOP-002\\A01\\work\\summary.json",
+      "bytes": 272,
+      "sha256": "BA67BC8D2554E2BD48E323BE34D5B61BE13D9B6F9837BA29A9782A0966FA152C"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-AUTOLOOP-002\\A01\\work\\run.log",
+      "bytes": 120,
+      "sha256": "6B288CCADACCA70BC0FC99B749789DB81145A86F41124C313EAE3F0363BDB489"
+    }
+  ],
+  "observed_identity": {
+    "pid": 32912,
+    "ppid": 39284,
+    "machine_fp": "e911561fdc68425d",
+    "host_fp": "f3e3da1688a66876",
+    "user_fp": "4a6b4f39dfb2b7ca",
+    "python_version": "3.11.6",
+    "cwd": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-AUTOLOOP-002\\A01\\work",
+    "model_provider": null,
+    "model_identity_unverified": true,
+    "executor_declared": "mock",
+    "collected_at": "2026-12-02T02:53:43+08:00"
+  },
+  "claimed_identity": {
+    "agent": "谷粒·执行",
+    "declared_executor": "mock"
+  },
+  "stdout_sha256": null,
+  "stderr_sha256": null,
+  "source": "executor-emitted"
+}

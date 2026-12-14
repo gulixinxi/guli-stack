@@ -1,0 +1,22 @@
+{
+  "evaluated_at": "2026-11-26T21:29:01.842Z",
+  "status": "TRIPPED",
+  "tripped": true,
+  "reason": "CONSECUTIVE_FAILURES_2",
+  "block_new_requests": true,
+  "inputs": {
+    "weekly_remaining_pct": 100,
+    "stop_new_requests_when_remaining_below_pct": 90,
+    "hard_stop_when_remaining_below_pct": 20,
+    "consecutive_failures": 2,
+    "quota_error_rows": [],
+    "simulated": true
+  },
+  "source": {
+    "usage_sha256": "6377AAADAA39A91B9D9A2D9754254A157D7E9B07A972D0B594586161EB1572D7",
+    "quota_sha256": "51D33338B68F948B7295F21735CDDC1601F8EBA78D9FD7D96799AA6CE7BA91A3"
+  },
+  "action": "BLOCK_NEW_REQUESTS; 在 DSH UI 停用「谷粒·GPT审稿」；保留凭据与历史记录。",
+  "release_condition": "额度已重置 + Owner 确认 + 先发一次最小空跑；三项缺一不可。",
+  "note": "本文件不是平台级额度限制；平台没有按应用设 10% 的原生入口。"
+}

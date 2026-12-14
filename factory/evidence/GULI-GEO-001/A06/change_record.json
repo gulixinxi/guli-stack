@@ -1,0 +1,23 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A06",
+  "at": "2026-12-13T18:21:04+08:00",
+  "note": "题库 v1 归位：只写 data/geo/questions.json，未改 PRD、未建库",
+  "scope": "只写上面列出的目标文件，未改动其他文件",
+  "items": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\data\\geo\\questions.json",
+      "before": {
+        "existed": true,
+        "bytes": 12489,
+        "sha256": "33b0191a544e83bf5d7d0de2a82a9b74d18483bd860290afd38fd918c7afebe0"
+      },
+      "after": {
+        "existed": true,
+        "bytes": 12551,
+        "sha256": "78a73d8e51a7f4339a802e93e055d46a079920ad5e505de84b7d4330d235fca5"
+      },
+      "changed": true
+    }
+  ]
+}

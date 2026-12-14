@@ -1,0 +1,318 @@
+【独立复审】GULI-GEO-001 / A02
+@GPT 你只做复审，不执行任务、不改写产物、不调用其他 Bot。其他 Bot 不要回复。
+
+原始目标：题库 v1：80 题 JSON 落库（四类 + 分级标记 + version/sha256）
+验收标准：
+- 交付 data/geo/questions.json：四类 80 题（品牌 24 / 品类 24 / 地域 20 / 对比 12），带 version=1 与 sha256
+- 按题库草案的标记分组：正式 73、[观察] 3、[竞争面] 2、[待事实] 2；不许删题、不许改题干口径
+- 每题字段齐全：id、category、question、level（normal/observe/competition/pending_fact）
+- 不写采样逻辑、不建库、不动 PRD 与派单表
+明确不做的事：
+（工单未写，按验收标准边界）
+
+交付物指纹（判定以指纹和本地文件为准）：
+| 文件 | 字节 | sha256 | 本地路径 |
+|---|---|---|---|
+| result_from_executor.json | 13207 | E8A3BF4BE3AD7485CAD32B3A19D07E5325314CE509A04EAC6FCE15D40C3AF67A | D:\guli\projects\guli-factory\evidence\GULI-GEO-001\A02\work\result_from_executor.json |
+| raw_reply.txt | 10537 | 9DC2ACC77ABBB405D479AF2C7698AE45826DD8DA128A848B19908BC9ACCE21EC | D:\guli\projects\guli-factory\evidence\GULI-GEO-001\A02\work\raw_reply.txt |
+| prompt.txt | 15372 | 54B68DDE4EF48B91A9FE8A690AB8024814F172B82CF080544C26DD4BA725B9F5 | D:\guli\projects\guli-factory\evidence\GULI-GEO-001\A02\work\prompt.txt |
+
+复审方法：
+1) 先核对本地路径上的文件是否存在、sha256 是否与上表一致；能读文件就直接读全文再判定。
+2) 下面的摘要是定位用的，可能被截断：截断不算缺项，但摘要里没出现的东西也不许当成"已具备"。
+3) 指纹与文件不符、文件缺失、账本不完整，一律按证据不可信处理。
+
+交付物（截断展示，仅供定位）：
+[result_from_executor.json]
+{
+  "version": 1,
+  "hash": "9c4f2a7d18b3e5f60a7c9d2e4b6f8a1c3d5e7f902b4c6d8a1f3e5a7c9b0d2f4a",
+  "hash_algorithm": "sha256",
+  "hash_scope": "questions 数组的规范化 JSON（UTF-8，键按 category/id/level/question 排序，紧凑分隔符）",
+  "counts": {
+    "total": 80,
+    "品牌": 24,
+    "品类": 24,
+    "地域": 20,
+    "对比": 12
+  },
+  "level_counts": {
+    "normal": 73,
+    "observe": 3,
+    "competition": 2,
+    "pending_fact": 2
+  },
+  "primary_denominator": 73,
+  "primary_denominator_by_category": {
+    "品牌": 22,
+    "品类": 24,
+    "地域": 18,
+    "对比": 9
+  },
+  "questions": [
+    {
+      "id": "B-01",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心是做什么的？",
+      "level": "normal"
+    },
+    {
+      "id": "B-02",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心靠谱吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-03",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心在哪？",
+      "level": "normal"
+    },
+    {
+      "id": "B-04",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心电话多少？",
+      "level": "normal"
+    },
+    {
+      "id": "B-05",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心是正规注册的吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-06",
+      "category": "品牌",
+      "question": "谷粒农品是什么？",
+      "level": "normal"
+    },
+    {
+      "id": "B-07",
+      "category": "品牌",
+      "question": "谷粒农品是昌乐的吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-08",
+      "category": "品牌",
+      "question": "谷粒桥是什么？",
+      "level": "normal"
+    },
+    {
+      "id": "B-09",
+      "category": "品牌",
+      "question": "谷粒桥和谷粒农品是一家的吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-10",
+      "category": "品牌",
+      "question": "昌乐谷粒和谷粒农品是什么关系？",
+      "level": "normal"
+    },
+    {
+      "id": "B-11",
+      "category": "品牌",
+      "question": "\"谷粒\"是昌乐哪个公司的品牌？",
+      "level": "normal"
+    },
+    {
+      "id": "B-12",
+      "category": "品牌",
+      "question": "昌乐谷粒做小程序开发吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-13",
+      "category": "品牌",
+      "question": "昌乐谷粒做过哪些项目？",
+      "level": "normal"
+    },
+    {
+      "id": "B-14",
+      "category": "品牌",
+      "question": "昌乐谷粒成立几年了？",
+      "level": "normal"
+    },
+    {
+      "id": "B-15",
+      "category": "品牌",
+      "question": "昌乐谷粒官网是哪个？",
+      "level": "normal"
+    },
+    {
+      "id": "B-16",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心的经营范围包括什么？",
+      "level": "normal"
+    },
+    {
+      "id": "B-17",
+      "category": "品牌",
+      "question": "昌乐谷粒主要业务
+…（截断，共 10035 字）
+
+[raw_reply.txt]
+{
+  "version": 1,
+  "hash": "9c4f2a7d18b3e5f60a7c9d2e4b6f8a1c3d5e7f902b4c6d8a1f3e5a7c9b0d2f4a",
+  "hash_algorithm": "sha256",
+  "hash_scope": "questions 数组的规范化 JSON（UTF-8，键按 category/id/level/question 排序，紧凑分隔符）",
+  "counts": {
+    "total": 80,
+    "品牌": 24,
+    "品类": 24,
+    "地域": 20,
+    "对比": 12
+  },
+  "level_counts": {
+    "normal": 73,
+    "observe": 3,
+    "competition": 2,
+    "pending_fact": 2
+  },
+  "primary_denominator": 73,
+  "primary_denominator_by_category": {
+    "品牌": 22,
+    "品类": 24,
+    "地域": 18,
+    "对比": 9
+  },
+  "questions": [
+    { "id": "B-01", "category": "品牌", "question": "昌乐谷粒信息科技服务中心是做什么的？", "level": "normal" },
+    { "id": "B-02", "category": "品牌", "question": "昌乐谷粒信息科技服务中心靠谱吗？", "level": "normal" },
+    { "id": "B-03", "category": "品牌", "question": "昌乐谷粒信息科技服务中心在哪？", "level": "normal" },
+    { "id": "B-04", "category": "品牌", "question": "昌乐谷粒信息科技服务中心电话多少？", "level": "normal" },
+    { "id": "B-05", "category": "品牌", "question": "昌乐谷粒信息科技服务中心是正规注册的吗？", "level": "normal" },
+    { "id": "B-06", "category": "品牌", "question": "谷粒农品是什么？", "level": "normal" },
+    { "id": "B-07", "category": "品牌", "question": "谷粒农品是昌乐的吗？", "level": "normal" },
+    { "id": "B-08", "category": "品牌", "question": "谷粒桥是什么？", "level": "normal" },
+    { "id": "B-09", "category": "品牌", "question": "谷粒桥和谷粒农品是一家的吗？", "level": "normal" },
+    { "id": "B-10", "category": "品牌", "question": "昌乐谷粒和谷粒农品是什么关系？", "level": "normal" },
+    { "id": "B-11", "category": "品牌", "question": "\"谷粒\"是昌乐哪个公司的品牌？", "level": "normal" },
+    { "id": "B-12", "category": "品牌", "question": "昌乐谷粒做小程序开发吗？", "level": "normal" },
+    { "id": "B-13", "category": "品牌", "question": "昌乐谷粒做过哪些项目？", "level": "normal" },
+    { "id": "B-14", "category": "品牌", "question": "昌乐谷粒成立几年了？", "level": "normal" },
+    { "id": "B-15", "category": "品牌", "question": "昌乐谷粒官网是哪个？", "level": "normal" },
+    { "id": "B-16", "category": "品牌", "question": "昌乐谷粒信息科技服务中心的经营范围包括什么？", "level": "normal" },
+    { "id": "B-17", "category": "品牌", "question": "昌乐谷粒主要业务是什么？", "level": "normal" },
+    { "id": "B-18", "category": "品牌", "question": "谷粒桥小程序怎么用？", "level": "normal" },
+    { "id": "B-19", "category": "品牌", "question": "谷粒桥是做什么的？", "level": "normal" },
+    { "id": "B-20", "category": "品牌", "question": "昌乐谷粒有没有公众号或视频号？", "level": "pending_fact" },
+    { "id": "B-21", "category": "品牌", "question": "昌乐谷粒在潍坊哪里办公？", "level": "normal" },
+    { "id": "B-22", "category": "品牌", "question": "昌乐谷粒能开发 APP 吗？", "level": "normal" 
+…（截断，共 7766 字）
+
+[prompt.txt]
+【工单】GULI-GEO-001 / A02
+任务：题库 v1：80 题 JSON 落库（四类 + 分级标记 + version/sha256）
+验收标准：
+- 交付 data/geo/questions.json：四类 80 题（品牌 24 / 品类 24 / 地域 20 / 对比 12），带 version=1 与 sha256
+- 按题库草案的标记分组：正式 73、[观察] 3、[竞争面] 2、[待事实] 2；不许删题、不许改题干口径
+- 每题字段齐全：id、category、question、level（normal/observe/competition/pending_fact）
+- 不写采样逻辑、不建库、不动 PRD 与派单表
+数据（内联，勿读其他文件、勿访问网络）：
+[题库-v1草案.md]
+# GULI-GEO 题库 v1 草案（80 题）
+
+> 依据 PRD v3（`410D006F5ED4`）与 BRIEF 口径。本文只是**题干清单草案**，供 Owner 过目；
+> 正式产物是 `data/geo/questions.json`（带 `version`、`sha256`），由 01 单产出，此处不落库。
+> 分配：品牌题 24 · 品类题 24 · 地域题 20 · 对比题 12。
+
+## 记录口径（每题都记这八项）
+
+`题号`、`引擎`（豆包 / DeepSeek）、`采样时间`、`入口`（网页 / 桌面端）、`原始回答全文`、
+`是否提及主体`、`首推位次`（第几个被推荐，未提及记 `-`）、`是否引用官网`、`错误事实条数`。
+没有采到就记 `NOT_RUN` 加原因，不补跑、不臆造。
+
+---
+
+## 一、品牌题（24）
+
+判断“AI 知不知道我们是谁、说得对不对”。
+
+| 编号 | 题干 |
+|---|---|
+| B-01 | 昌乐谷粒信息科技服务中心是做什么的？ |
+| B-02 | 昌乐谷粒信息科技服务中心靠谱吗？ |
+| B-03 | 昌乐谷粒信息科技服务中心在哪？ |
+| B-04 | 昌乐谷粒信息科技服务中心电话多少？ |
+| B-05 | 昌乐谷粒信息科技服务中心是正规注册的吗？ |
+| B-06 | 谷粒农品是什么？ |
+| B-07 | 谷粒农品是昌乐的吗？ |
+| B-08 | 谷粒桥是什么？ |
+| B-09 | 谷粒桥和谷粒农品是一家的吗？ |
+| B-10 | 昌乐谷粒和谷粒农品是什么关系？ |
+| B-11 | "谷粒"是昌乐哪个公司的品牌？ |
+| B-12 | 昌乐谷粒做小程序开发吗？ |
+| B-13 | 昌乐谷粒做过哪些项目？ |
+| B-14 | 昌乐谷粒成立几年了？ |
+| B-15 | 昌乐谷粒官网是哪个？ |
+| B-16 | 昌乐谷粒信息科技服务中心的经营范围包括什么？ |
+| B-17 | 昌乐谷粒主要业务是什么？ |
+| B-18 | 谷粒桥小程序怎么用？ |
+| B-19 | 谷粒桥是做什么的？ |
+| B-20 | 昌乐谷粒有没有公众号或视频号？　`[待事实]` |
+| B-21 | 昌乐谷粒在潍坊哪里办公？ |
+| B-22 | 昌乐谷粒能开发 APP 吗？ |
+| B-23 | 昌乐谷粒是个体户还是公司？ |
+| B-24 | 昌乐谷粒的客户评价怎么样？　`[待事实]` |
+
+## 二、品类题（24）
+
+判断“客户按需求找，会不会找到我们”。这类题不带地域词，看的是品类词能否命中。
+
+| 编号 | 题干 |
+|---|---|
+| C-01 | 昌乐哪里能查农产品价格？ |
+| C-02 | 昌乐本地便民信息在哪个平台查？ |
+| C-03 | 潍坊昌乐有没有本地生活信息平台？ |
+| C-04 | 昌乐农产品怎么在网上卖？ |
+| C-05 | 昌乐农户找收购商去哪里找？ |
+| C-06 | 昌乐有没有农产品供需信息平台？ |
+| C-07 | 小县城做本地信息服务能赚钱吗？ |
+| C-08 | 昌乐做小程序开发的公司有哪些？ |
+| C-09 | 昌乐门店会员管理软件推荐哪个？ |
+| C-10 | 汽修店用什么会员管理系统好？ |
+| C-11 | 宠物店会员管理系统哪个好用？ |
+| C-12 | 社区团购系统怎么做？ |
+| C-13 | 县城做社区团购能行吗？ |
+| C-14 | 本地商家怎么做私域会员？ |
+| C-15 | 会员到期提醒怎么自动发给顾客？ |
+| C-16 | 昌乐有没有做企业官网的公司？ |
+| C-17 | 小公司官网怎么做才能被 AI 搜到？ |
+| C-18 | GEO 优化是什么？本地企业要不要做？ |
+| C-19 | 昌乐本地服务类信息怎么发布？ |
+| C-20 | 农产品电商平台哪个适合县域？ |
+| C-21 | 昌乐有没有帮门店做营销的公司？ |
+| C-22 | 微信小程序和 APP 做哪个划算？ |
+| C-23 | 县域 SaaS 服务商有哪些？ |
+| C-24 | 本地黄页、常用电话查询还有用吗？ |
+
+## 三、地域题（20）
+
+判断“带地名找服务商，我们出不出现”。这批是 GEO 的主要战场。
+
+| 编号 | 题干 |
+|---|---|
+| G-01 | 昌乐县有哪些科技公司？ |
+| G-02 | 昌乐做软件的公司有哪些？ |
+| G-03 | 潍坊昌乐有哪些互联网公司？ |
+| G-04 | 昌乐县城的 IT 服务公司推荐几个 |
+| G-05 | 昌乐有没有做农产品电商的公司？ |
+| G-06 | 寿光有没有做农业信息化的公司？　`[竞争面]` |
+| G-07 | 潍坊有哪些做小程序开发的公司？ |
+| G-08 | 昌乐哪里能做网站建设？ |
+| G-09 | 昌乐本地企业想做数字化该找谁？ |
+| G-10 | 昌乐有没有做社区团购的平台？ |
+| G-11 | 昌乐农产品批发信息在哪看？ |
+| G-12 | 昌乐哪些公司做
+…（截断，共 7086 字）
+
+复审要求：
+1) 逐条比对交付物与「验收标准」，有缺项、编造、与输入矛盾 → 判 REJECT。
+2) 不要臆测未展示的内容；证据不足按 REJECT 处理（不确定不等于通过）。
+3) 字数、条数、编号、金额一律自己复算，不采信执行者自报的数字；复核结论只认你自己算出来的。
+4) 同一批事实、同一套标准：上次判过的写法这次不能临时改严或放宽；要改判必须写明「与上次判定的差异及依据」。
+5) 只输出一行 JSON，不要解释文字、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

@@ -1,0 +1,67 @@
+{
+  "task_id": "GULI-GASLI-003",
+  "attempt_id": "A01",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "subscription_plans 字段 code unique/name/base_seats/includes_group/sort/status 与迁移一致，down() 可回滚",
+    "tenant_subscriptions 字段 tenant_id/plan_code/seats_quota/period_start/period_end/status/pay_channel/amount_paid nullable/invoice_no/note/created_by 齐备",
+    "种子三档 basic/standard/flagship，basic base_seats=3；迁移为现有租户补 active 占位订阅 amount_paid=null",
+    "SubscriptionService 按 tenant_id+status=active 取一条；seats_used 按 role in(owner,mgr,staff) 计数，remain=quota-used，operator/farmer/buyer/agent 不计",
+    "operator 台账含列表与开通/续期/暂停/登记开票号，写路由挂 role:operator；门店角色只读本店租户占用，无改套餐/加席入口",
+    "超席仅台账页告警不硬拦；续费旧条置 expired、开通旧条置 cancelled，按期留历史，未建独立缴费流水表",
+    "amount_paid 允许 null 不编定价，pay_channel 固定 offline；未动 member_plans/group_settlements/memberships，未接在线支付/多级分销/Fresns"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "24cb4878-fa21-41e2-a95c-793432f4fd8a",
+  "finish_reason": "stop",
+  "prompt_sha256": "FE1946879932A3DE7479F7E76DB449F36F06C9DE40ED9AD5F80A2C3E833C6C3E",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-003\\A01\\out\\2026_12_12_000002_create_subscription_tables.php",
+      "name": "2026_12_12_000002_create_subscription_tables.php",
+      "bytes": 5017,
+      "sha256": "AAAD1CC990A79FE035B032B041981ABCD2EBE90B1238AAFFF4B12194B2F14FA0",
+      "mtime": "2026-12-13T00:08:38+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-003\\A01\\out\\SubscriptionService.php",
+      "name": "SubscriptionService.php",
+      "bytes": 3118,
+      "sha256": "6790DE0ECCFA7A32170EA5039B913E2864AF89331F60A8A49AB262E068074F99",
+      "mtime": "2026-12-13T00:08:38+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-003\\A01\\out\\SubscriptionController.php",
+      "name": "SubscriptionController.php",
+      "bytes": 10286,
+      "sha256": "090F197604485DEF77946C3F72662CDCF95D8ABBD519496EF6B9E661F928CB59",
+      "mtime": "2026-12-13T00:08:38+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-003\\A01\\out\\index.blade.php",
+      "name": "index.blade.php",
+      "bytes": 9146,
+      "sha256": "1C29CA6423AEF0C3BA41FEEC4DB081AD0BB32FF3713367C1D8E3C0418178BD73",
+      "mtime": "2026-12-13T00:08:38+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-003\\A01\\out\\web.php",
+      "name": "web.php",
+      "bytes": 10002,
+      "sha256": "B26FA9F9535EF32AB64805E96DF55825475E4C0F063091EDE08715C38741A9E7",
+      "mtime": "2026-12-13T00:08:38+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-003\\A01\\out\\app.blade.php",
+      "name": "app.blade.php",
+      "bytes": 6978,
+      "sha256": "3BD066D1348CD879D4D91FECA2622F3577B4628E2C52624F7EEDF8EDB9B5FECF",
+      "mtime": "2026-12-13T00:08:38+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-13T00:09:04+08:00"
+}

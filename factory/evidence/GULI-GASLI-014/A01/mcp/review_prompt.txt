@@ -1,0 +1,542 @@
+【本机直连复审】GULI-GASLI-014 / A01
+你只做复审：不执行任务、不改写产物、不调用其他工具。你无法访问文件系统，判定只依据下面内联的原文。
+
+原始目标：R3-③ 档案扩展字段回显：详情页车辆/宠物 profile_extra 属性按字典标签回显
+验收标准：
+- 边界：不改 vehicles/pets/profile_extra 表结构；不接短信/企微 ISV/订阅消息；不动团购交易/支付/退款/对账/分账/积分/卡券/优惠券/预约；不动信息线 Fresns，两线无互通，不新增分销佣金
+明确不做的事：（按验收标准边界）
+
+事实源（原文内联，逐字核对用）：
+--- R3-03-档案扩展字段回显-设计稿.md ｜ 8073 字节 ｜ sha256 6EF552D04AB8324C744AB77C99D043A476CB12B679698FC8BBBFACA86AEACF0D ---
+# R3-③ 档案扩展字段回显 · 设计稿（待拍板）
+
+> 项目：GULI-GASLI（经营线 / gasli-server）｜基线 `6562eb7`（main，R3-② 素材富媒体已签收）
+> 状态：**评估稿，待 Owner 拍板后建单**。代码尚未改动、未动线上配置。
+> 性质：纯展示层补回显断点；不改表结构、不加主表列、不做编辑重构。按工厂规则走完整闸门。
+> 依据清单：`docs/handover/店掌柜-汽修宠物模板-功能清单与二期顺序.md` §四 4.2、§五 5.2。
+> 上游依赖：GULI-GASLI-005（汽修/宠物字段与提醒）、012（行业泛化）、013（素材富媒体，均 OWNER_APPROVED）。
+
+## 一、要解决什么
+
+R1-④ 已把车辆、宠物的可选属性收进表单并落库：车辆排量/发动机/颜色/购车年份、宠物性别/体重/绝育/体型存在 `profile_extra.extra_json`，品种走字典下拉 + 手填，驱虫提醒已入到期清单。**但详情页与会员列表只渲染了 `vehicles`/`pets` 主表列，`profile_extra` 里这些属性存了看不见**——详情车辆表 6 列、宠物表 6 列，均未接 `$extra`；`members/index` 列表也未带 extra。
+
+本步目标：把已落库的车辆/宠物扩展属性在 PC 后台详情页按字典 `fields_json` 标签回显出来；无值显示「—」；不新增建档口径、不改存储结构。
+
+## 二、现状盘点（证据：基线 6562eb7）
+
+### 2.1 已具备（R1-④ / 012 落地，本步不重做）
+
+| 档案 | 主表列 | 扩展属性（`profile_extra.extra_json`） | 建档入口 |
+|---|---|---|---|
+| 车辆 vehicle | `vehicles`：plate_no / brand / model / mileage / last_service_at / inspect_due / insure_due | `displacement` 排量、`engine` 发动机、`color` 颜色、`purchase_year` 购车年份（kind=vehicle） | `customers/create` 车辆段 4 个输入控件齐；`CustomerController::store()` 收参校验后 `extra->remember(...,'vehicle',...)` |
+| 宠物 pet | `pets`：name / breed / birthday / vaccine_due / wash_due / deworm_due / remark | `gender` 性别、`weight` 体重、`neutered` 绝育、`size` 体型（kind=pet）；`breed` 品种存主表列 | `members/pet-form` 控件齐（性别/体重/绝育/体型下拉或数字、品种 datalist 12 项可手填）；`MemberServiceController::petStore()` 收参校验后 `extra->remember(...,'pet',...)` |
+
+- 字典 `biz_types.fields_json`：vehicle 三类（repair/wash/fine）4 个车辆字段骨架；pet 5 字段（breed 下拉 + gender/weight/neutered/size）。
+- 提醒：疫苗/美容/驱虫三项已入 `DueService` 与 `MemberPushService`，本步不动提醒链路。
+- `ProfileExtraService::forCustomer(customerId, kind)` 已按客户 + 档案类型读回 extra 关联数组；`CustomerController::show()` 已把 `$extra` 传给 `customers.show` 视图。
+
+### 2.2 回显断点（摸底定位）
+
+| # | 位置 | 现状 | 断点 |
+|---|---|---|---|
+| 1 | `customers/show.blade.php` 车辆段 | 表格只列车牌/车型/里程/上次保养/年检/保险 6 个主表列 | 未渲染 `$extra` 的排量/发动机/颜色/购车年份 |
+| 2 | `customers/show.blade.php` 宠物段 | 表格只列宠物名/品种/生日/疫苗/套餐/驱虫 6 个主表列 | 未渲染 `$extra` 的性别/体重/绝育/体型 |
+| 3 | `customers/show.blade.php` generic 段 | 已按 `fields_json` 回显 `$extra` | 参照样板，vehicle/pet 段未套用 |
+| 4 | `members/index.blade.php` 宠物列表 | 控制器未传 extra；列表只列主表 6 列 | 扩展属性未进列表（是否补列见待拍板 1） |
+| 5 | 车辆/宠物编辑 | 建档后无 edit 回填表单，改字段需重建 | 编辑入口缺口（见待拍板 2，本步倾向不做） |
+
+### 2.3 既有存储边界（本步不改）
+
+- 扩展属性仍落 `profile_extra.extra_json`，不在 `vehicles`/`pets` 主表加列。
+- 车辆 extra 按「客户 + kind=vehicle」存一行，**多辆车目前共享同一份车辆扩展属性**（既有设计局限，见待拍板 3）。
+- `ProfileExtraService::remember()` 空值不落键、按键合并更新；读取容错返回空数组。
+
+## 三、方案（推荐口径，待拍板）
+
+### 3.1 详情页回显（本步主交付）
+
+- `customers/show.blade.php` 车辆段：在现有主表列后补扩展属性展示，键与标签读字典 vehicle `fields_json`（displacement/engine/color/purchase_year）；取值从 `$extra` 取，无值显「—」。
+- 宠物段：主表列保留；扩展属性（gender/weight/neutered/size）按字典 pet `fields_json` 从 `$extra` 回显；`breed` 品种仍取主表列（不在 extra 内）。
+- 取值规则：先判键是否在主表列（breed），主表列取模型字段，其余取 `$extra[key]`；字典里有但 extra 无值显「—」，不报错。
+- 展示形式：沿用详情表格既有列样式；字段值原样展示，体重带 kg 后缀（数值类按字典类型渲染）。
+
+### 3.2 控制器取值补齐（如需）
+
+- `CustomerController::show()` 已传 `$extra`（kind=当前门店 profileKind），车辆/宠物段可直接用；若同屏需区分 vehicle/pet 两份 extra，按 kind 分别 `forCustomer` 读取传入。
+- 列表回显若纳入（待拍板 1），`MemberServiceController::index()` 按宠物 customer_id 批量取 pet extra 映射到视图；客户列表 `customers/index` 同理（按需）。
+
+### 3.3 校验与回落
+
+- 字典外键、extra 缺键均回落「—」，不抛 500。
+- 不改收参与落库路径；既有建档、提醒、到期清单回归不破坏。
+
+## 四、待拍板项（推荐口径）
+
+1. **回显范围**：推荐**只补详情页回显**，会员/客户列表保持精简主表列，不加扩展属性摘要列；备选列表也补 1–2 个关键列（如宠物品性/性别）。
+2. **编辑入口**：推荐**本步只做只读回显**，不补车辆/宠物编辑回填表单；建档后改字段需重建的问题留后续单独工单。备选本步一并补宠物/车辆编辑表单与回填。
+3. **多车 extra 隔离**：推荐**沿用既有客户级 extra**（kind=vehicle 一行），本步不按 `vehicle_id` 拆分存储；备选后续重构为按车辆行隔离。
+4. **品种字典扩充**：推荐沿用现有 12 个常用品种 + 自定义手填兜底，本步不扩品种清单；品种增补属字典维护，后续按需改种子。
+5. **会员端范围**：推荐本步只动 PC 后台视图；会员端 uni-app `profiles()` 的 extra 回传留二阶段，本步不扩 MemberAppController 档案结构。
+
+## 五、工程改动面（拍板后据此建单）
+
+- **控制器**：`CustomerController::show()` 按需补 vehicle/pet 两份 extra 读取；若列表回显纳入，`MemberServiceController::index()`（及 `CustomerController::index()`）补 extra 批量映射。
+- **视图**：`customers/show` 车辆/宠物段按字典 `fields_json` 回显 `$extra`；列表视图按待拍板 1 决定是否加列。
+- **不涉及**：新迁移、主表结构、收参校验、提醒链路、会员端接口。
+- **自测**：改动文件 php -l 全过；详情页车辆/宠物扩展属性回显正确、无值显「—」；建档/提醒/到期清单回归 200；字典外键回落不报错；自测数据收尾清理。
+
+## 六、本期不做（边界）
+
+- 不改 `vehicles`/`pets`/`profile_extra` 表结构；不新增扩展主表列。
+- 不做车辆/宠物编辑回填表单（待拍板 2 另议）；不做多车 extra 按车隔离重构。
+- 不扩品种字典清单、不做品种智能联想/打分；不做会员端 uni-app 档案扩展展示与 extra 回传。
+- 不动团购活动/订单/支付/退款/对账/分账、积分、卡券、优惠券、预约排班、订阅消息、短信/企微 ISV。
+- 不动信息线 Fresns；两线无互推、无账号互通；不新增分销/佣金。
+
+## 七、依赖与顺序
+
+- 上游：005 / 012 / 013（均 OWNER_APPROVED）。
+- 下游：车辆/宠物编辑入口（若拍板另单）、会员端自助档案二阶段、多车扩展属性隔离重构（按需）。
+- 与团购增值包、企微 ISV、便民模块互不依赖。
+
+
+--- 店掌柜-汽修宠物模板-功能清单与二期顺序.md ｜ 9610 字节 ｜ sha256 E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81 ---
+# 店掌柜 · 汽修/宠物模板功能清单与二期顺序
+
+> 状态：只读评估后落档（2026-12-12）。本文只做现状核对与排期，未改业务代码、未动线上配置。
+> 模式定案：系统商，多租户 SaaS，一套系统服务多家纯线下门店，门店轻维护；不做个人团长。
+> 收费：按店月付起步、年付优惠档，不买断；基础店费 + 席位加价；**团购模块单独做增值包**；短信条数、营销素材为其他增值包。
+> 首批行业：**汽修（含洗车、精修）、宠物**。
+
+## 一、现状核对依据
+
+- 后端：`D:\guli\projects\gasli-server\gasli-server\`（Laravel）
+- 前端：`D:\guli\projects\gasli-server\mp-member\`（uni-app Vue3）
+- 核心迁移：
+  - `2026_11_19_000001_create_core_tables.php`：租户、门店、账号、会员、车辆、工单、卡、券、提醒、活动等底座表
+  - `2026_11_19_000002_add_features_to_stores.php`：门店功能开关 `features`
+  - `2026_11_26_000001_create_member_app_tables.php`：会员端登录凭据、宠物档案、预约、服务包
+  - `2026_11_26_000004/000005`：积分表、积分兑换规则
+  - `2026_11_28_100001_group_buy_core.php`：团购一套表（增值包，本期冻结）
+
+图例：✅ 已有　🟡 占位/半成品　⬜ 待建
+
+## 二、底座（多租户与账号）
+
+| 能力 | 状态 | 表 / 接口 / 说明 |
+|---|---|---|
+| 租户 | ✅ | `tenants`：`plan`（basic/standard/flagship）、`status` |
+| 门店 | ✅ | `stores`：`name`、`code`（一店一码）、`biz_type`、`address`、`phone`、`pay_mch_id`（门店商户号预留）、`features`（功能开关 JSON） |
+| 门店员工账号 | ✅ | `users`：`role`（owner 店主 / mgr 店长 / staff 店员 / farmer / buyer），`api_tokens` 登录凭据 |
+| 数据域隔离 | ✅ | 业务表带 `tenant_id`（租户）+ `store_id`（门店）；`staff` 只见本人名下客户（`owner_user_id`） |
+| 平台运营方角色 | ⬜ | 现有 `users` 角色体系里没有平台管理员/审核/财务角色 |
+| 席位计数与套餐开通 | ⬜ | 无按员工席位数统计、无套餐开通/到期台账（收费要用到） |
+
+## 三、会员档案（通用，两行业共用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 客户档案 | ✅ | `customers`：称呼、手机、`level`（high/potential/sleep/lost/new）、`tags`、`source`、`last_visit_at`、归属店员、`openid`、`phone_hash`（脱敏） |
+| 会员端登录 | ✅ | `member_tokens`，与门店后台 token 完全分开，带过期校验 |
+| 等级/标签规则 | 🟡 | 字段已有，分级规则、标签字典未配置 |
+| 会员自助编辑档案 | ⬜ | 现档案由门店后台建档，会员端只读 |
+
+## 四、汽修模板（repair 维修 / wash 洗车 / fine 精修）
+
+### 4.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 车辆档案 | ✅ | `vehicles`：`plate_no`（车牌）、`brand`/`model`（品牌车型）、`mileage`（里程）、`last_service_at`（上次到店）、`inspect_due`（年检到期）、`insure_due`（保险到期） |
+| 到店工单 | ✅ | `service_orders`：`vehicle_id`、`items_json`（项目明细 JSON）、`amount`、`status`（draft 草稿 / done 完成 / void 作废）、`created_by` |
+| 到期提醒规则 | ✅ | `reminder_rules`：`maintain` 保养、`inspect` 年检、`insure` 保险；含 `advance_days`（提前天数）、`channel`（subscribe 订阅消息 / sms 短信 / manual 手动） |
+| 到期清单 | ✅ | 会员端 `dueList`：车年检、保险 60 天内到期项 |
+| 业态文案 | ✅ | 前端映射：repair 汽车维修、wash 洗车养护、fine 精修 |
+
+### 4.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 行业项目字典 | ⬜ | 工单 `items_json` 是自由文本，没有保养/维修/钣喷/美容/洗车的项目模板与定价目录 |
+| 车型扩展字段 | ⬜ | 缺排量、发动机、颜色、购车年份等可选属性 |
+| 洗车/精修/维修区分模板 | 🟡 | 三个 `biz_type` 已区分，但项目、提醒、卡种模板未分别带出 |
+| 历史回看 | 🟡 | 有工单流水，但无里程曲线、上次项目/用料的连贯回看 |
+| 多车管理 | ✅ | 一个客户可挂多辆车（`vehicles.customer_id`），未做数量限制 |
+
+## 五、宠物模板（pet）
+
+### 5.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 宠物档案 | ✅ | `pets`：`name`、`breed`（品种）、`birthday`（生日）、`vaccine_due`（疫苗到期）、`wash_due`（洗澡/美容套餐到期）、`remark` |
+| 到期提醒 | ✅ | 疫苗到期、套餐到期进入会员端 60 天清单 |
+
+### 5.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 宠物扩展字段 | ⬜ | 缺性别、体重、绝育、驱虫日期、宠物体型等 |
+| 驱虫/美容提醒 | ⬜ | 现仅疫苗、套餐两项；驱虫提醒、美容洗护次数未纳入 |
+| 品种字典 | ⬜ | `breed` 自由填写，无品种字典与常用品种下拉 |
+| 套餐次数挂钩 | 🟡 | 次卡走通用 `cards`，宠物专属洗护套餐次数未与档案绑定 |
+| 前端混排文案 | 🟡 | 页面标题写死"我的车与宠物"，需按业态只显示对应卡片 |
+
+## 六、卡券、储值、积分（通用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 次卡/储值卡 | ✅ | `cards`：`type`（times 次卡 / balance 储值）、`total_times`/`used_times`、`balance`、`expire_at`、`status`；有卡流水台账 |
+| 优惠券 | ✅ | `coupons`：`template_name`、`face_value`、`status`（issued/used/expired）、`expire_at` |
+| 积分 | ✅ | 积分表 + 兑换规则表；`MemberPointService` |
+| 门店端配卡/发券 | 🟡 | Web 后台有 `CardsController`、`CouponController`，模板与规则配置待补齐 |
+| 营销素材/文案库 | ⬜ | `campaigns` 有活动名/受众/渠道/计划时间/状态，但无素材内容模板、文案库 |
+
+## 七、预约与消息触达
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 到店预约 | ✅ | `member_appointments`：手机、车牌/宠物名、期望日期、时段（上午/下午/全天）、项目备注、状态、店员备注；线上只登记、门店回电确认、不收款 |
+| 订阅消息推送 | ✅ | `MemberPushService`：模板 id、授权回报、频控、发送日志；`reminder_logs` 去重 |
+| 短信通道 | 🟡 | `SmsCodeService` 有 provider 抽象；`SMS_DRIVER=none` 时 503，营销/提醒短信未接通 |
+| 企业微信对接 | 🟡 | 仅有 `WeComBotController`（机器人回调）、`WeComKfController`（企微客服）；**未做 ISV 第三方授权流程**（`suite_id` 应用编号、`suite_ticket` 票据、`permanent_code` 永久授权码、可见范围同步） |
+| 预约排班/时段容量 | ⬜ | 无门店排班、时段可约数量控制 |
+
+## 八、团购（增值包，本期冻结占位）
+
+- 表骨架：`group_products`、`group_campaigns`、`group_orders`、`group_payments`、`group_refunds`、`group_settlements`、`group_store_activities`。
+- 现状：下单为 demo 支付（直接记已付，`out_trade_no`/`transaction_id` 为空）；退款写流水非原路真退；无支付回调、退款审核、对账分账打款。
+- 定性：团购作为**单独增值包**，真实交易链路等公司主体、商户号、资质到位后再接，本期不改。
+
+## 九、待建：行业模板配置化（本期改造核心）
+
+现状问题：车辆、宠物字段和文案写死在 `vehicles`/`pets` 表与前端页面里，新增行业要改代码。改造方向：
+
+1. **行业字典表**：`biz_type` 编码、行业名、图标、默认档案字段集、默认提醒项、默认项目模板、默认 `features`、排序。
+2. **档案属性可扩展**：通用扩展属性（JSON 或扩展表），新车/宠物之外的行业不用改主表结构。
+3. **前端按业态渲染**：根据门店 `biz_type` 渲染对应档案卡片与提醒项，去掉"车与宠物"写死文案。
+4. **提醒规则按模板带出**：新门店建档时，按行业模板写入默认提前天数与渠道。
+
+## 十、二期迭代顺序建议
+
+### R1 基础通用层（先把地基和两行业补齐）
+- 平台运营方角色与权限；
+- 席位数统计、套餐开通/到期台账（支撑月付/年付计费）；
+- 行业字典与模板配置化（第九节 1–4）；
+- 汽修：车辆扩展字段、工单项目字典初稿；
+- 宠物：扩展字段、驱虫/美容提醒项、品种字典；
+- 前端业态文案泛化，档案卡片按行业渲染。
+
+### R2 门店经营层
+- 门店端卡/券/积分模板配置；
+- 工单项目模板与定价目录、历史回看；
+- 预约排班与时段容量；
+- 营销素材/文案库；
+- 短信通道接通（driver 从 none 切换到真实服务商）。
+
+### R3 增值包与对外接入
+- 团购增值包：真实支付回调、退款审核原路退、对账分账打款；
+- 企微 ISV 第三方应用：扫码授权安装、通讯录同步、应用上架（需公司主体 + 商户号）；
+- 便民信息模块（常用电话/服务网点/本地新闻）——归属经营线还是信息线待拍板。
+
+## 十一、待拍板事项
+
+1. 基础版含几个店员席位（建议 2–3 席，超出加价）；
+2. 月费/年费/团购增值包具体金额（需先核算服务器分摊、企微接口许可费、短信、运维成本再加毛利）；
+3. 首批目标门店是否已在用企业微信（决定先走企微入口还是自有小程序/H5）；
+4. 便民信息模块归属哪条线；
+5. 团购增值包的功能边界（门店自用卖次卡套餐，还是平台统一运营）。
+
+
+交付物（原文内联）：
+--- customers__show.blade.php ｜ 14191 字节 ｜ sha256 8FB3AE2D2608F96A863AC98D09522CBC6B76D153B3EB439B3D9CC5B79C20DACA ---
+@extends('layouts.app')
+
+@section('title', $customer->name . ' · 客户档案')
+
+@section('content')
+<div class="topbar">
+  <div>
+    <div class="sub"><a href="/customers" style="color:#0f766e">← 回客户档案</a></div>
+    <h1 style="margin-top:6px">{{ $customer->name }}
+      @php $lv = ['high'=>'高价值','potential'=>'潜力','sleep'=>'沉睡','lost'=>'流失','new'=>'新客'][$customer->level] ?? $customer->level; @endphp
+      <span class="badge b-{{ $customer->level === 'high' ? 'inspect' : ($customer->level === 'sleep' ? 'card' : 'maintain') }}" style="vertical-align:middle">{{ $lv }}</span>
+    </h1>
+    <div class="sub">
+      <span id="phoneMasked">{{ $customer->phone_masked ?: '未留手机号' }}</span>
+      <a href="javascript:void(0)" id="revealPhone" style="color:#0f766e;font-size:12.5px;margin-left:6px">显示号码</a>
+      · {{ $store->name }} · 归属 {{ $owner }} ·
+      最近到店 {{ $customer->last_visit_at ? \Carbon\Carbon::parse($customer->last_visit_at)->format('Y-m-d') : '未到店' }}
+    </div>
+  </div>
+  <div class="who">
+    <b>{{ $user->name }}</b>
+    <a href="javascript:void(0)" id="phoneDial" style="display:none">拨号</a>
+    <script>
+      document.getElementById('revealPhone')?.addEventListener('click', function () {
+        fetch('/customers/{{ $customer->id }}/phone', {method: 'POST', headers: {'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json'}})
+          .then(r => r.json())
+          .then(d => {
+            if (!d.ok) { alert(d.msg); return; }
+            document.getElementById('phoneMasked').textContent = d.phone;
+            const dial = document.getElementById('phoneDial');
+            dial.href = 'tel:' + d.phone; dial.style.display = 'inline';
+            this.style.display = 'none';
+          })
+          .catch(() => alert('没取到号码，刷新再试'));
+      });
+    </script>
+    <a href="/logout">退出</a>
+  </div>
+</div>
+
+@if (session('flash'))
+  <div class="flash {{ session('flash.ok') ? 'ok' : 'bad' }}">{{ session('flash.msg') }}</div>
+@endif
+
+<div style="display:grid;grid-template-columns:1.35fr .9fr;gap:16px;margin-top:16px">
+
+  <div>
+    {{-- 到期事项 --}}
+    <div class="panel" style="margin-bottom:16px">
+      <div class="toolbar"><b style="font-size:13.5px">到期事项</b>
+        <span class="sub" style="margin-left:6px">近 60 天，逾期排最前</span>
+      </div>
+      @if (count($dueItems) === 0)
+        <div style="padding:22px 16px;color:#9ca3af;font-size:13px">这个客户近 60 天没有到期事项。</div>
+      @else
+        <table>
+          <thead><tr><th>事项</th><th>到期日</th><th>剩余</th><th>渠道</th><th>操作</th></tr></thead>
+          <tbody>
+          @foreach ($dueItems as $it)
+            <tr>
+              <td>
+                <span class="badge b-{{ $it['type'] }}">{{ ['maintain'=>'保养','inspect'=>'年检','insure'=>'保险','vaccine'=>'疫苗','wash'=>'美容','deworm'=>'驱虫','card'=>'次卡'][$it['type']] ?? $it['type'] }}</span>
+                <span style="font-size:12.5px;color:#4b5563;margin-left:6px">{{ $it['title'] }}</span>
+              </td>
+              <td class="duecell">{{ !empty($it['nodue']) ? '—' : $it['due'] }}</td>
+              <td class="days {{ $it['days_left'] < 0 ? 'od' : ($it['days_left'] <= 7 ? 'soon' : 'ok') }}">
+                @if (!empty($it['nodue']))次数不足
+                @elseif ($it['days_left'] < 0)逾期 {{ abs($it['days_left']) }} 天
+                @elseif ($it['days_left'] === 0)今天
+                @else{{ $it['days_left'] }} 天@endif
+              </td>
+              <td style="font-size:12.5px;color:#4b5563">{{ $it['channel'] === 'subscribe+sms' ? '订阅 + 短信' : '订阅消息' }}</td>
+              <td>
+                <form class="inline" method="post" action="/due/send">
+                  @csrf
+                  <input type="hidden" name="customer_id" value="{{ $customer->id }}">
+                  <input type="hidden" name="type" value="{{ $it['type'] }}">
+                  <input type="hidden" name="due" value="{{ $it['due'] }}">
+                  <input type="hidden" name="channel" value="{{ $it['channel'] }}">
+                  <input type="hidden" name="content" value="{{ $it['title'] }}">
+                  <button class="btn" type="submit">发提醒</button>
+                </form>
+              </td>
+            </tr>
+          @endforeach
+          </tbody>
+        </table>
+      @endif
+    </div>
+
+    @if ($profileKind === 'vehicle')
+      @php
+        // 车辆主表列已在前列展示，其余字典字段走 profile_extra(kind=vehicle) 回显
+        $vehicleMainCols = ['plate_no', 'brand', 'model', 'mileage', 'last_service_at', 'inspect_due', 'insure_due'];
+        $vehicleExtraFields = array_values(array_filter($fields, fn($f) => !in_array($f['key'] ?? '', $vehicleMainCols, true)));
+      @endphp
+      {{-- 车辆 --}}
+      <div class="panel" style="margin-bottom:16px">
+        <div class="toolbar"><b style="font-size:13.5px">车辆</b></div>
+        @if ($vehicles->isEmpty())
+          <div style="padding:22px 16px;color:#9ca3af;font-size:13px">还没有登记车辆。</div>
+        @else
+          <table>
+            <thead><tr><th>车牌</th><th>车型</th><th>里程</th><th>上次保养</th><th>年检到期</th><th>保险到期</th>@foreach ($vehicleExtraFields as $f)<th>{{ $f['label'] ?? $f['key'] }}</th>@endforeach</tr></thead>
+            <tbody>
+            @foreach ($vehicles as $v)
+              <tr>
+                <td><span class="plate">{{ $v->plate_no }}</span></td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $v->brand }} {{ $v->model }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ number_format($v->mileage) }} km</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $v->last_service_at ?: '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $v->inspect_due ?: '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $v->insure_due ?: '—' }}</td>
+                @foreach ($vehicleExtraFields as $f)
+                  @php $fv = $extra[$f['key'] ?? ''] ?? null; @endphp
+                  <td style="font-size:12.5px;color:#4b5563">{{ $fv !== null && $fv !== '' ? $fv : '—' }}</td>
+                @endforeach
+              </tr>
+            @endforeach
+            </tbody>
+          </table>
+        @endif
+      </div>
+    @elseif ($profileKind === 'pet')
+      @php
+        // 宠物主表列已在前列展示，其余字典字段走 profile_extra(kind=pet) 回显；breed 品种取主表列
+        $petMainCols = ['name', 'breed', 'birthday', 'vaccine_due', 'wash_due', 'deworm_due', 'remark'];
+        $petExtraFields = array_values(array_filter($fields, fn($f) => !in_array($f['key'] ?? '', $petMainCols, true)));
+        $formatPetExtra = function ($f, $val) {
+          if ($val === null || $val === '') return '—';
+          if (($f['type'] ?? '') === 'number' && mb_strpos($f['label'] ?? '', 'kg') !== false) {
+            return $val . ' kg';
+          }
+          return $val;
+        };
+      @endphp
+      {{-- 宠物 --}}
+      <div class="panel" style="margin-bottom:16px">
+        <div class="toolbar"><b style="font-size:13.5px">宠物</b></div>
+        @if ($pets->isEmpty())
+          <div style="padding:22px 16px;color:#9ca3af;font-size:13px">还没有登记宠物。</div>
+        @else
+          <table>
+            <thead><tr><th>宠物名</th><th>品种</th><th>生日</th><th>疫苗到期</th><th>套餐到期</th><th>驱虫到期</th>@foreach ($petExtraFields as $f)<th>{{ $f['label'] ?? $f['key'] }}</th>@endforeach</tr></thead>
+            <tbody>
+            @foreach ($pets as $p)
+              <tr>
+                <td style="font-weight:600">{{ $p->name }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $p->breed ?: '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $p->birthday ? substr((string)$p->birthday, 0, 10) : '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $p->vaccine_due ? substr((string)$p->vaccine_due, 0, 10) : '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $p->wash_due ? substr((string)$p->wash_due, 0, 10) : '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $p->deworm_due ? substr((string)$p->deworm_due, 0, 10) : '—' }}</td>
+                @foreach ($petExtraFields as $f)
+                  @php $fv = $extra[$f['key'] ?? ''] ?? null; @endphp
+                  <td style="font-size:12.5px;color:#4b5563">{{ $formatPetExtra($f, $fv) }}</td>
+                @endforeach
+              </tr>
+            @endforeach
+            </tbody>
+          </table>
+        @endif
+      </div>
+    @else
+      {{-- 通用档案：按字典字段回显 profile_extra --}}
+      <div class="panel" style="margin-bottom:16px">
+        <div class="toolbar"><b style="font-size:13.5px">档案信息</b></div>
+        @if (empty($fields))
+          <div style="padding:22px 16px;color:#9ca3af;font-size:13px">通用档案，暂无扩展属性。</div>
+        @else
+          <table>
+            <thead><tr>@foreach ($fields as $f)<th>{{ $f['label'] ?? $f['key'] }}</th>@endforeach</tr></thead>
+            <tbody><tr>
+              @foreach ($fields as $f)
+                @php $fv = $extra[$f['key'] ?? ''] ?? null; @endphp
+                <td style="font-size:12.5px;color:#4b5563">{{ $fv !== null && $fv !== '' ? $fv : '—' }}</td>
+              @endforeach
+            </tr></tbody>
+          </table>
+        @endif
+      </div>
+    @endif
+
+    {{-- 工单 --}}
+    <div class="panel">
+      <div class="toolbar"><b style="font-size:13.5px">最近工单</b><span class="sub" style="margin-left:6px">最多 10 条</span></div>
+      @if ($orders->isEmpty())
+        <div style="padding:22px 16px;color:#9ca3af;font-size:13px">还没有工单记录。</div>
+      @else
+        <table>
+          <thead><tr><th>单号</th><th>项目</th><th>金额</th><th>状态</th><th>时间</th></tr></thead>
+          <tbody>
+          @foreach ($orders as $o)
+            <tr>
+              <td style="font-family:ui-monospace,Menlo,monospace;font-size:12px">{{ $o->order_no }}</td>
+              <td style="font-size:12.5px;color:#4b5563">
+                @php $items = json_decode($o->items_json ?? '[]', true) ?: []; @endphp
+                {{ implode('、', array_map(fn($i) => $i['name'] ?? '', $items)) ?: '—' }}
+              </td>
+              <td style="font-size:12.5px">{{ number_format((float)$o->amount, 0) }} 元</td>
+              <td style="font-size:12.5px;color:#116149">{{ $o->status === 'done' ? '已完成' : $o->status }}</td>
+              <td style="font-size:12.5px;color:#4b5563">{{ \Carbon\Carbon::parse($o->created_at)->format('Y-m-d') }}</td>
+            </tr>
+          @endforeach
+          </tbody>
+        </table>
+      @endif
+    </div>
+  </div>
+
+  <div>
+    {{-- 资产 --}}
+    <div class="panel" style="margin-bottom:16px">
+      <div class="toolbar"><b style="font-size:13.5px">次卡与储值</b></div>
+      @if ($cards->isEmpty())
+        <div style="padding:20px 16px;color:#9ca3af;font-size:13px">没有次卡或储值。</div>
+      @else
+        <div style="padding:12px 16px 16px">
+          @foreach ($cards as $k)
+            <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed #e6e8ec">
+              <div>
+                <div style="font-size:13px;font-weight:600">{{ $k->type === 'times' ? '次卡' : '储值卡' }}</div>
+                <div style="font-size:12px;color:#9ca3af">
+                  到期 {{ $k->expire_at ?: '长期' }} · {{ $k->status === 'active' ? '有效' : $k->status }}
+                </div>
+              </div>
+              <div style="text-align:right;font-size:13px">
+                @if ($k->type === 'times')
+                  剩 {{ max(0, $k->total_times - $k->used_times) }} / {{ $k->total_times }} 次
+                @else
+                  {{ number_format((float)$k->balance, 0) }} 元
+                @endif
+              </div>
+            </div>
+          @endforeach
+          <div class="sub" style="margin-top:10px">收款在门店柜台完成，系统只记账。</div>
+        </div>
+      @endif
+    </div>
+
+    {{-- 优惠券 --}}
+    <div class="panel" style="margin-bottom:16px">
+      <div class="toolbar"><b style="font-size:13.5px">优惠券</b></div>
+      @if ($coupons->isEmpty())
+        <div style="padding:20px 16px;color:#9ca3af;font-size:13px">没有发放记录。</div>
+      @else
+        <div style="padding:10px 16px 14px">
+          @foreach ($coupons as $cp)
+            <div style="display:flex;justify-content:space-between;padding:7px 0;font-size:12.5px">
+              <span>{{ $cp->template_name }}</span>
+              <span style="color:#4b5563">{{ number_format((float)$cp->face_value, 0) }} 元 · {{ ['issued'=>'未用','used'=>'已用','expired'=>'过期'][$cp->status] ?? $cp->status }}</span>
+            </div>
+          @endforeach
+        </div>
+      @endif
+    </div>
+
+    {{-- 提醒记录 --}}
+    <div class="panel">
+      <div class="toolbar"><b style="font-size:13.5px">提醒记录</b></div>
+      @if ($reminders->isEmpty())
+        <div style="padding:20px 16px;color:#9ca3af;font-size:13px">还没有提醒过。</div>
+      @else
+        <div style="padding:10px 16px 14px">
+          @foreach ($reminders as $rm)
+            <div style="display:flex;justify-content:space-between;padding:7px 0;font-size:12.5px;border-bottom:1px dashed #f1f2f4">
+              <span>{{ ['maintain'=>'保养','inspect'=>'年检','insure'=>'保险','vaccine'=>'疫苗','wash'=>'美容','deworm'=>'驱虫','card'=>'次卡'][$rm->biz_type] ?? $rm->biz_type }}
+                <span style="color:#9ca3af">· {{ $rm->channel === 'subscribe+sms' ? '短信' : '订阅' }}</span></span>
+              <span style="color:#4b5563">{{ \Carbon\Carbon::parse($rm->sent_at)->format('Y-m-d H:i') }}</span>
+            </div>
+          @endforeach
+        </div>
+      @endif
+    </div>
+  </div>
+</div>
+@endsection
+
+
+机器核验结果（taskctl 直接读文件计算，已入证据。这部分不是给你复算的）：
+（本单未配置机器核验项）
+
+判定规则：
+1) 字数、条数、标签数、地址/电话/商品名是否逐字出现、有没有价格数字——一律以上面的机器核验结果为准。不得自行复算字数，不得以字数超限/不足驳回，也不得推翻机器已判过的项。
+2) 你只判机器判不了的三类：a) 某句能否在事实源里找到依据；b) 主观承诺或夸大（如「不费事」「更稳妥」「最好」）；c) 与事实源直接矛盾。
+3) 同一批事实同一套标准，不临时加严或放宽；新增判据必须写明对应验收标准的哪一条。
+4) 机器核验已判 FAIL 的项，直接 REJECT 并引用机器结论，不要另算。
+
+只输出一行 JSON，不要解释、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

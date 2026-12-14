@@ -1,0 +1,199 @@
+{
+  "review_id": "PRD-LIBRETAIL-PILOT-01-BOUNDARY",
+  "project_id": "LIBRETAIL",
+  "prd_id": "PRD-LIBRETAIL-PILOT-01",
+  "source_hash": "b99e219035ca98c8da0f17b9f8cbc75ae495fb8cf4989b82a06fc75130ce2f01",
+  "model": "openai-codex/gpt-6.2-sol",
+  "sent_at": "2026-11-27T05:42:13+08:00",
+  "finished_at": "2026-11-27T05:43:02+08:00",
+  "pass": "boundary",
+  "pass_label": "边界与异常",
+  "channel": "/side",
+  "session": {
+    "bot_id": "session-899ec67e-995a-4ac5-a7d9-e234f76416d2",
+    "side_entry_id": "8bebb31a-0bbe-451a-bc0a-ed74d563b805",
+    "isolation_note": "三次 /side 查询复用同一侧会话缓存；上下文未完全隔离，token 输入逐遍递增可证。"
+  },
+  "usage": {
+    "call_key": "live:24db53a1-0c41-4f1c-8b9d-c5f4f43358b7",
+    "input_tokens": 8545,
+    "cache_read_tokens": 40192,
+    "cache_write_tokens": 0,
+    "output_tokens": 2327,
+    "source": "C:\\Users\\Administrator\\.dsh\\bot\\usage.sqlite calls(time, kind='side')"
+  },
+  "findings": [
+    {
+      "finding_id": "BOUNDARY-001",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§5.1 订单状态；§5.3 步骤 3–5；§6.1 `SalesOrderLine`",
+      "evidence": "订单只有 `procuring → received → allocated`，未定义分批到货、分批分配的推进条件。分配失败后停在 `received`，但未说明能否继续收货并重试；订单行也只列了一个 `batch_id`。",
+      "question": "部分到货后订单停在哪？同一行能否由多个批次补齐？余额不足后如何恢复？",
+      "acceptance": "用“订 10 册、先到 6 册、再到 4 册”验证各步状态、批次归属和可出库数量。若不支持分批，明确拒绝条件和恢复入口；不得在未满足分配条件时推进到 `shipped`。",
+      "human_screen": {
+        "decision": "keep",
+        "group": "G-08 分批到货与分配",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "BOUNDARY-002",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§5.1 取消规则；§5.2 `returned`；§6.2 权限矩阵",
+      "evidence": "确认后取消须走取消单并释放占用，但状态机未定义取消后的状态或释放失败后的处理。出库后规定只能退货，`returned` 又标为可选；权限矩阵未列取消或退货。",
+      "question": "取消在哪一步生效，失败后从哪里重试？退货若不在本期，出库后的退货请求如何处理？",
+      "acceptance": "验证取消成功后不能再出库，重试不会重复释放，释放失败时不会显示取消已完成。若本期支持退货，明确操作权限并验证仅回原池；若不支持，明确拒绝且不改库存。",
+      "human_screen": {
+        "decision": "merge",
+        "group": "G-05 取消与退货权限",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "BOUNDARY-003",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§3.1 `InventoryPool`；§5.2 `outbound`；§6.1 核心对象；§8.2 批次强约束",
+      "evidence": "池键包含 `book_id + org_id + pool_type + batch_id`，但出库验收只覆盖缺 `batch_id` 或订单类型错误，未覆盖批次存在、却与订单行分配或库存池维度不匹配的情形。",
+      "question": "出库时如何核对订单组织、订单行图书、已分配批次和 `LIB_BATCH` 目标池一致？",
+      "acceptance": "用同一 ISBN 验证正确池出库成功；对错组织、错图书、非 `LIB_BATCH`、同组织同书但未分配的批次分别拒绝。拒绝时不写库存流水、不改任何池余额或订单状态。",
+      "human_screen": {
+        "decision": "keep",
+        "group": "G-09 批次维度一致性",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "BOUNDARY-004",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§5.2 `available`／`allocated`／`outbound`；§7 批次余额不足；§8.2 批次强约束",
+      "evidence": "预占可以写负向流水，出库也写负向流水；同时规定余额等于流水累计、出库后余额等于入库减出库。未定义预占结转口径，也未定义两个不同订单并发争用同一批次时的结果。",
+      "question": "实物余额和可分配量分别如何计算？预占转出库或释放时如何避免重复扣减、重复释放和超分配？",
+      "acceptance": "入库 10 册、预占 6 册时，可分配量为 4 册；出库后实物余额为 4 册，不再多扣 6 册。另验两个订单各抢 6 册时不超分配，失败请求不留下部分占用。",
+      "human_screen": {
+        "decision": "merge",
+        "group": "G-03 预占结转与重复扣减",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "BOUNDARY-005",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§3.1.8 只读查询；§6.1 核心对象；§6.2 权限矩阵；§8.6 权限隔离",
+      "evidence": "跨组织默认拒绝已明确，管理员也不例外。验收只写订单与库存的跨组织读写，未说明按批次、ISBN 或单据引用查询时如何判定组织归属；`LibraryBatch` 和 `StockMovement` 也未直接列出 `org_id`。",
+      "question": "各查询入口以哪条关联判定组织归属？关联缺失或不一致时如何处理？",
+      "acceptance": "普通用户和无显式授权的管理员均不能通过批次、ISBN、流水或应收引用读到他组织记录；集合查询不混入他组织数据，明确指向他组织的请求返回 `403` 并留审计。归属无法确定时不返回业务数据。",
+      "human_screen": {
+        "decision": "keep",
+        "group": "G-10 跨组织查询隔离",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "BOUNDARY-006",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§5.1 `received`／`shipped`；§7 重复到货；§8.7 幂等",
+      "evidence": "重复到货要求返回原结果，验收仅检查流水条数；未定义幂等键作用域、同键不同内容、同一业务单据换键重试，也未说明入池或扣减后、状态保存前中断如何恢复。",
+      "question": "哪些请求算同一次操作？如何保证流水、余额、单据状态和重试结果一致？",
+      "acceptance": "覆盖同键同内容并发、同键不同内容、同一业务操作换键重试，以及流水写入与状态更新之间中断。重试后只保留一次业务效果；冲突请求明确返回，不静默沿用不相符的结果。",
+      "human_screen": {
+        "decision": "keep",
+        "group": "G-11 幂等与中断恢复",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "BOUNDARY-007",
+      "severity": "minor",
+      "severity_raw": "medium",
+      "sourceSection": "§5.1 `closed`；§5.3 步骤 6；§7 应收差异；§8.5 应收可对平",
+      "evidence": "`closed` 定义为已生成应收草稿、允许结算；差异路径只规定写差异单、不改原单，未注明有差异的草稿是否也能触发关单或结算。",
+      "question": "有差异时订单和草稿各停在哪？重试生成草稿会复用原差异单，还是另开一张？",
+      "acceptance": "分别验证对平与不对平时的订单状态、草稿状态和结算权限；差异路径保留原单金额，重复请求不产生重复草稿或差异单。",
+      "human_screen": {
+        "decision": "keep",
+        "group": "G-12 应收差异与关单",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "BOUNDARY-008",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§3.2 迁移范围；§4.2、§4.7；§7 迁移失败及回滚原则；§8.8 迁移安全",
+      "evidence": "失败表要求“回滚 migration”，总原则却写“只回滚代码/配置”。验收要求关闭双写后旧链路仍可读，但未定义已部分回填或两边写入不一致时保留哪边、如何对账。实际可执行的回滚动作信息不足。",
+      "question": "staging 中哪些改动可回滚？部分回填或双写不一致后，如何恢复旧读路径并核对数据？",
+      "acceptance": "在 staging 分别验证回填中断、双写单边失败和关闭双写。旧路径可读，未完成数据有明确处置，对账差异可定位且不被静默抹平；保留审计和差异单，不触发生产迁移或切读。",
+      "human_screen": {
+        "decision": "keep",
+        "group": "G-13 迁移回滚与对账",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "BOUNDARY-009",
+      "severity": "minor",
+      "severity_raw": "medium",
+      "sourceSection": "§4.6；§5.1 `procuring`；§5.3 步骤 2–3；§9 D2",
+      "evidence": "采购与收货路径要求采购单携带 `order_type`、`batch_no` 占位，但 D2 仍待确认现有采购单是否有这两个字段，主链路未给出不具备字段时的停止条件。",
+      "question": "D2 未确认或字段不支持时，流程停在哪一步？已有采购结果但缺关联时如何处理？",
+      "acceptance": "字段能力未确认且无已确认的替代关联时，流程明确阻断，不把订单标为已成功下采购单，也不按 ISBN 猜测目标批次或库存池。",
+      "human_screen": {
+        "decision": "merge",
+        "group": "G-02 采购单字段与批次关联",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "BOUNDARY-010",
+      "severity": "minor",
+      "severity_raw": "medium",
+      "sourceSection": "§4.5；§7 MARC 字段不完整；§8.4 MARC 可下发；§9 D3",
+      "evidence": "无可用书目源时只做适配器骨架，但失败表只覆盖字段不完整；样例字段完整即可生成 `READY`，未区分样例就绪与试点来源未确认。",
+      "question": "来源未确认或不可用时，系统的状态和导出行为是什么？如何区分样例 `READY` 与试点可下发？",
+      "acceptance": "分别验收来源不可用、字段缺失、脱敏样例完整三种情形；前两种不生成可供试点下发的记录，样例就绪不计为试点下发能力。",
+      "human_screen": {
+        "decision": "merge",
+        "group": "G-04 MARC 样例与试点下发",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    }
+  ],
+  "raw_answer_sha256": "8f46e9ccc0c89e1bccdafc82b091b144a80a2af375823d2c9aac703c330b78b7",
+  "answer_chars": 3454
+}

@@ -1,0 +1,77 @@
+{
+  "task_id": "GULI-GASLI-010",
+  "attempt_id": "A01",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "marketing_templates 表字段与验收标准逐项一致（scope/tenant_id/store_id/biz_type/scene/title/body/placeholders_json/status/sort/creator_id/image/media_json/timestamps）",
+    "内置种子覆盖 generic 八场景及 repair/wash/fine/pet/hair/market 对口初稿，tenant_id/store_id 为空",
+    "场景键 opening/promo/festival/recall/member_day/invite/new/notice 与验收标准一致",
+    "index 保留 staff 只读，写操作路由挂 role:owner,mgr",
+    "审计动作 material.create/update/toggle/copy 齐备",
+    "内置只读、另存私有副本、停用置 off 不物理删除，均有实现",
+    "占位变量七固定项与自动回填店名/地址/电话、手填其余，与事实源一致",
+    "团购 note 回填入口仅回填文本、人工确认发出，未代发/群发",
+    "image/media_json 仅建空列预留，无上传入口，符合纯文本边界",
+    "未触碰积分/卡券/优惠券/团购交易/退款/对账/结算、Fresns、企微 ISV、便民模块"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "da65df37-482a-4e0a-99e5-e9cbe17e416b",
+  "finish_reason": "stop",
+  "prompt_sha256": "2C25490387A930EC2A695CFAA8E45951E36DE4942457519CA4EAFB6CE0F96B42",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-010\\A01\\out\\2026_12_13_000006_marketing_templates.php",
+      "name": "2026_12_13_000006_marketing_templates.php",
+      "bytes": 8797,
+      "sha256": "DD6E3AFF6647EA44E5405D87B2A3F20B2421224B094B12EEEF489D60E601F435",
+      "mtime": "2026-12-13T18:26:38+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-010\\A01\\out\\MaterialController.php",
+      "name": "MaterialController.php",
+      "bytes": 11215,
+      "sha256": "4919D0430CE3311BE45B65C007D221DA2B4E0F8C9AB36AA1AD02DBD36BF21EB0",
+      "mtime": "2026-12-13T18:26:38+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-010\\A01\\out\\materials__index.blade.php",
+      "name": "materials__index.blade.php",
+      "bytes": 10717,
+      "sha256": "6EFDCE62F5AB960CF242A2ACFBB260BC8AA01B4DCFA0DF94888E468D756A3C9B",
+      "mtime": "2026-12-13T18:26:38+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-010\\A01\\out\\GroupCampaignController.php",
+      "name": "GroupCampaignController.php",
+      "bytes": 10862,
+      "sha256": "E1CEF40D521986A5083C79FB1BCB8A0F49B44DA4B16DAA267614C05C501A32A7",
+      "mtime": "2026-12-13T18:26:38+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-010\\A01\\out\\group__campaigns.blade.php",
+      "name": "group__campaigns.blade.php",
+      "bytes": 10853,
+      "sha256": "404CAF693E70CC37F643B74CCCC5FA690460752183F0129149D5E5C397AA8952",
+      "mtime": "2026-12-13T18:26:38+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-010\\A01\\out\\layouts__app.blade.php",
+      "name": "layouts__app.blade.php",
+      "bytes": 7256,
+      "sha256": "204B89BBD18918913C9F20396A2DC16D241C96C4F9D5FBE82A967B0FCA9E9B47",
+      "mtime": "2026-12-13T18:26:38+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-010\\A01\\out\\routes__web.php",
+      "name": "routes__web.php",
+      "bytes": 13237,
+      "sha256": "E93FD89A57F22D16C3E4A3523231D327ACA7512F3F132E9536F05F8F09DA6E60",
+      "mtime": "2026-12-13T18:26:38+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-13T18:27:14+08:00"
+}

@@ -1,0 +1,70 @@
+{
+  "task_id": "GULI-GASLI-012",
+  "project_id": "GULI-GASLI",
+  "task_type": "code",
+  "title": "R3-① 行业模板泛化：枚举/文案收口字典、补 generic 行业与通用属性骨架",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R3-01-行业模板泛化-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R3-01-行业模板泛化-设计稿.md": "9DCF2F90101F9D3733B770D11F42A62E346F3EBA502ACF20435BEB78C0B46758",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "字典补种子：新增 tobacco 名烟名酒、flower 花店（均 generic）入 biz_types，insertOrIgnore 不回灌既有数据；generic 行业补最小 fields_json 骨架（text/date/select/number 占位）；items_json 仍留空骨架；既有 repair/wash/fine/pet/hair/market 编码与数据不动",
+    "枚举与文案收口：MaterialController 去掉硬编码 BIZ_TYPES 常量，改读 BizTypeService::codes()，通用兜底项保留；MemberAppController::storeInfo() 行业展示名改读字典 labels()，未知编码回落门店会员；控制器与 Blade 不再硬编码行业枚举/标签数组",
+    "generic 档案通用属性：CustomerController::store() 对 profile_kind=generic 按字典 fields_json 白名单收 extra[...] 键值（text/date/select/number），白名单外键一律丢弃，空值不落键，调 ProfileExtraService::remember(...,\"generic\",...)；日期按类型校验，下拉必须命中 options",
+    "视图泛化：customers/create generic 段按 fields_json 渲染通用输入（extra[<key>] 命名）；customers/show generic 段按 fields_json 回显 profile_extra 已存值，未存显示 —；index 档案名列标签读字典；vehicle/pet 既有表单与主表写入路径保持不变",
+    "回落与兼容：字典外编码经 BizTypeService::resolve() 回落 market；既有车辆/宠物档案建档、校验、展示回归不破坏，不抛 500",
+    "自测：改动文件 php -l 全过；迁移 DONE；generic 建档落 profile_extra、白名单外键不落库；建档/列表/详情三视角 GET 200；vehicle/pet 既有路径回归正常",
+    "边界：不建任何行业专属主表，不改 vehicles/pets 既有列与历史数据；不做会员端 uni-app 页面与 generic extra 回传；不补服务项目定价目录；不动团购/支付/退款/对账/分账/积分/卡券/优惠券/预约排班/订阅消息；不接短信/企微 ISV；不动信息线 Fresns，两线无互推互通；不新增分销/佣金"
+  ],
+  "checks": [
+    {
+      "type": "json_has_keys",
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "dict_seed",
+        "enum_labels",
+        "generic_extra",
+        "views_render",
+        "boundary_respected"
+      ]
+    }
+  ],
+  "depends_on": [
+    "GULI-GASLI-011"
+  ],
+  "weight": "heavy",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-13T19:38:46+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

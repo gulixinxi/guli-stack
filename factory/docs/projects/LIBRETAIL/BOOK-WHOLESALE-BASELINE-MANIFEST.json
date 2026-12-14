@@ -1,0 +1,1149 @@
+{
+ "record_id": "BOOK-WHOLESALE-BASELINE-MANIFEST-20261127",
+ "root": "D:\\guli\\projects\\book-wholesale",
+ "generated_at": "2026-11-27T06:59:00+08:00",
+ "file_count": 228,
+ "total_bytes": 761431,
+ "files": [
+  {
+   "path": ".claude/settings.local.json",
+   "size": 71,
+   "sha256": "D47EC99065A3768A0AA9550FD00A3C9D158418041C303C11F393A1824BB1B034"
+  },
+  {
+   "path": "book-admin/.dockerignore",
+   "size": 29,
+   "sha256": "4DDC7F952E52B285C0F300FD61FC1C1B77A5B338DC2E6251887B886C9DEF4384"
+  },
+  {
+   "path": "book-admin/.gitignore",
+   "size": 253,
+   "sha256": "FE718E7BABB14F3CBAD2D97F08889B9CE5215ED3FE0E43B2B8CFBFB3B9B844E8"
+  },
+  {
+   "path": "book-admin/.serena/.gitignore",
+   "size": 28,
+   "sha256": "441F89B8BBA2252C9F7797EBC2FCA741B760712E1C8261A7AD5C282175DD52F2"
+  },
+  {
+   "path": "book-admin/.serena/project.local.yml",
+   "size": 407,
+   "sha256": "EF276846AADFE759D8C0BAD4DF62E49D0B4E5BD8A18A08238510AD7D3BA30416"
+  },
+  {
+   "path": "book-admin/.serena/project.yml",
+   "size": 8785,
+   "sha256": "0C6E71861EAEFC7FC9F62B98C66F78247602561E0C3EBB109BAE9356EA33A476"
+  },
+  {
+   "path": "book-admin/.vscode/extensions.json",
+   "size": 39,
+   "sha256": "70D56B550E796E3EA92922763AE03037A1A94596FDA9D737982C75F6A20E88DD"
+  },
+  {
+   "path": "book-admin/Dockerfile",
+   "size": 287,
+   "sha256": "4549F8B4ED527A580ABB0F640A2081B25DCA7B937289BC1A62D5F1D5733DEFAC"
+  },
+  {
+   "path": "book-admin/index.html",
+   "size": 360,
+   "sha256": "CBC72B8A3D5416EFD1C4275C9BA92803FBB915F423E1F7079B6831E91E862E7A"
+  },
+  {
+   "path": "book-admin/nginx.conf",
+   "size": 571,
+   "sha256": "2B43A221A39C8F2A7B12A9AE00B7E963471AF195E20BD208FED6D4660D0565B4"
+  },
+  {
+   "path": "book-admin/package.json",
+   "size": 695,
+   "sha256": "90A0F25DE2F27EDB0EF412DBF403F339164130569D886C486079FE647D0414A9"
+  },
+  {
+   "path": "book-admin/public/favicon.svg",
+   "size": 9522,
+   "sha256": "61BC9A161DE58248288E6905425D7180F0624C2865007B97D763FDAC12043A66"
+  },
+  {
+   "path": "book-admin/public/icons.svg",
+   "size": 5031,
+   "sha256": "B45FA506195CFCDEF406BA9F0C77B36DDC1A7C224040926EC70ABC2FDEA7B93A"
+  },
+  {
+   "path": "book-admin/README.md",
+   "size": 442,
+   "sha256": "7CDF486B009CC44709F0B33E45F2A2007F37E5F46AC98FE2AAB46C8129318929"
+  },
+  {
+   "path": "book-admin/src/api/auth.ts",
+   "size": 259,
+   "sha256": "E580FAE0373F2C933E8AC757DB97F7FC9F4635C5F4F5A47B6AF08DA22947E9E1"
+  },
+  {
+   "path": "book-admin/src/api/books.ts",
+   "size": 869,
+   "sha256": "4FE596CCD779181C167ECF714EA38632A9A25B2CC25769CDA43347F6DB1F6D22"
+  },
+  {
+   "path": "book-admin/src/api/categories.ts",
+   "size": 716,
+   "sha256": "49E4DA8EB4F8BA4A960B00EEC4EECF4EA3F26E503DA1B7868FCC7C3AFDA8C72A"
+  },
+  {
+   "path": "book-admin/src/api/comparisons.ts",
+   "size": 754,
+   "sha256": "BF8D683F762F85837396B88E929A5FCD742580A3A276B461D4C0D0CBF41748FC"
+  },
+  {
+   "path": "book-admin/src/api/notifications.ts",
+   "size": 730,
+   "sha256": "EFA5C2DC55BDDDDFE801F1F773B8EC0EFF51EE3531311B258128DA50F83BF473"
+  },
+  {
+   "path": "book-admin/src/api/purchase-orders.ts",
+   "size": 1539,
+   "sha256": "AC372F588F9048493043F4EA09B83398DEA060A7F4D3B97695337C3274DE102C"
+  },
+  {
+   "path": "book-admin/src/api/purchase-plans.ts",
+   "size": 1255,
+   "sha256": "37255E9B26850D3C90914177970BB039AB9FA890E07D5AB81AEE6F4280A5DB39"
+  },
+  {
+   "path": "book-admin/src/api/purchase-receipts.ts",
+   "size": 1764,
+   "sha256": "A8694CFD8CC4A9C6F63BEDA967B7F8B4F3EDF42AC71E1B0622122828300E3307"
+  },
+  {
+   "path": "book-admin/src/api/roles.ts",
+   "size": 663,
+   "sha256": "814DB3AC5E4F0B91712ABD21091C69D10013C77956B7AE83236AFAC415403F85"
+  },
+  {
+   "path": "book-admin/src/api/supplier-api-configs.ts",
+   "size": 982,
+   "sha256": "38917C6EF4A90B29E6AFD12BC97ABAA4D5D4677E2555FA4A7304831B0AC87557"
+  },
+  {
+   "path": "book-admin/src/api/supplier-catalogs.ts",
+   "size": 3884,
+   "sha256": "60BB3E1FD58358DB08DCDD3A93D8B91F9214DAA230AEC7D1D57617FBA32748A4"
+  },
+  {
+   "path": "book-admin/src/api/supplier-users.ts",
+   "size": 1026,
+   "sha256": "B4CBA6E6C574DE3C458DC28727F8E12E914EBF91012453BB3644D616A27A6757"
+  },
+  {
+   "path": "book-admin/src/api/suppliers.ts",
+   "size": 907,
+   "sha256": "2B098D1A619CA71FCAB92A084AA4015D05FA184D666A0868032BD29A49C28018"
+  },
+  {
+   "path": "book-admin/src/api/users.ts",
+   "size": 1079,
+   "sha256": "66F6947B01EB5F4B6D32C3471339EB9D3E24840DA9BBE09D8EEDAFD58367536A"
+  },
+  {
+   "path": "book-admin/src/App.vue",
+   "size": 41,
+   "sha256": "656E64166110B11CC4DA47778D5605A4A495F10D30335172102F105D4B8B33A2"
+  },
+  {
+   "path": "book-admin/src/assets/hero.png",
+   "size": 44919,
+   "sha256": "72A860570EDDF1DD9988F26C7106C67BE286BC9F2FD3303C465CE87EDB1AE6CD"
+  },
+  {
+   "path": "book-admin/src/assets/vite.svg",
+   "size": 8709,
+   "sha256": "5BE21ACD42EB7B896E517F4E0F0F11EB5C5D9E54FBBCEBE9453F033008FCCA6F"
+  },
+  {
+   "path": "book-admin/src/assets/vue.svg",
+   "size": 496,
+   "sha256": "5532DB34F1C52841881BAB8AECA6C3E8D092BD21A689A65F4D8F8CF8041EEF9D"
+  },
+  {
+   "path": "book-admin/src/auto-imports.d.ts",
+   "size": 4640,
+   "sha256": "EB3519B5B5A59F3F79438485673DEFE7DCD3AB3CE3DB756629F490ECAF69FB22"
+  },
+  {
+   "path": "book-admin/src/components.d.ts",
+   "size": 3169,
+   "sha256": "61A8B36B7BDCB923407EBF064625DAB6D70B640C3F71652E75B1374D38F068AF"
+  },
+  {
+   "path": "book-admin/src/env.d.ts",
+   "size": 38,
+   "sha256": "65996936FBB042915F7B74A200FCDDE7E410F32A669B1AB9597CFAA4B0FADDB5"
+  },
+  {
+   "path": "book-admin/src/layouts/MainLayout.vue",
+   "size": 8997,
+   "sha256": "C97FED395182A68D78B663B104B7D652569EC04AF40DFA5829BE9DA7317EF67F"
+  },
+  {
+   "path": "book-admin/src/main.ts",
+   "size": 586,
+   "sha256": "D9E5C7ACD62CFF511DE26DC55C119AFF394432920C7C2F6A67F723A4CEA7671D"
+  },
+  {
+   "path": "book-admin/src/router/index.ts",
+   "size": 6127,
+   "sha256": "E8457FA0789BEF02E5CAB65B7F8962ED9DBB5DA630432657C786EACCF68E0F22"
+  },
+  {
+   "path": "book-admin/src/stores/auth.ts",
+   "size": 741,
+   "sha256": "E83B9397C8C429CAAC96CD60600222C61981988E1777EEA542833C47DBE6EE5C"
+  },
+  {
+   "path": "book-admin/src/types/index.ts",
+   "size": 420,
+   "sha256": "516BAB76EE3E153341557A6F2FB3E1742F2D63CF1D2E6EA2D9597D3427E009EA"
+  },
+  {
+   "path": "book-admin/src/utils/request.ts",
+   "size": 1308,
+   "sha256": "2FAE43DA099A3F03A18B8196DC4D11B92C474254E9017542F7C6B8958C856911"
+  },
+  {
+   "path": "book-admin/src/views/auth/LoginView.vue",
+   "size": 2619,
+   "sha256": "085E2CFFB915FA1243C5D94DBFD7A525D98AD4FD02215AF8442709421A5C4A82"
+  },
+  {
+   "path": "book-admin/src/views/books/BookListView.vue",
+   "size": 8784,
+   "sha256": "C0852DD522F6B910478724764006F372CCCFEDD12E4FACCC82A9DEA167449185"
+  },
+  {
+   "path": "book-admin/src/views/categories/CategoryListView.vue",
+   "size": 5357,
+   "sha256": "06952CFA42A5006BFFBC08060126569D127A7745B102C1FBA9016495E176F88D"
+  },
+  {
+   "path": "book-admin/src/views/comparisons/ComparisonView.vue",
+   "size": 23104,
+   "sha256": "47F39166DD9A41ECE1C712157D91C9050F3F7794CB56CF944A1207508D7FC106"
+  },
+  {
+   "path": "book-admin/src/views/dashboard/DashboardView.vue",
+   "size": 3540,
+   "sha256": "ADF0D07C0F960EF32D6A49E827E4AAF8190AD42351B0E24FE974E54CA7AF3BB1"
+  },
+  {
+   "path": "book-admin/src/views/purchase-orders/PurchaseOrderDetailView.vue",
+   "size": 6834,
+   "sha256": "1401F8B5E9619DF65FD636857751E9BC0D462A1FEEEE47BECC36237102DCB30D"
+  },
+  {
+   "path": "book-admin/src/views/purchase-orders/PurchaseOrderFormView.vue",
+   "size": 9435,
+   "sha256": "19A1C9E1716367C77140B08AE9C93468354E32245186DB9924CA70BE0A395E96"
+  },
+  {
+   "path": "book-admin/src/views/purchase-orders/PurchaseOrderListView.vue",
+   "size": 5263,
+   "sha256": "D541ACA40C64A09FEA5C1D68899E54E2C700BC2EECCB03B7BD0E5CD29122CC2C"
+  },
+  {
+   "path": "book-admin/src/views/purchase-plans/PurchasePlanDetailView.vue",
+   "size": 11559,
+   "sha256": "C0DAB2F291283B10E89A8127AE828017C888AA77A92AB5D23CFC079B7F908DDA"
+  },
+  {
+   "path": "book-admin/src/views/purchase-plans/PurchasePlanFormView.vue",
+   "size": 7630,
+   "sha256": "9A4F120CBA6F335F2A3ECB90C18CDF06EFE87A08F0A03B418791845CA000BE81"
+  },
+  {
+   "path": "book-admin/src/views/purchase-plans/PurchasePlanListView.vue",
+   "size": 6049,
+   "sha256": "720789044D86CBA76CB34FDC43D83A730A3F926724625AC347C5A06D83D8BE8D"
+  },
+  {
+   "path": "book-admin/src/views/purchase-receipts/PurchaseReceiptDetailView.vue",
+   "size": 4360,
+   "sha256": "E8C531C38463F957B2FB255C99D2A6D9329A05767E98C01699373DDC8DD1B82D"
+  },
+  {
+   "path": "book-admin/src/views/purchase-receipts/PurchaseReceiptFormView.vue",
+   "size": 5183,
+   "sha256": "D95A1FDB81B25901152DFD7309C4CF4F75D26A0061709CF58BC946ABEF31E2E9"
+  },
+  {
+   "path": "book-admin/src/views/purchase-receipts/PurchaseReceiptListView.vue",
+   "size": 4172,
+   "sha256": "07ECE0B311DAD5A9500B345F9CD74FA764F5B7C3F3DDA0418A236FD784F9BE38"
+  },
+  {
+   "path": "book-admin/src/views/roles/RoleListView.vue",
+   "size": 4596,
+   "sha256": "47CBE45009CADA43366BBA578C672DC53FBED506A5F5BF258F0FDB7CC8CC6421"
+  },
+  {
+   "path": "book-admin/src/views/supplier-api-configs/SupplierApiConfigListView.vue",
+   "size": 7657,
+   "sha256": "F97C5F095AE66CB5E647CB7E5E757EAFA18D9C346C724B64E1B22C7A03614F00"
+  },
+  {
+   "path": "book-admin/src/views/supplier-catalogs/ColumnMappingDialog.vue",
+   "size": 6328,
+   "sha256": "3C22819FF7E0E75A2C03FDF40A0C5A47BA6F5B9D8990EA4D09A359C30FCE30EE"
+  },
+  {
+   "path": "book-admin/src/views/supplier-catalogs/SupplierCatalogDetailView.vue",
+   "size": 9148,
+   "sha256": "2EE42CFD87D702EC6B6BF7B49B9673DD8994079FCBF0BC26DBC2AD26443192BF"
+  },
+  {
+   "path": "book-admin/src/views/supplier-catalogs/SupplierCatalogListView.vue",
+   "size": 12232,
+   "sha256": "B6C43A3A1BD5F5394CA8ECECFD794C74CEF7F9E5307E59628B37E5315128E08F"
+  },
+  {
+   "path": "book-admin/src/views/supplier-users/SupplierUserListView.vue",
+   "size": 7100,
+   "sha256": "23EBFFDE0E67AFB7EA4D14B8A28F3BD953E18069B0F6102F54EF2F59DE3E58CC"
+  },
+  {
+   "path": "book-admin/src/views/suppliers/SupplierListView.vue",
+   "size": 7632,
+   "sha256": "25BA7E76163B0ABE21BBB24DCD1C9A6A883C9AB037C60B95F1ACEA36F30E306D"
+  },
+  {
+   "path": "book-admin/src/views/users/UserListView.vue",
+   "size": 9849,
+   "sha256": "08A3F15ED78D1340C37D58ACF0EBEBDBA8B9597CCB9FA31D88CA4B1B2381167F"
+  },
+  {
+   "path": "book-admin/tsconfig.app.json",
+   "size": 519,
+   "sha256": "5FAD34334219173301214A88842F0CDB3A281576F4AC4034526A221A729632EE"
+  },
+  {
+   "path": "book-admin/tsconfig.json",
+   "size": 119,
+   "sha256": "770B4140BBB581E2DFD9EA9946FFC9C75A1D86BA7D2DB5F77C83E37CBDF9D808"
+  },
+  {
+   "path": "book-admin/tsconfig.node.json",
+   "size": 653,
+   "sha256": "C3DD0FB522FEBA3596713F51B95BD53D781D845D24AEDBFA2AC093D8B39C5120"
+  },
+  {
+   "path": "book-admin/vite.config.ts",
+   "size": 856,
+   "sha256": "D1178B0F5B72104A8FAA4D67034C1198DA53B54DF0B3BC6344BEB0EE24F5CDAA"
+  },
+  {
+   "path": "book-server/.dockerignore",
+   "size": 29,
+   "sha256": "4DDC7F952E52B285C0F300FD61FC1C1B77A5B338DC2E6251887B886C9DEF4384"
+  },
+  {
+   "path": "book-server/.env",
+   "size": 301,
+   "sha256": "11A48F15EC8C3F2C4E99BA2252437EA8A9E68265D4E65A9FAF9549A728D21C9B"
+  },
+  {
+   "path": "book-server/.env.example",
+   "size": 295,
+   "sha256": "3DC9832181451D2914A19D2BB6C63D54A36ED1292891D33A62F24D5CDEBFBAAA"
+  },
+  {
+   "path": "book-server/.spec-workflow/templates/design-template.md",
+   "size": 2573,
+   "sha256": "E024BE3B1CE768A4DF283CB0179D6CBFE3F0EF04ABCFE0C9FBD37EAB6C6BC54B"
+  },
+  {
+   "path": "book-server/.spec-workflow/templates/product-template.md",
+   "size": 1527,
+   "sha256": "5193989B1FF0D6B265E1EEC448DF083DCAAC10C5A0F5B3710728CB16B683030C"
+  },
+  {
+   "path": "book-server/.spec-workflow/templates/requirements-template.md",
+   "size": 1302,
+   "sha256": "C754EF4271566FAB771802A837B9235C90B37BE8481CA9B422B140DE2CA93D33"
+  },
+  {
+   "path": "book-server/.spec-workflow/templates/structure-template.md",
+   "size": 4581,
+   "sha256": "1B789934173EA8B876397CE1BF4249204B63C7445F705ABC865C37239DDF3C58"
+  },
+  {
+   "path": "book-server/.spec-workflow/templates/tasks-template.md",
+   "size": 13804,
+   "sha256": "3524A70535ED6A1670A5211B1CC1BE9C432C5D29DE9F8BA57C267F20E289D481"
+  },
+  {
+   "path": "book-server/.spec-workflow/templates/tech-template.md",
+   "size": 4338,
+   "sha256": "6C3536A10F3DAC842904ADB165508C00B37B249AB1332E7202B62828C02880E2"
+  },
+  {
+   "path": "book-server/.spec-workflow/user-templates/README.md",
+   "size": 2398,
+   "sha256": "BF25567D43B71EDDF05FE7C0038FD67846F33A7DB877C8CB6D12C67BF45132BF"
+  },
+  {
+   "path": "book-server/book-supply-platform-backend@1.0.0",
+   "size": 0,
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+  },
+  {
+   "path": "book-server/Dockerfile",
+   "size": 386,
+   "sha256": "A6D349B627B51D84D499F1211D1DE8C0871EA35CB63F15BB1AD6A9AF4A435F88"
+  },
+  {
+   "path": "book-server/nest",
+   "size": 0,
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+  },
+  {
+   "path": "book-server/nest-cli.json",
+   "size": 171,
+   "sha256": "BCB15E3049FF5D131762D2BFE3A6F917C3C64C83AC772467A4073975CD423B5B"
+  },
+  {
+   "path": "book-server/node",
+   "size": 0,
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+  },
+  {
+   "path": "book-server/npm",
+   "size": 0,
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+  },
+  {
+   "path": "book-server/npx",
+   "size": 0,
+   "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+  },
+  {
+   "path": "book-server/package.json",
+   "size": 1491,
+   "sha256": "C1C69F56D84CE801EAFB75E79F6A5888032CA437F472A11A72B99BE2A03C0192"
+  },
+  {
+   "path": "book-server/prisma/schema.prisma",
+   "size": 31120,
+   "sha256": "E766E573D73E3DBB66C184639974E4666ADFD0B542D8B48D8319435C1A0FE2C5"
+  },
+  {
+   "path": "book-server/prisma/seed.ts",
+   "size": 9096,
+   "sha256": "F34B41D3612CEA406ED10A5A3817B14063760E24A5E835839B969EC20CBA9642"
+  },
+  {
+   "path": "book-server/scripts/clear-plan-data.ts",
+   "size": 902,
+   "sha256": "D9732777D68E3E8994C0850F33F69D2040521C9FE888F75A9434424662F8578B"
+  },
+  {
+   "path": "book-server/src/app.module.ts",
+   "size": 1764,
+   "sha256": "7027C16534F73F0B8D5091B2014FC299DAA6DE1D7B481657BC54BF9BE2BBD5E4"
+  },
+  {
+   "path": "book-server/src/auth/auth.controller.ts",
+   "size": 2148,
+   "sha256": "1AE94964E16E979DEABDF15491C84E28F2B3E10E3B2405C4D8FC824E919F2B22"
+  },
+  {
+   "path": "book-server/src/auth/auth.module.ts",
+   "size": 967,
+   "sha256": "EED50169E828DF63212949CA3544657F32FDDA3CEC732D05BB7CFC9AD7C9D967"
+  },
+  {
+   "path": "book-server/src/auth/auth.service.ts",
+   "size": 5212,
+   "sha256": "330282F5359F6406F32D5004DCEDF62BB0D978A591F2990BFB5A07672C06A703"
+  },
+  {
+   "path": "book-server/src/auth/dto/login-response.dto.ts",
+   "size": 377,
+   "sha256": "0DC47BC6ED39A873451979DE3EAE847F79560900A662D02D2CD147672ABE888C"
+  },
+  {
+   "path": "book-server/src/auth/dto/login.dto.ts",
+   "size": 470,
+   "sha256": "E79A2790FF2542F59136EEA7CD6009664C01E21B34ADB9BF59CA46327559EB1B"
+  },
+  {
+   "path": "book-server/src/auth/strategies/jwt.strategy.ts",
+   "size": 1045,
+   "sha256": "6C3B82464FB4999977EF285CEB88F7683AC758DA1E81ABF30E243348E0F305A8"
+  },
+  {
+   "path": "book-server/src/books/books.controller.ts",
+   "size": 1602,
+   "sha256": "D10213CCC0A922EE0B728B633AEC765BCEF201B1144110DE6AA92A5EDDB7DF1B"
+  },
+  {
+   "path": "book-server/src/books/books.module.ts",
+   "size": 275,
+   "sha256": "78397C5E6CF3B7AE4EB260FA83124CF51C88CC134F324A0F3CD4656CD98EC3AE"
+  },
+  {
+   "path": "book-server/src/books/books.service.ts",
+   "size": 4486,
+   "sha256": "F4C4FD8FA6DD29FC26B5BB642CEE1F359727DEC4264EB460D90A744B3EB8BBF3"
+  },
+  {
+   "path": "book-server/src/books/dto/create-book.dto.ts",
+   "size": 2176,
+   "sha256": "7CF4D3C4E78D99B2CECC840DBA0C8E6CC417451F47929FEC5D45C8B292C6F4F7"
+  },
+  {
+   "path": "book-server/src/books/dto/query-book.dto.ts",
+   "size": 1225,
+   "sha256": "567491B5E35752D0ACF2DA31C6715F2CE2E330175E23280AE44096C5CDA62788"
+  },
+  {
+   "path": "book-server/src/books/dto/update-book.dto.ts",
+   "size": 1758,
+   "sha256": "6EAEE709EF76C2C7A80EC01AD95EFF82B5DE9A920D4271D02BEF5F408E46E40C"
+  },
+  {
+   "path": "book-server/src/categories/categories.controller.ts",
+   "size": 1986,
+   "sha256": "08A268008AB49AC34F65935D6E2B8E1849EC3B7C6EE5ED483BF4F3843C4E6100"
+  },
+  {
+   "path": "book-server/src/categories/categories.module.ts",
+   "size": 315,
+   "sha256": "0256245C12F5A7184738A46BE9C2460BDC343CD6BDC76F76B9CE0AA6821512EA"
+  },
+  {
+   "path": "book-server/src/categories/categories.service.ts",
+   "size": 6194,
+   "sha256": "39EC1BEF7DA4108AD3E0E9EB08CEE5AF2ED64EDDE7AF6E08CAAF7897FD643898"
+  },
+  {
+   "path": "book-server/src/categories/dto/create-category.dto.ts",
+   "size": 1419,
+   "sha256": "0E40A462A94A857C9CE8B0F6DF2D2886F21FB418579306056B0BD7843B7EE513"
+  },
+  {
+   "path": "book-server/src/categories/dto/update-category.dto.ts",
+   "size": 802,
+   "sha256": "808842D17655B6C6F320D0A68598B571573219533AA8CD58CC58FE7A816E9E05"
+  },
+  {
+   "path": "book-server/src/common/decorators/current-user.decorator.ts",
+   "size": 299,
+   "sha256": "021B115F04207264138F2D180D27628B87C89C8E7ECE65EF3F17267AA749B5AA"
+  },
+  {
+   "path": "book-server/src/common/dto/pagination.dto.ts",
+   "size": 794,
+   "sha256": "E051EFEC1ABB8A0F79394F65BA1048CEF3ADEABB09D8A0C7720285E0E820B62B"
+  },
+  {
+   "path": "book-server/src/common/filters/http-exception.filter.ts",
+   "size": 1295,
+   "sha256": "B918DB26E785D8E4354D7C73A816AE80103901C048C527B804BF4699E475A487"
+  },
+  {
+   "path": "book-server/src/common/guards/jwt-auth.guard.ts",
+   "size": 160,
+   "sha256": "51FC903FFA25CB72C7ECC1AA1FED8C9D5BF7C6DD2F7F0EFE9D5FA1D7490B020C"
+  },
+  {
+   "path": "book-server/src/common/interceptors/response.interceptor.ts",
+   "size": 613,
+   "sha256": "C6EBAAC65F6B77BC97E6E0F8A7C1444E0A85B9DA9CCECAA3C3958B7FB163D9D4"
+  },
+  {
+   "path": "book-server/src/comparisons/comparisons.controller.ts",
+   "size": 1687,
+   "sha256": "0E110B4833EA7147E43AA088EC382B8C80B025D9F92F4CAE9EA29FE9FDB92377"
+  },
+  {
+   "path": "book-server/src/comparisons/comparisons.module.ts",
+   "size": 323,
+   "sha256": "1087BCCA5C5A9F7F161C33634483051C5489FE2EE7429B5AACE75B18D675CB8A"
+  },
+  {
+   "path": "book-server/src/comparisons/comparisons.service.ts",
+   "size": 18853,
+   "sha256": "015B6E4478771D267AE592BB44CF6344967AF7CA539516461E7E81288F9C4853"
+  },
+  {
+   "path": "book-server/src/comparisons/dto/batch-select.dto.ts",
+   "size": 1611,
+   "sha256": "AAB584C10C419DF88AD525EEF2001AA9FD312DEDA6F0D59626D4CDB12948E4D8"
+  },
+  {
+   "path": "book-server/src/comparisons/dto/select-supplier.dto.ts",
+   "size": 1326,
+   "sha256": "B443D81B0250764581AA928B077497DEFFF419A1A156FB43EA55D95904E54935"
+  },
+  {
+   "path": "book-server/src/main.ts",
+   "size": 1827,
+   "sha256": "0A8146E0894ACD67F1ED7FC8CB15804D35AEA57CF1FC4DF1FE409489807CF706"
+  },
+  {
+   "path": "book-server/src/notifications/notifications.controller.ts",
+   "size": 1326,
+   "sha256": "6AC935E7CF9BB6A4D810FCCC92A4711301B6EF7A74C2E68ECE1175B5B90BAD44"
+  },
+  {
+   "path": "book-server/src/notifications/notifications.module.ts",
+   "size": 422,
+   "sha256": "514A831A8DFE17B5897DCFC14E0B04E6F3DD5390026D15280CC814BEC9494040"
+  },
+  {
+   "path": "book-server/src/notifications/notifications.service.ts",
+   "size": 2348,
+   "sha256": "326CCE6ACFB2A32B88FE74072D7171D7115205E93EB2BF8151C56DEE0F4F3C00"
+  },
+  {
+   "path": "book-server/src/prisma/prisma.module.ts",
+   "size": 210,
+   "sha256": "9223A0889ABB0669020E94A9B8C1E68274CDC05533C1F79D84FE516450E94EBD"
+  },
+  {
+   "path": "book-server/src/prisma/prisma.service.ts",
+   "size": 354,
+   "sha256": "C449D3A0D8DDD90E5CC98F5A58B3597CF93A1AB6554219DC0695563FA1EF6A04"
+  },
+  {
+   "path": "book-server/src/purchase-orders/dto/create-direct-order.dto.ts",
+   "size": 2497,
+   "sha256": "7E88C9EB3E7EBE81586FDD775B050047593FD7BAB889733A5BF5EF6AF88DA8A9"
+  },
+  {
+   "path": "book-server/src/purchase-orders/dto/create-purchase-order.dto.ts",
+   "size": 1047,
+   "sha256": "B1948F6DF35AC899F7653EFB4AD767329444C28A7B21F0F5F2ADA9F8D7A058B3"
+  },
+  {
+   "path": "book-server/src/purchase-orders/dto/query-purchase-order.dto.ts",
+   "size": 1183,
+   "sha256": "A1DBF9501416BD4A89FF2B9868EA85F4921370F441C81494BC0794828B75F610"
+  },
+  {
+   "path": "book-server/src/purchase-orders/dto/update-purchase-order.dto.ts",
+   "size": 809,
+   "sha256": "2E6AA2F75BC49CD648055F0637EFF8BFDA85549398C514C10F5FECDE42BBF27C"
+  },
+  {
+   "path": "book-server/src/purchase-orders/purchase-orders.controller.ts",
+   "size": 4517,
+   "sha256": "3DCE0108BCFEAE3D57E48C61A4674EA02C71095BA89742A67C0FA8BBB2B177F5"
+  },
+  {
+   "path": "book-server/src/purchase-orders/purchase-orders.module.ts",
+   "size": 529,
+   "sha256": "F42E7A71C6021AA400A7E10EEECEDC43B6621015B40769CB7BD57623724AED79"
+  },
+  {
+   "path": "book-server/src/purchase-orders/purchase-orders.service.ts",
+   "size": 17330,
+   "sha256": "B62F5DF1BDA6E735B8CCFF8A495A0960156F6D18B84916DB2DAAB35C726E7E93"
+  },
+  {
+   "path": "book-server/src/purchase-plans/dto/create-plan.dto.ts",
+   "size": 1610,
+   "sha256": "A8E2BCA9EA6BF0AA931AA68CFFA68F130CD5FFEA5DD1BDE116A17EB28B0D34D9"
+  },
+  {
+   "path": "book-server/src/purchase-plans/dto/plan-item.dto.ts",
+   "size": 1527,
+   "sha256": "BB4D13BBD36CE7CEDFD16E2B4E76F580813A45EC488B8B575A60215C18B8E869"
+  },
+  {
+   "path": "book-server/src/purchase-plans/dto/query-plan.dto.ts",
+   "size": 1385,
+   "sha256": "B70543BCF45C68F2154E67AB1776BF9330A94B9E941736DB7FDF5F1F586C1201"
+  },
+  {
+   "path": "book-server/src/purchase-plans/dto/update-plan.dto.ts",
+   "size": 1296,
+   "sha256": "0A80CDC8B742C0F143EEFD4720B2ABE6258B3EA68257393689EC4524CF130F6E"
+  },
+  {
+   "path": "book-server/src/purchase-plans/purchase-plans.controller.ts",
+   "size": 3586,
+   "sha256": "D876E4A0429749555D8EC404DBCFAE90EDE28FA40BC0EC1FD8E1C9E4D67EE4AE"
+  },
+  {
+   "path": "book-server/src/purchase-plans/purchase-plans.module.ts",
+   "size": 514,
+   "sha256": "EBDDC89AD3CDC500C5DE1B6BA23208DCA2E737ACE756DBE507429FB0E49AADE2"
+  },
+  {
+   "path": "book-server/src/purchase-plans/purchase-plans.service.ts",
+   "size": 15858,
+   "sha256": "DC577E9799C47B846B92F0B822CC4641074F9DDA61488D411EE992B83A1DE042"
+  },
+  {
+   "path": "book-server/src/purchase-receipts/dto/create-receipt.dto.ts",
+   "size": 1022,
+   "sha256": "3887D55E9E21C9D6199A0178C5541E47CB25B9E41EBE9CF30FECB288DA58C94C"
+  },
+  {
+   "path": "book-server/src/purchase-receipts/dto/query-receipt.dto.ts",
+   "size": 705,
+   "sha256": "11C38001C1EFAA67A6FB1AFB1ABA4B265CCC4AA5276E0729BB8162B40EB9DD98"
+  },
+  {
+   "path": "book-server/src/purchase-receipts/purchase-receipts.controller.ts",
+   "size": 2121,
+   "sha256": "66B5368859C303BC0D8295DBA72481F9AF82DB89F8514B5237EB89AA1EA6BC48"
+  },
+  {
+   "path": "book-server/src/purchase-receipts/purchase-receipts.module.ts",
+   "size": 476,
+   "sha256": "6A3EC81491357F1C28ABB9FBB32311ED8D39E21195994E12120CB885ECD1D724"
+  },
+  {
+   "path": "book-server/src/purchase-receipts/purchase-receipts.service.ts",
+   "size": 12449,
+   "sha256": "1D2D41B4F91E9BC72F9788433A578162D9E4FE7AFDEA79AD5A3714491D89EE4F"
+  },
+  {
+   "path": "book-server/src/quotations/dto/create-quotation.dto.ts",
+   "size": 1259,
+   "sha256": "2677D81464C7B1678EA705D9FA5BE4D5AC5B990A85584715D04537C0853FF6C2"
+  },
+  {
+   "path": "book-server/src/quotations/dto/query-quotation.dto.ts",
+   "size": 939,
+   "sha256": "CB23912D56E7DA38ABBE51F5D874C8B3AB5390C3CA4116B926CB36B23CDFCA60"
+  },
+  {
+   "path": "book-server/src/quotations/dto/quotation-item.dto.ts",
+   "size": 1220,
+   "sha256": "44993C0667A46439CE1EE6DCF33EEA2A59AABDF19D9234D8E5659A1D12F597A8"
+  },
+  {
+   "path": "book-server/src/quotations/dto/update-quotation.dto.ts",
+   "size": 1102,
+   "sha256": "B8209C29DB8C34D9E54A7B15C01A67B0AC55DEC0EAE4146DACB1582BD96D6F1B"
+  },
+  {
+   "path": "book-server/src/quotations/quotations.controller.ts",
+   "size": 3296,
+   "sha256": "628F4CF49A8CC7D51E7B2F36B0399E63342F264C36ECDF19B9BC1FCCD0C06D25"
+  },
+  {
+   "path": "book-server/src/quotations/quotations.module.ts",
+   "size": 376,
+   "sha256": "10CFE3F8D0A971C581559B273CE61192A3573171D06392CAABDB609B676CD1A5"
+  },
+  {
+   "path": "book-server/src/quotations/quotations.service.ts",
+   "size": 13689,
+   "sha256": "218563A8B3DE5D32326120F0221CC208725B8485B9D4DD06A991EF3C7897884B"
+  },
+  {
+   "path": "book-server/src/roles/dto/assign-permissions.dto.ts",
+   "size": 358,
+   "sha256": "63989734D4C9D016CE08662DC7F251245A2B439AF61EF730995C41ED5460CFF9"
+  },
+  {
+   "path": "book-server/src/roles/dto/assign-roles.dto.ts",
+   "size": 341,
+   "sha256": "FF7C84FA4E28FCC36C58804CF6449358841080DCF6E34D861E851FE76413196E"
+  },
+  {
+   "path": "book-server/src/roles/dto/create-role.dto.ts",
+   "size": 1054,
+   "sha256": "690F74E16553B076DA7ED0EB7EE9E105819878148D13283FFF29D32D46C7B7BB"
+  },
+  {
+   "path": "book-server/src/roles/dto/update-role.dto.ts",
+   "size": 578,
+   "sha256": "25BCCB94EFFD5DF8DF3F0B05A442AA60D4B564CBCDEABD2804AA21459B9EF33F"
+  },
+  {
+   "path": "book-server/src/roles/roles.controller.ts",
+   "size": 2896,
+   "sha256": "196FEF674AE6A123E355A44F48F0A94E643923B8DA3C427D409902C1C88F8BEE"
+  },
+  {
+   "path": "book-server/src/roles/roles.module.ts",
+   "size": 317,
+   "sha256": "6213DBC4EB752808945470C6819A4C9C17D3700BF8993334F44C000EF533566D"
+  },
+  {
+   "path": "book-server/src/roles/roles.service.ts",
+   "size": 7755,
+   "sha256": "2FD9F1A620259ECE9ED3F99873B9E63EE022E8A1FBFA2AA4B2C969FAE1D2C614"
+  },
+  {
+   "path": "book-server/src/scheduler/catalog-fetch.scheduler.ts",
+   "size": 1396,
+   "sha256": "1118556992833983041913DB75B59B231834757C94F0B6B6892A66F791E5F4C7"
+  },
+  {
+   "path": "book-server/src/supplier-api-configs/dto/upsert-supplier-api-config.dto.ts",
+   "size": 913,
+   "sha256": "BA1238195E7D60CDBCFDD3392E48DA148C40669DB5C95FC41DCD7D3225A64622"
+  },
+  {
+   "path": "book-server/src/supplier-api-configs/supplier-api-configs.controller.ts",
+   "size": 1832,
+   "sha256": "62D0B7A1E401363776B2BF44DAEFA6B32E6316F78544F11153C83CE11403D7A6"
+  },
+  {
+   "path": "book-server/src/supplier-api-configs/supplier-api-configs.module.ts",
+   "size": 567,
+   "sha256": "F542A09C34A977778172C645630AC4A68C0AD9DE1F40FA47312E3A53F21543D9"
+  },
+  {
+   "path": "book-server/src/supplier-api-configs/supplier-api-configs.service.ts",
+   "size": 7029,
+   "sha256": "840585480FBF9833A850D4B01CBAF9E0EF2CC2381D2E7B4ED286800987946A9C"
+  },
+  {
+   "path": "book-server/src/supplier-catalogs/column-mapping.service.ts",
+   "size": 6818,
+   "sha256": "318919429C62CF2FF23D060609807ABF761AF8D3CC9CAF2CAD037FB9C077E71A"
+  },
+  {
+   "path": "book-server/src/supplier-catalogs/dto/create-supplier-catalog.dto.ts",
+   "size": 2497,
+   "sha256": "4A3FDAD79A88B9DE51EBBF40FF30580D84DB608AD963A43F4E9AFD2247BAA756"
+  },
+  {
+   "path": "book-server/src/supplier-catalogs/dto/query-catalog-item.dto.ts",
+   "size": 430,
+   "sha256": "98BEA6FE420DDED74968D1A9821C170906A40B748B9DABD30B953DDF40F00E06"
+  },
+  {
+   "path": "book-server/src/supplier-catalogs/dto/query-quotation.dto.ts",
+   "size": 348,
+   "sha256": "794E6A1A19CB5BE0EB99DA913A61A1B1AAECF8AEEDE680BCB5FA4D0638190385"
+  },
+  {
+   "path": "book-server/src/supplier-catalogs/dto/query-supplier-catalog.dto.ts",
+   "size": 543,
+   "sha256": "466A09D411E0A25F57F2DAD22AF59A4344F11E02887851CFF5A9169C0043799A"
+  },
+  {
+   "path": "book-server/src/supplier-catalogs/dto/update-supplier-catalog.dto.ts",
+   "size": 209,
+   "sha256": "01EC8A50F319AED147EDDEC3C9C9636DA84FB29F9B669EE198A35AE639458DBA"
+  },
+  {
+   "path": "book-server/src/supplier-catalogs/import-jobs.service.ts",
+   "size": 2182,
+   "sha256": "E37C65A72AB69BB62DFC305EA46AA0A9B0CAE8BA3AC5DB9A7C36A42E06CB3F2D"
+  },
+  {
+   "path": "book-server/src/supplier-catalogs/supplier-catalogs.controller.ts",
+   "size": 4987,
+   "sha256": "73F2A5786B3240C7457175AF08E67904A933E44B3A043C724ACC972B5BD1D987"
+  },
+  {
+   "path": "book-server/src/supplier-catalogs/supplier-catalogs.module.ts",
+   "size": 613,
+   "sha256": "5AA8A2EC51924FD771827E6997F0D0C23F48F531F4C0C29042812599D93ADAF8"
+  },
+  {
+   "path": "book-server/src/supplier-catalogs/supplier-catalogs.service.ts",
+   "size": 20747,
+   "sha256": "B4FE2D48883AB626D2B68F4DC76B6B75C3A254AA4F46085A97B47EB1C28E58F3"
+  },
+  {
+   "path": "book-server/src/supplier-users/dto/create-supplier-user.dto.ts",
+   "size": 1274,
+   "sha256": "01DE43A1000FC2D69C57D0A694FE7EDA365AF852C72BC7029E2D245FE11B8439"
+  },
+  {
+   "path": "book-server/src/supplier-users/dto/query-supplier-user.dto.ts",
+   "size": 784,
+   "sha256": "796159DA3E78CC8209786011AA9D9E4C8EC34888CFCA7EA42969335DDD9BF439"
+  },
+  {
+   "path": "book-server/src/supplier-users/dto/reset-supplier-user-password.dto.ts",
+   "size": 390,
+   "sha256": "CB75877C8623E4954AA93BA3271EF6D877EBC3498D5E83BE012D10EFABB6910D"
+  },
+  {
+   "path": "book-server/src/supplier-users/dto/update-supplier-user-status.dto.ts",
+   "size": 410,
+   "sha256": "3D9F1806BD080AC59F7DFBF22E55D6A72840F90E8AAF7912D014F3839A793327"
+  },
+  {
+   "path": "book-server/src/supplier-users/dto/update-supplier-user.dto.ts",
+   "size": 571,
+   "sha256": "7374574FBC4E8DD202100FDF954E465D08ED327E427EED1CCDACF9C01A6B787C"
+  },
+  {
+   "path": "book-server/src/supplier-users/supplier-users.controller.ts",
+   "size": 2607,
+   "sha256": "EFC0078FB287A7686E89F00C1C549CBAA6A471EC681F91AF1B80C3A366D7C0FC"
+  },
+  {
+   "path": "book-server/src/supplier-users/supplier-users.module.ts",
+   "size": 341,
+   "sha256": "7CFB094875C616BBFA191A3309554FEF6717406AF7DB70D21AC8165D457844CD"
+  },
+  {
+   "path": "book-server/src/supplier-users/supplier-users.service.ts",
+   "size": 4768,
+   "sha256": "81A2A4B5357B1D8A762961FEBA01B5DF9EB869EAD9D57042DB6D8C50105A1EC9"
+  },
+  {
+   "path": "book-server/src/suppliers/dto/create-supplier.dto.ts",
+   "size": 1979,
+   "sha256": "6112B4444E28FB88AE71C1F7390CE82498ADEC5BE47018431D9E5B2FFE1F8CCD"
+  },
+  {
+   "path": "book-server/src/suppliers/dto/query-supplier.dto.ts",
+   "size": 1021,
+   "sha256": "9E9269C346160673F2C4B9319FFDD84B3870784D85BD327BE0D5680DD4C2CEB1"
+  },
+  {
+   "path": "book-server/src/suppliers/dto/update-supplier.dto.ts",
+   "size": 1629,
+   "sha256": "D405A700342DB93FC0682A26170F3BBA90A960416E6040C42288351B07630D7B"
+  },
+  {
+   "path": "book-server/src/suppliers/suppliers.controller.ts",
+   "size": 1709,
+   "sha256": "01E5A3855740423E58B4730BE2E5A9A4DB42B1E62F0DA738AC4ED7B7C9F5B600"
+  },
+  {
+   "path": "book-server/src/suppliers/suppliers.module.ts",
+   "size": 307,
+   "sha256": "4EFA97B66EE820D105986ADFCF85E25EC64A2DE29BB5F1BF67565A40B1430BE9"
+  },
+  {
+   "path": "book-server/src/suppliers/suppliers.service.ts",
+   "size": 3980,
+   "sha256": "50E0C3E4CFA0DC0CE7D1BB495A5EB528DAEAE5C19B6A7706C2784A9C0A67BDE7"
+  },
+  {
+   "path": "book-server/src/users/dto/create-user.dto.ts",
+   "size": 1383,
+   "sha256": "F48297D2BA855D6A257E2267013740A873F6BCC38FE91D00F2F3A44DD754E139"
+  },
+  {
+   "path": "book-server/src/users/dto/query-user.dto.ts",
+   "size": 768,
+   "sha256": "4F264D2BC469C9C784F360868AE14AA005039E22B937A2828C895C06A68C10D1"
+  },
+  {
+   "path": "book-server/src/users/dto/reset-password.dto.ts",
+   "size": 378,
+   "sha256": "9552CC6EF4361CCF6FEBF06ECD2A460BD69825ECC856AE4041D4AD4246EA0BEA"
+  },
+  {
+   "path": "book-server/src/users/dto/update-status.dto.ts",
+   "size": 337,
+   "sha256": "95F081F25B7941BA96FC6B8985417A4C81E572211C237340DDD7EF5CD86206B0"
+  },
+  {
+   "path": "book-server/src/users/dto/update-user.dto.ts",
+   "size": 816,
+   "sha256": "9FDE1A37D6FE04FD4B244BFB6878878FF2CB5ACA52463E35A477DD29DA47CEEC"
+  },
+  {
+   "path": "book-server/src/users/users.controller.ts",
+   "size": 2497,
+   "sha256": "D2B713D15A0FA8C064E19DAA40F5E7CD2D87606C0DD9FCD225A0D06CA688124F"
+  },
+  {
+   "path": "book-server/src/users/users.module.ts",
+   "size": 275,
+   "sha256": "ABA9F454B7E0417A26324388BFC430FB694CE5C59F3BEC71AED35B64DE023CB3"
+  },
+  {
+   "path": "book-server/src/users/users.service.ts",
+   "size": 6514,
+   "sha256": "0AE2B57A85B411368E3248A3EE9EC59687F4F22039EE71DF54E01EC932727781"
+  },
+  {
+   "path": "book-server/tsconfig.json",
+   "size": 546,
+   "sha256": "EE4E1F77E1436F198CD1BE4FADF7052682FB86D32D513696955917CD21F4635E"
+  },
+  {
+   "path": "portal-web/.gitignore",
+   "size": 253,
+   "sha256": "FE718E7BABB14F3CBAD2D97F08889B9CE5215ED3FE0E43B2B8CFBFB3B9B844E8"
+  },
+  {
+   "path": "portal-web/.vscode/extensions.json",
+   "size": 39,
+   "sha256": "70D56B550E796E3EA92922763AE03037A1A94596FDA9D737982C75F6A20E88DD"
+  },
+  {
+   "path": "portal-web/index.html",
+   "size": 360,
+   "sha256": "9FD0CD85483F14910E4EE69174C4E16F26919DE5B6B164D8C20ECD5EF15786F4"
+  },
+  {
+   "path": "portal-web/package.json",
+   "size": 591,
+   "sha256": "A88352F32B1AD5BA2111FE276806E16C8189C09330570479B9B75836EB4C2CD0"
+  },
+  {
+   "path": "portal-web/public/favicon.svg",
+   "size": 9522,
+   "sha256": "61BC9A161DE58248288E6905425D7180F0624C2865007B97D763FDAC12043A66"
+  },
+  {
+   "path": "portal-web/public/icons.svg",
+   "size": 5031,
+   "sha256": "B45FA506195CFCDEF406BA9F0C77B36DDC1A7C224040926EC70ABC2FDEA7B93A"
+  },
+  {
+   "path": "portal-web/README.md",
+   "size": 442,
+   "sha256": "7CDF486B009CC44709F0B33E45F2A2007F37E5F46AC98FE2AAB46C8129318929"
+  },
+  {
+   "path": "portal-web/src/api/auth.ts",
+   "size": 258,
+   "sha256": "7A84BB05B211507B3D772DDBC028C55B94B450FBA42FF8D7C9C3D1DD541AADC8"
+  },
+  {
+   "path": "portal-web/src/api/orders.ts",
+   "size": 891,
+   "sha256": "014849D94F006145F3CDC913F22642A0DFBA6ECD99EB59E4D53CF8F6B7F2B445"
+  },
+  {
+   "path": "portal-web/src/api/purchase-plans.ts",
+   "size": 914,
+   "sha256": "59A646A9B8FA5B1B6F22C85610243E1DCA2AFC407EF568FE5ED46B5C97DE67A5"
+  },
+  {
+   "path": "portal-web/src/api/quotations.ts",
+   "size": 1218,
+   "sha256": "4632737561A8368DF821FAC45B404E21459C6ACBB40B099017FF93F3DDE72B76"
+  },
+  {
+   "path": "portal-web/src/App.vue",
+   "size": 41,
+   "sha256": "656E64166110B11CC4DA47778D5605A4A495F10D30335172102F105D4B8B33A2"
+  },
+  {
+   "path": "portal-web/src/assets/hero.png",
+   "size": 44919,
+   "sha256": "72A860570EDDF1DD9988F26C7106C67BE286BC9F2FD3303C465CE87EDB1AE6CD"
+  },
+  {
+   "path": "portal-web/src/assets/vite.svg",
+   "size": 8709,
+   "sha256": "5BE21ACD42EB7B896E517F4E0F0F11EB5C5D9E54FBBCEBE9453F033008FCCA6F"
+  },
+  {
+   "path": "portal-web/src/layouts/MainLayout.vue",
+   "size": 3900,
+   "sha256": "E870C895F4129270AD803CEAB6ECF0949292C5036B2101BB185DF897D0C5DD94"
+  },
+  {
+   "path": "portal-web/src/main.ts",
+   "size": 486,
+   "sha256": "61DA5439BD03A7297B3439D0DEF7A35BF2D7946A4C4FDDB0C63F3267EC001131"
+  },
+  {
+   "path": "portal-web/src/router/index.ts",
+   "size": 1953,
+   "sha256": "81EB1FFCDF03EE15F588DFF4925FD89C2757783A55FEA369982C62F0FA3BF197"
+  },
+  {
+   "path": "portal-web/src/stores/auth.ts",
+   "size": 778,
+   "sha256": "C853008BA65C4BAA5E66FD9A25F0A16BDFD0485622CC567DE0851A4E4BCFFECB"
+  },
+  {
+   "path": "portal-web/src/types/index.ts",
+   "size": 413,
+   "sha256": "1F6007D2B5F04400E0C5C5D1CFFF00A735B99201067FA58A939D65ADF319B335"
+  },
+  {
+   "path": "portal-web/src/utils/request.ts",
+   "size": 1053,
+   "sha256": "9E2883DC805797B8DB0DA859F59F9255D5F6E72270B66DCCE397C2AEB08B9251"
+  },
+  {
+   "path": "portal-web/src/views/auth/LoginView.vue",
+   "size": 2302,
+   "sha256": "F85055183B89EEE30E440372444FFF683DB6C608524A33789AFC77BCFD785D3C"
+  },
+  {
+   "path": "portal-web/src/views/dashboard/DashboardView.vue",
+   "size": 3034,
+   "sha256": "C81AF3B4F383894D5DF986C729474C9235D92922F069AF2D24B813E153375E17"
+  },
+  {
+   "path": "portal-web/src/views/orders/OrderDetailView.vue",
+   "size": 3472,
+   "sha256": "550F9FD7139AA22CA015634E8D62F2C1A9BC8E37A5593AED68381EB67A1946A2"
+  },
+  {
+   "path": "portal-web/src/views/orders/OrderListView.vue",
+   "size": 3707,
+   "sha256": "2B491D73D12ADC8B47200AB07B19B0998947BD32C9E63766F3ED7FB000872FB8"
+  },
+  {
+   "path": "portal-web/src/views/purchase-plans/PurchasePlanDetailView.vue",
+   "size": 11595,
+   "sha256": "76D4685C65DBE460AB64EAF7EF8C5B1BC0C87AF81089278609B7B95CA618AA17"
+  },
+  {
+   "path": "portal-web/src/views/purchase-plans/PurchasePlanListView.vue",
+   "size": 3709,
+   "sha256": "ECA55A50E0C2BB9A849456351887E2326390E31236B42ED1392FB22841CF2965"
+  },
+  {
+   "path": "portal-web/src/views/quotations/QuotationDetailView.vue",
+   "size": 3763,
+   "sha256": "610CD5F435C1675308F537AEC3EC1AC4A00CF910B3DF1B9E05CA401D474AA0AD"
+  },
+  {
+   "path": "portal-web/src/views/quotations/QuotationListView.vue",
+   "size": 3818,
+   "sha256": "1E7893CA4399CC349A90950327FC080769FDFF03D78F7B95C123C74183919642"
+  },
+  {
+   "path": "portal-web/tsconfig.app.json",
+   "size": 519,
+   "sha256": "5FAD34334219173301214A88842F0CDB3A281576F4AC4034526A221A729632EE"
+  },
+  {
+   "path": "portal-web/tsconfig.json",
+   "size": 119,
+   "sha256": "770B4140BBB581E2DFD9EA9946FFC9C75A1D86BA7D2DB5F77C83E37CBDF9D808"
+  },
+  {
+   "path": "portal-web/tsconfig.node.json",
+   "size": 653,
+   "sha256": "C3DD0FB522FEBA3596713F51B95BD53D781D845D24AEDBFA2AC093D8B39C5120"
+  },
+  {
+   "path": "portal-web/vite.config.ts",
+   "size": 385,
+   "sha256": "A6A532D0B107455E2CAA270006C257412CD42868F9016118DB3FA2AE15A1C8A5"
+  },
+  {
+   "path": "服务管理控制台.bat",
+   "size": 3887,
+   "sha256": "60FAFDB9616C11C721B321CFE80DD55FDB71630AE1E04DFA7C3D28AAC9FA37CE"
+  },
+  {
+   "path": "重新编译服务端 - beifen.bat",
+   "size": 5481,
+   "sha256": "348C50AACBCEDF544853A7EBE78FF2ED36E18065817B4B5C64963BD8AB18F0DE"
+  },
+  {
+   "path": "重新编译服务端.bat",
+   "size": 5481,
+   "sha256": "348C50AACBCEDF544853A7EBE78FF2ED36E18065817B4B5C64963BD8AB18F0DE"
+  }
+ ]
+}

@@ -1,0 +1,78 @@
+{
+  "task_id": "GULI-DIRECT-001",
+  "project_id": "FACTORY",
+  "task_type": "review",
+  "title": "M3-C 直连执行器验证：DeepSeek API 库存统计",
+  "assigned_agent": "deepseek-direct",
+  "executor": "deepseek-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-DIRECT-001\\A01\\work\\m3_stock.csv"
+  ],
+  "input_hashes": {
+    "m3_stock.csv": "123B805C9E066A7D9DE51B24D37C2D670E41570CED3D2477C8C9A6FF040C9F78"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory\\docs\\demo"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "回执必须是单个 JSON，含 task_id/sku/stock_total/low_stock_count/out_of_stock_count",
+    "低库存标准：stock 小于 6 算低库存；stock 等于 0 算缺货"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-11-25T09:15:05+08:00",
+  "updated_at": "2026-11-25T09:15:06+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "sku",
+        "stock_total",
+        "low_stock_count",
+        "out_of_stock_count"
+      ],
+      "type": "json_has_keys"
+    },
+    {
+      "field": "task_id",
+      "file": "work/result_from_executor.json",
+      "type": "json_equals",
+      "value": "GULI-DIRECT-001"
+    },
+    {
+      "field": "sku",
+      "file": "work/result_from_executor.json",
+      "type": "json_equals",
+      "value": 3
+    },
+    {
+      "field": "stock_total",
+      "file": "work/result_from_executor.json",
+      "type": "json_equals",
+      "value": 17
+    },
+    {
+      "field": "low_stock_count",
+      "file": "work/result_from_executor.json",
+      "type": "json_equals",
+      "value": 2
+    },
+    {
+      "field": "out_of_stock_count",
+      "file": "work/result_from_executor.json",
+      "type": "json_equals",
+      "value": 1
+    }
+  ]
+}

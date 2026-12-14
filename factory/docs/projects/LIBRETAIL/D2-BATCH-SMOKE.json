@@ -1,0 +1,15 @@
+{
+  "status": "D2_BATCH_SMOKE_PASS",
+  "orderNo": "D2-T-1795740337724",
+  "batchNos": [
+    "B-D2-T-1795740337724",
+    "B-D2-T-1795740337724-02"
+  ],
+  "batchQty": [
+    4,
+    6
+  ],
+  "finalStatus": "completed",
+  "orderReceivedQty": 10,
+  "purchaseOrderBatchNo": "B-D2-T-1795740337724"
+}

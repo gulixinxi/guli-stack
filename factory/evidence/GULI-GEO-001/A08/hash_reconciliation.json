@@ -1,0 +1,13 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A08",
+  "at": "2026-12-13T18:32:40+0800",
+  "executor_declared_hash": null,
+  "declared_hash_scope": "未声明（执行器未给出规范化口径，无法复算）",
+  "recomputed_hash": "2cca2d557229fa768ff11bbeb8f95bd2c954c580475be96620655a64d17dd974",
+  "recomputed_scope": "questions 按 id 排序、只取 id/category/question/level、键排序、紧凑分隔符、UTF-8",
+  "recompute_tool": "scripts/geo_promote_questions.py",
+  "source_result": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A08\\out\\result_from_executor.json",
+  "verdict": "declared_void",
+  "note": "执行器自报值与按声明口径复算值不一致，且未给出可比对的规范化范围；验收以本脚本复算值为准，自报值仅作过程留痕。"
+}

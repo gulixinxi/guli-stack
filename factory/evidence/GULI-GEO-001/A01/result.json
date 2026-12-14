@@ -1,0 +1,32 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A01",
+  "executor": "minimax-api",
+  "exit_code": 1,
+  "started_at": "2026-12-13T17:21:47+08:00",
+  "finished_at": "2026-12-13T17:25:35+08:00",
+  "outputs": [],
+  "source": "executor-emitted",
+  "observed_identity": {
+    "pid": 22012,
+    "ppid": 11024,
+    "machine_fp": "e911561fdc68425d",
+    "host_fp": "f3e3da1688a66876",
+    "user_fp": "4a6b4f39dfb2b7ca",
+    "python_version": "3.13.16",
+    "cwd": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A01\\work",
+    "model_provider": null,
+    "model_identity_unverified": true,
+    "executor_declared": "minimax-api",
+    "collected_at": "2026-12-13T17:21:47+08:00"
+  },
+  "claimed_identity": {
+    "agent": "谷粒·执行",
+    "model": "MiniMax-M3.1-Flash",
+    "endpoint": "https://api.minimaxi.com/v1/chat/completions",
+    "declared_executor": "minimax-api"
+  },
+  "stdout_sha256": null,
+  "stderr_sha256": null,
+  "failure_reason": "输出被截断（finish_reason=length，max_tokens=20000），截断内容不可作为交付物"
+}

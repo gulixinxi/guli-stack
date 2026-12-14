@@ -1,0 +1,56 @@
+{
+  "task_id": "GULI-GASLI-006",
+  "project_id": "GULI-GASLI",
+  "task_type": "code",
+  "title": "R1-⑤ 前端按业态渲染：档案卡片分业态 + 车宠混排文案泛化",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R1-05-前端业态渲染-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R1-05-前端业态渲染-设计稿.md": "02FF21E6041F65834A7E84DEC818FE7A9390FFF44D476F006815FA554745D641",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "PC 视图按门店 profileKind(vehicle/pet/generic) 渲染对应档案卡片：车辆店显车辆卡、宠物店显宠物卡并补查宠物档案、通用业态不塞任一专属卡片",
+    "客户列表/到期看板/预约表头与文案去写死车牌/车与宠物，按业态落车辆或宠物中性措辞；取值车辆车牌优先、其次宠物名、无则 —",
+    "建档表单车辆字段块仅 vehicle 业态显示；pet/generic 只采姓名/手机号/来源，宠物走独立录入表单",
+    "到期看板 chips 与事项标签映射补 vaccine/wash/deworm；会员 API profiles 宠物回传补 deworm_due/deworm_days，dueList 补驱虫到期；biz_text 未知编码回落通用",
+    "小程序文案泛化：导航标题与入口行改我的档案，副文案/空态按业态或数据有无展示，宠物卡补驱虫到期列",
+    "边界：不做会员自助编辑档案、不做品种/品牌维护后台、定价目录与套餐次数挂钩留 R2；不动信息线 Fresns、两线无互推互通；不接真实触达与在线支付"
+  ],
+  "checks": [],
+  "depends_on": [
+    "GULI-GASLI-005"
+  ],
+  "weight": "heavy",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-13T10:37:06+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

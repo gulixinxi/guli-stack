@@ -1,0 +1,1299 @@
+【本机直连复审】GULI-GASLI-016 / A01
+你只做复审：不执行任务、不改写产物、不调用其他工具。你无法访问文件系统，判定只依据下面内联的原文。
+
+原始目标：R3-⑤ 通用行业档案编辑：generic 客户档案编辑回填与 update 落库，extra 全量重建
+验收标准：
+- generic 既有客户出独立编辑表单，回填姓名/来源与字典扩展字段，update 落库；extra 走 replace 全量重建，清空已填字段不残留旧键；白名单外键丢弃；手机只读、等级/归属人/门店不动；权限与审计沿用建档口径。边界：不改表结构、不做多实体、不改手机加密hash与会员绑定、不接短信/企微ISV/订阅消息、不动团购交易/支付/退款/对账/分账/积分/卡券/优惠券/预约、不动信息线Fresns两线无互通、不新增分销佣金
+明确不做的事：（按验收标准边界）
+
+事实源（原文内联，逐字核对用）：
+--- R3-05-通用行业档案编辑-设计稿.md ｜ 7817 字节 ｜ sha256 05D0EFD2299A119D5F73899B4E0F450C591AC52C6E79C027834F8AFB365E348A ---
+# R3-⑤ 通用行业（generic）档案属性编辑 · 设计稿（待拍板）
+
+> 项目：GULI-GASLI（经营线 / gasli-server）｜基线 `db80183`（main，R3-④ 车辆/宠物编辑表单已签收）
+> 状态：**评估稿，待 Owner 拍板后建单**。代码尚未改动、未动线上配置。
+> 性质：为 generic 行业（理发/社区超市/名烟名酒/花店等）已建档客户补「编辑表单 + 回填 + update 落库 + 审计」；延续 015 车辆/宠物编辑范式。按工厂规则走完整闸门。
+> 依据清单：`docs/handover/店掌柜-汽修宠物模板-功能清单与二期顺序.md` §四 4.2、§五 5.2。
+> 上游依赖：012（行业泛化，generic extra 收参落库）、014（详情回显）、015（车辆/宠物编辑范式 + `replace()` 全量重建，均 OWNER_APPROVED）。
+
+## 一、要解决什么
+
+015 已给车辆、宠物两类档案补上编辑表单；**generic 行业客户仍只能删档重建**：建档时按字典白名单收的通用属性（客户偏好/下次跟进/备注等）填错或变更后，PC 后台没有任何编辑入口。本步把同一套编辑能力补到 generic 档案，让门店在后台直接改既有通用档案的客户基础信息与字典扩展属性。
+
+## 二、现状盘点（证据：基线 db80183）
+
+### 2.1 generic 建档与回显链路（只写不改）
+
+| 环节 | 现状 | 缺口 |
+|---|---|---|
+| 建档 | `CustomerController::store()`：`profileKind==='generic'` 时 `buildGenericExtra()` 按字典 `fields_json` 白名单收参，空值不落键、date 校日期、number 校数值、select 须命中选项；`extra->remember(...,'generic',$clean)` 落 `profile_extra(kind=generic)` | 无 edit/update 路由、控制器方法、回填视图 |
+| 回显 | `customers/show.blade.php` 第 173–189 行：按 `fields` 逐列回显 `extra`，空值显 `—`；**该面板无「编辑」入口按钮**（车辆面板第 101 行有入口，generic 段没有） | 详情页缺编辑入口 |
+| 主表 | generic 无独立实体表（不像 vehicle 有 `vehicles`、pet 有 `pets`）；档案 = `customers` 主表一行 + 一条 `profile_extra(kind=generic)` | — |
+
+### 2.2 字典现状（现网实测，active 业态）
+
+generic 四类编码，字段骨架一致：
+
+| code | 名称 | 字段（key/label/type） |
+|---|---|---|
+| hair | 理发 | preference 客户偏好(text)、next_follow 下次跟进(date)、remark 备注(text) |
+| market | 社区超市 | 同上 |
+| tobacco | 名烟名酒 | 同上 |
+| flower | 花店 | 同上 |
+
+字段均 `required:false`，建档口径不强制必填；本步沿用同款校验，不因字典 `required` 标记额外加拦。
+
+### 2.3 可参照范式（015 已落地）
+
+- 编辑链路：`CustomerController::vehicleEdit/vehicleUpdate`（取行 + 名下/跨店 403 判定 → 视图回填 → 校验 → 主表写回 → `extra->replace()` 重建 → 审计）。
+- 表单控件：`customers/create.blade.php` 第 84–102 行 generic 段，按 `fields` 渲染 select / date / number / text，`name="extra[<key>]"`。
+- 扩展重建：`ProfileExtraService::replace(tenantId,storeId,customerId,kind,extra)` 全量重建，空值不落键、未提交旧键清除；`remember()` 仍保留给建档用。
+- 视图模板：`customers/vehicle-edit.blade.php` 可作 generic 编辑表单骨架参照。
+
+## 三、方案（推荐口径，待拍板）
+
+### 3.1 入口与表单
+
+- 入口：generic 客户详情页「档案信息」面板头部出「编辑档案」按钮 → `GET /customers/{id}/generic/edit`。仅 `profileKind==='generic'` 显示；vehicle/pet 客户不出现该入口（沿用各自 015 入口）。
+- 回填：取 `customers` 行 + `fields`（按门店业态解析）+ `extra->forCustomer($id,'generic')`；表单回填姓名、来源与各字典字段，控件类型按 `fields.type` 渲染（select/date/number/text），取值取既有 extra，`old()` 校验回退复用。
+
+### 3.2 提交与落库
+
+- `POST /customers/{id}/generic/update`：
+  - 校验：姓名 `required|string|max:20`；来源 `nullable|string|max:20`；generic 扩展属性复用 `buildGenericExtra($fields, input('extra',[]))` 白名单收参（白名单外键丢弃；date 转 `Y-m-d`、number 转数值、select 须命中选项；空值不落键）。
+  - 主表：写回 `customers.name`、`source`（空来源回落「后台录入」）；**手机、等级、归属人、门店不动**。
+  - 扩展：`extra->replace(tenantId,storeId,$id,'generic',$clean)` 全量重建——未提交的旧键一并清除，不残留上一版值；`$clean` 为空时按 `replace()` 既有口径删该 kind 行。
+  - 审计：`audit_logs` 记 `customer.update`，object `customer:<id>`（generic 无独立实体对象，沿用客户主表动作）。
+
+### 3.3 权限与边界
+
+- 写口沿用既有中间件组；owner/mgr 可改；staff 限自己名下客户（与 `show`/`vehicleUpdate` 的 403 判定一致）；跨门店拦截同 `store()` 口径。
+- 编辑不触发会员端推送、不改到期提醒基准之外的业务数据；不新增第二实体、不做多实体。
+
+## 四、待拍板项（推荐口径）
+
+1. **客户基础信息纳入范围**：推荐**纳入姓名、来源**两项可改；`level` 等级不动、手机只读、归属人与门店不动（与 015 车辆/宠物编辑一致）。备选本步只改 generic 扩展属性，姓名/来源另单。
+2. **extra 清空语义**：推荐**全量重建**（`replace`，删掉未提交旧键）；备选维持 `remember` 合并（清不掉已填字段，只能改不能删）。
+3. **入口位置**：推荐详情面板内「编辑档案」按钮跳独立编辑表单（参照 015 与 offers edit）；备选面板内联展开。
+4. **必填口径**：推荐沿用建档**不强制** `required`（字典字段现均 `required:false`）；备选按 `fields.required` 强制校验。
+5. **审计动作**：推荐记 `customer.update`（generic 无独立实体行）；备选新增 `generic.update` 动作码。
+6. **vehicle/pet 客户**：推荐本步**不动**其既有编辑入口与表单，只补 generic；备选统一三 kind 入口样式。
+
+## 五、工程改动面（拍板后据此建单）
+
+- **路由**：新增 `GET /customers/{id}/generic/edit`、`POST /customers/{id}/generic/update`；沿用 `web_admin` 中间件组。
+- **控制器**：`CustomerController` 补 `genericEdit` / `genericUpdate`；复用 `buildGenericExtra()`、`profileKindOf()`、`bizCodeOf()`、名下 403 判定；`ProfileExtraService` 不新增方法（`replace()` 015 已具备）。
+- **视图**：新增 `customers/generic-edit.blade.php`（复用建档 generic 段控件，值取既有记录与 extra）；`show.blade.php` generic 面板加入口按钮。
+- **自测**：改动文件 `php -l` 全过；编辑回填正确、update 落库、extra 清空生效、白名单外键丢弃、跨门店/staff 越权被拦；建档、车辆/宠物编辑、提醒链路回归不破坏；自测造数收尾清理，不污染既有演示数据。
+
+## 六、本期不做（边界）
+
+- 不做多车/多宠建档与按实体隔离的 extra 存储；不改手机加密/hash 与会员绑定；不改等级手工定级。
+- 不做会员端 uni-app 页面与接口扩展；编辑不向会员推送消息。
+- 不接短信真实服务商/企微 ISV/订阅消息真实下发；不动团购活动/订单/支付/退款/对账/分账、积分、卡券、优惠券、预约排班。
+- 不改 `customers`/`profile_extra` 表结构；不动信息线 Fresns，两线无互推、无账号互通；不新增分销/佣金。
+
+## 七、依赖与顺序
+
+- 上游：012 / 014 / 015（均 OWNER_APPROVED）。
+- 下游：多车/多宠建档、手机变更 PC 专单、会员端自助资料修改（二阶段）。
+- 与团购增值包、企微 ISV、便民模块互不依赖。
+
+
+--- 店掌柜-汽修宠物模板-功能清单与二期顺序.md ｜ 9610 字节 ｜ sha256 E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81 ---
+# 店掌柜 · 汽修/宠物模板功能清单与二期顺序
+
+> 状态：只读评估后落档（2026-12-12）。本文只做现状核对与排期，未改业务代码、未动线上配置。
+> 模式定案：系统商，多租户 SaaS，一套系统服务多家纯线下门店，门店轻维护；不做个人团长。
+> 收费：按店月付起步、年付优惠档，不买断；基础店费 + 席位加价；**团购模块单独做增值包**；短信条数、营销素材为其他增值包。
+> 首批行业：**汽修（含洗车、精修）、宠物**。
+
+## 一、现状核对依据
+
+- 后端：`D:\guli\projects\gasli-server\gasli-server\`（Laravel）
+- 前端：`D:\guli\projects\gasli-server\mp-member\`（uni-app Vue3）
+- 核心迁移：
+  - `2026_11_19_000001_create_core_tables.php`：租户、门店、账号、会员、车辆、工单、卡、券、提醒、活动等底座表
+  - `2026_11_19_000002_add_features_to_stores.php`：门店功能开关 `features`
+  - `2026_11_26_000001_create_member_app_tables.php`：会员端登录凭据、宠物档案、预约、服务包
+  - `2026_11_26_000004/000005`：积分表、积分兑换规则
+  - `2026_11_28_100001_group_buy_core.php`：团购一套表（增值包，本期冻结）
+
+图例：✅ 已有　🟡 占位/半成品　⬜ 待建
+
+## 二、底座（多租户与账号）
+
+| 能力 | 状态 | 表 / 接口 / 说明 |
+|---|---|---|
+| 租户 | ✅ | `tenants`：`plan`（basic/standard/flagship）、`status` |
+| 门店 | ✅ | `stores`：`name`、`code`（一店一码）、`biz_type`、`address`、`phone`、`pay_mch_id`（门店商户号预留）、`features`（功能开关 JSON） |
+| 门店员工账号 | ✅ | `users`：`role`（owner 店主 / mgr 店长 / staff 店员 / farmer / buyer），`api_tokens` 登录凭据 |
+| 数据域隔离 | ✅ | 业务表带 `tenant_id`（租户）+ `store_id`（门店）；`staff` 只见本人名下客户（`owner_user_id`） |
+| 平台运营方角色 | ⬜ | 现有 `users` 角色体系里没有平台管理员/审核/财务角色 |
+| 席位计数与套餐开通 | ⬜ | 无按员工席位数统计、无套餐开通/到期台账（收费要用到） |
+
+## 三、会员档案（通用，两行业共用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 客户档案 | ✅ | `customers`：称呼、手机、`level`（high/potential/sleep/lost/new）、`tags`、`source`、`last_visit_at`、归属店员、`openid`、`phone_hash`（脱敏） |
+| 会员端登录 | ✅ | `member_tokens`，与门店后台 token 完全分开，带过期校验 |
+| 等级/标签规则 | 🟡 | 字段已有，分级规则、标签字典未配置 |
+| 会员自助编辑档案 | ⬜ | 现档案由门店后台建档，会员端只读 |
+
+## 四、汽修模板（repair 维修 / wash 洗车 / fine 精修）
+
+### 4.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 车辆档案 | ✅ | `vehicles`：`plate_no`（车牌）、`brand`/`model`（品牌车型）、`mileage`（里程）、`last_service_at`（上次到店）、`inspect_due`（年检到期）、`insure_due`（保险到期） |
+| 到店工单 | ✅ | `service_orders`：`vehicle_id`、`items_json`（项目明细 JSON）、`amount`、`status`（draft 草稿 / done 完成 / void 作废）、`created_by` |
+| 到期提醒规则 | ✅ | `reminder_rules`：`maintain` 保养、`inspect` 年检、`insure` 保险；含 `advance_days`（提前天数）、`channel`（subscribe 订阅消息 / sms 短信 / manual 手动） |
+| 到期清单 | ✅ | 会员端 `dueList`：车年检、保险 60 天内到期项 |
+| 业态文案 | ✅ | 前端映射：repair 汽车维修、wash 洗车养护、fine 精修 |
+
+### 4.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 行业项目字典 | ⬜ | 工单 `items_json` 是自由文本，没有保养/维修/钣喷/美容/洗车的项目模板与定价目录 |
+| 车型扩展字段 | ⬜ | 缺排量、发动机、颜色、购车年份等可选属性 |
+| 洗车/精修/维修区分模板 | 🟡 | 三个 `biz_type` 已区分，但项目、提醒、卡种模板未分别带出 |
+| 历史回看 | 🟡 | 有工单流水，但无里程曲线、上次项目/用料的连贯回看 |
+| 多车管理 | ✅ | 一个客户可挂多辆车（`vehicles.customer_id`），未做数量限制 |
+
+## 五、宠物模板（pet）
+
+### 5.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 宠物档案 | ✅ | `pets`：`name`、`breed`（品种）、`birthday`（生日）、`vaccine_due`（疫苗到期）、`wash_due`（洗澡/美容套餐到期）、`remark` |
+| 到期提醒 | ✅ | 疫苗到期、套餐到期进入会员端 60 天清单 |
+
+### 5.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 宠物扩展字段 | ⬜ | 缺性别、体重、绝育、驱虫日期、宠物体型等 |
+| 驱虫/美容提醒 | ⬜ | 现仅疫苗、套餐两项；驱虫提醒、美容洗护次数未纳入 |
+| 品种字典 | ⬜ | `breed` 自由填写，无品种字典与常用品种下拉 |
+| 套餐次数挂钩 | 🟡 | 次卡走通用 `cards`，宠物专属洗护套餐次数未与档案绑定 |
+| 前端混排文案 | 🟡 | 页面标题写死"我的车与宠物"，需按业态只显示对应卡片 |
+
+## 六、卡券、储值、积分（通用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 次卡/储值卡 | ✅ | `cards`：`type`（times 次卡 / balance 储值）、`total_times`/`used_times`、`balance`、`expire_at`、`status`；有卡流水台账 |
+| 优惠券 | ✅ | `coupons`：`template_name`、`face_value`、`status`（issued/used/expired）、`expire_at` |
+| 积分 | ✅ | 积分表 + 兑换规则表；`MemberPointService` |
+| 门店端配卡/发券 | 🟡 | Web 后台有 `CardsController`、`CouponController`，模板与规则配置待补齐 |
+| 营销素材/文案库 | ⬜ | `campaigns` 有活动名/受众/渠道/计划时间/状态，但无素材内容模板、文案库 |
+
+## 七、预约与消息触达
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 到店预约 | ✅ | `member_appointments`：手机、车牌/宠物名、期望日期、时段（上午/下午/全天）、项目备注、状态、店员备注；线上只登记、门店回电确认、不收款 |
+| 订阅消息推送 | ✅ | `MemberPushService`：模板 id、授权回报、频控、发送日志；`reminder_logs` 去重 |
+| 短信通道 | 🟡 | `SmsCodeService` 有 provider 抽象；`SMS_DRIVER=none` 时 503，营销/提醒短信未接通 |
+| 企业微信对接 | 🟡 | 仅有 `WeComBotController`（机器人回调）、`WeComKfController`（企微客服）；**未做 ISV 第三方授权流程**（`suite_id` 应用编号、`suite_ticket` 票据、`permanent_code` 永久授权码、可见范围同步） |
+| 预约排班/时段容量 | ⬜ | 无门店排班、时段可约数量控制 |
+
+## 八、团购（增值包，本期冻结占位）
+
+- 表骨架：`group_products`、`group_campaigns`、`group_orders`、`group_payments`、`group_refunds`、`group_settlements`、`group_store_activities`。
+- 现状：下单为 demo 支付（直接记已付，`out_trade_no`/`transaction_id` 为空）；退款写流水非原路真退；无支付回调、退款审核、对账分账打款。
+- 定性：团购作为**单独增值包**，真实交易链路等公司主体、商户号、资质到位后再接，本期不改。
+
+## 九、待建：行业模板配置化（本期改造核心）
+
+现状问题：车辆、宠物字段和文案写死在 `vehicles`/`pets` 表与前端页面里，新增行业要改代码。改造方向：
+
+1. **行业字典表**：`biz_type` 编码、行业名、图标、默认档案字段集、默认提醒项、默认项目模板、默认 `features`、排序。
+2. **档案属性可扩展**：通用扩展属性（JSON 或扩展表），新车/宠物之外的行业不用改主表结构。
+3. **前端按业态渲染**：根据门店 `biz_type` 渲染对应档案卡片与提醒项，去掉"车与宠物"写死文案。
+4. **提醒规则按模板带出**：新门店建档时，按行业模板写入默认提前天数与渠道。
+
+## 十、二期迭代顺序建议
+
+### R1 基础通用层（先把地基和两行业补齐）
+- 平台运营方角色与权限；
+- 席位数统计、套餐开通/到期台账（支撑月付/年付计费）；
+- 行业字典与模板配置化（第九节 1–4）；
+- 汽修：车辆扩展字段、工单项目字典初稿；
+- 宠物：扩展字段、驱虫/美容提醒项、品种字典；
+- 前端业态文案泛化，档案卡片按行业渲染。
+
+### R2 门店经营层
+- 门店端卡/券/积分模板配置；
+- 工单项目模板与定价目录、历史回看；
+- 预约排班与时段容量；
+- 营销素材/文案库；
+- 短信通道接通（driver 从 none 切换到真实服务商）。
+
+### R3 增值包与对外接入
+- 团购增值包：真实支付回调、退款审核原路退、对账分账打款；
+- 企微 ISV 第三方应用：扫码授权安装、通讯录同步、应用上架（需公司主体 + 商户号）；
+- 便民信息模块（常用电话/服务网点/本地新闻）——归属经营线还是信息线待拍板。
+
+## 十一、待拍板事项
+
+1. 基础版含几个店员席位（建议 2–3 席，超出加价）；
+2. 月费/年费/团购增值包具体金额（需先核算服务器分摊、企微接口许可费、短信、运维成本再加毛利）；
+3. 首批目标门店是否已在用企业微信（决定先走企微入口还是自有小程序/H5）；
+4. 便民信息模块归属哪条线；
+5. 团购增值包的功能边界（门店自用卖次卡套餐，还是平台统一运营）。
+
+
+交付物（原文内联）：
+--- Web__CustomerController.php ｜ 25002 字节 ｜ sha256 E5BB6AABFE36FCEEE828E568EABD6304050B68D9DF530A8464476CB96A1F81FD ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Services\BizTypeService;
+use App\Services\DueService;
+use App\Services\ProfileExtraService;
+use Illuminate\Http\Request;
+use App\Support\Phone;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 客户档案（PC 后台）
+ * 数据域：staff 只看自己名下；mgr 看本店；owner 可切店。
+ */
+class CustomerController extends Controller
+{
+    public function __construct(
+        private DueService $due,
+        private ProfileExtraService $extra,
+        private BizTypeService $biz
+    ) {}
+
+    /** 门店业态编码，字典外回落 market */
+    private function bizCodeOf(?int $storeId): string
+    {
+        $code = DB::table('stores')->where('id', (int) $storeId)->value('biz_type');
+        return $this->biz->resolve((string) ($code ?? ''));
+    }
+
+    /** 门店档案类型 vehicle/pet/generic，按字典解析 */
+    private function profileKindOf(?int $storeId): string
+    {
+        return $this->biz->profileKind($this->bizCodeOf($storeId));
+    }
+
+    /**
+     * 按字典字段白名单收 generic 通用属性。
+     * 白名单外键丢弃；空值不落库；date 校日期、number 校数值、select 须命中选项。
+     */
+    private function buildGenericExtra(array $fields, array $input): array
+    {
+        $clean = [];
+        foreach ($fields as $f) {
+            $key = (string) ($f['key'] ?? '');
+            if ($key === '' || !array_key_exists($key, $input)) {
+                continue;
+            }
+            $val = trim((string) $input[$key]);
+            if ($val === '') {
+                continue;
+            }
+            $type = (string) ($f['type'] ?? 'text');
+            if ($type === 'date') {
+                if (!strtotime($val)) {
+                    continue;
+                }
+                $val = date('Y-m-d', strtotime($val));
+            } elseif ($type === 'number') {
+                if (!is_numeric($val)) {
+                    continue;
+                }
+                $val = (float) $val;
+            } elseif ($type === 'select') {
+                $opts = $f['options'] ?? [];
+                if (!empty($opts) && !in_array($val, $opts, true)) {
+                    continue;
+                }
+            }
+            $clean[$key] = $val;
+        }
+        return $clean;
+    }
+
+    public function index(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+
+        $kw     = trim((string) $request->input('kw', ''));
+        $level  = (string) $request->input('level', 'all');
+        $asset  = (string) $request->input('asset', 'all');   // all / due / card / sleep
+        $page   = max(1, (int) $request->input('page', 1));
+        $per    = 20;
+
+        $base = DB::table('customers as c')
+            ->where('c.tenant_id', $tenantId)
+            ->where('c.store_id', $storeId)
+            ->when($user->role === 'staff', fn ($q) => $q->where('c.owner_user_id', $user->id))
+            ->when($level !== 'all', fn ($q) => $q->where('c.level', $level))
+            ->when($kw !== '', function ($q) use ($kw) {
+                $q->where(function ($q) use ($kw) {
+                    $q->where('c.name', 'like', "%{$kw}%")
+                      ->orWhere('c.phone', 'like', "%{$kw}%");
+                    if (\App\Support\Phone::valid($kw)) {
+                        $q->orWhere('c.phone_hash', \App\Support\Phone::hash($kw));
+                    }
+                });
+            });
+
+        // 到期客户 id 集（60 天窗口，够用且不拖慢）
+        $dueIds = collect($this->due->dueItems($tenantId, $storeId, 60))
+            ->where('type', '!=', 'card')
+            ->pluck('customer_id')->unique()->values()->all();
+
+        $cardIds = DB::table('cards')->where('tenant_id', $tenantId)->where('store_id', $storeId)
+            ->where('status', 'active')->pluck('customer_id')->unique()->values()->all();
+
+        if ($asset === 'due') {
+            $base->whereIn('c.id', $dueIds ?: [0]);
+        } elseif ($asset === 'card') {
+            $base->whereIn('c.id', $cardIds ?: [0]);
+        } elseif ($asset === 'sleep') {
+            $base->where('c.level', 'sleep');
+        }
+
+        $total = (clone $base)->count();
+        $pages = max(1, (int) ceil($total / $per));
+        $page  = min($page, $pages);
+
+        $customers = $base->orderByDesc('c.last_visit_at')->orderByDesc('c.id')
+            ->offset(($page - 1) * $per)->limit($per)
+            ->get();
+
+        $ids = $customers->pluck('id')->all();
+
+        // 车辆：取第一辆
+        $vehicles = DB::table('vehicles')->whereIn('customer_id', $ids ?: [0])
+            ->get()->groupBy('customer_id');
+
+        // 宠物：取第一只（列表取值兜底）
+        $pets = DB::table('pets')->whereIn('customer_id', $ids ?: [0])
+            ->get()->groupBy('customer_id');
+
+        // 资产：储值余额 + 次卡剩余
+        $cards = DB::table('cards')->whereIn('customer_id', $ids ?: [0])
+            ->where('status', 'active')->get()->groupBy('customer_id');
+
+        // 归属店员
+        $ownerIds = $customers->pluck('owner_user_id')->filter()->unique()->all();
+        $owners = DB::table('users')->whereIn('id', $ownerIds ?: [0])->pluck('name', 'id');
+
+        $stats = [
+            'total'   => (clone $base)->count(),
+            'high'    => (clone $base)->where('c.level', 'high')->count(),
+            'sleep'   => (clone $base)->where('c.level', 'sleep')->count(),
+            'due'     => count($dueIds),
+            'withCard' => count($cardIds),
+        ];
+
+        $profileKind = $this->profileKindOf($storeId);
+        $bizCode = $this->bizCodeOf($storeId);
+        $bizLabels = $this->biz->labels();
+
+        return view('customers.index', compact(
+            'user', 'stores', 'storeId', 'customers', 'vehicles', 'pets', 'cards', 'owners',
+            'kw', 'level', 'asset', 'page', 'pages', 'total', 'stats', 'dueIds', 'profileKind', 'bizCode', 'bizLabels'
+        ));
+    }
+
+    public function show(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $customer = DB::table('customers')->where('id', $id)->where('tenant_id', $tenantId)->first();
+        if (!$customer) {
+            abort(404);
+        }
+        // 店员不能看别人名下的客户
+        if ($user->role === 'staff' && (int) $customer->owner_user_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        $store = DB::table('stores')->where('id', $customer->store_id)->first();
+        $owner = $customer->owner_user_id ? DB::table('users')->where('id', $customer->owner_user_id)->value('name') : '—';
+
+        $vehicles = DB::table('vehicles')->where('customer_id', $id)->orderByDesc('id')->get();
+        $pets = DB::table('pets')->where('customer_id', $id)->orderByDesc('id')->get();
+
+        $orders = DB::table('service_orders')->where('customer_id', $id)
+            ->orderByDesc('id')->limit(10)->get();
+
+        $cards = DB::table('cards')->where('customer_id', $id)->orderByDesc('id')->get();
+        $coupons = DB::table('coupons')->where('customer_id', $id)->orderByDesc('id')->limit(10)->get();
+
+        $reminders = DB::table('reminder_logs')->where('customer_id', $id)
+            ->orderByDesc('sent_at')->limit(10)->get();
+
+        // 这个客户的到期事项（只算他自己的车）
+        $dueItems = array_values(array_filter(
+            $this->due->dueItems($tenantId, (int) $customer->store_id, 60),
+            fn ($i) => (int) $i['customer_id'] === $id
+        ));
+
+        $customer->phone_masked = Phone::maskedOf($customer);
+        $customer->phone_full = null; // 明文要单独点「显示号码」，并留审计
+
+        $profileKind = $this->profileKindOf((int) $customer->store_id);
+        $bizCode = $this->bizCodeOf((int) $customer->store_id);
+        $fields = $this->biz->fields($bizCode);
+        $extra = $this->extra->forCustomer($id, $profileKind);
+
+        return view('customers.show', compact(
+            'user', 'customer', 'store', 'owner', 'vehicles', 'pets', 'orders',
+            'cards', 'coupons', 'reminders', 'dueItems', 'profileKind', 'fields', 'extra'
+        ));
+    }
+
+    /** POST /customers/{id}/phone —— 按权限解密号码，留审计 */
+    public function revealPhone(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $customer = DB::table('customers')->where('id', $id)->where('tenant_id', $tenantId)->first();
+        if (!$customer) {
+            abort(404);
+        }
+        if ($user->role === 'staff' && (int) $customer->owner_user_id !== (int) $user->id) {
+            abort(403);
+        }
+        if ($customer->deleted_at) {
+            return response()->json(['ok' => false, 'msg' => '账号已注销，号码已删除']);
+        }
+
+        $plain = Phone::of($customer);
+        if ($plain === '') {
+            return response()->json(['ok' => false, 'msg' => '这个客户没留手机号']);
+        }
+
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $user->id,
+            'action' => 'customer.phone.view', 'object' => 'customer:' . $id,
+            'ip' => $request->ip(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return response()->json(['ok' => true, 'phone' => $plain]);
+    }
+
+    public function create(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+
+        $profileKind = $this->profileKindOf($storeId);
+        $fields = $this->biz->fields($this->bizCodeOf($storeId));
+
+        return view('customers.create', compact('user', 'stores', 'storeId', 'profileKind', 'fields'));
+    }
+
+    public function store(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $data = $request->validate([
+            'name'           => 'required|string|max:20',
+            'phone'          => 'required|digits:11',
+            'plate_no'       => 'nullable|string|max:10',
+            'brand'          => 'nullable|string|max:20',
+            'model'          => 'nullable|string|max:20',
+            'mileage'        => 'nullable|integer|min:0|max:999999',
+            'last_service_at'=> 'nullable|date',
+            'inspect_due'    => 'nullable|date',
+            'insure_due'     => 'nullable|date',
+            'displacement'   => 'nullable|string|max:20',
+            'engine'         => 'nullable|string|max:30',
+            'color'          => 'nullable|string|max:20',
+            'purchase_year'  => 'nullable|integer|min:1950|max:2100',
+            'source'         => 'nullable|string|max:20',
+            'store_id'       => 'required|integer',
+        ], [], ['name' => '客户姓名', 'phone' => '手机号']);
+
+        $storeId = (int) $data['store_id'];
+        if ($user->role !== 'owner' && $storeId !== (int) $user->store_id) {
+            abort(403);
+        }
+
+        $normalized = Phone::normalize($data['phone']);
+        if (!Phone::valid($normalized)) {
+            return back()->withInput()->withErrors(['phone' => '手机号要 11 位']);
+        }
+        if (DB::table('customers')->where('tenant_id', $tenantId)
+            ->where(function ($q) use ($normalized) {
+                $q->where('phone_hash', Phone::hash($normalized))->orWhere('phone', $normalized);
+            })->exists()) {
+            return back()->withInput()->withErrors(['phone' => '这个手机号已经建档，一个号只能建一个档案']);
+        }
+
+        $id = DB::table('customers')->insertGetId([
+            'tenant_id' => $tenantId,
+            'store_id' => $storeId,
+            'owner_user_id' => $user->id,
+            'name' => $data['name'],
+            'phone' => config('member.keep_plain_phone') ? $normalized : '',
+            'phone_enc' => Phone::encrypt($normalized),
+            'phone_hash' => Phone::hash($normalized),
+            'level' => 'new',
+            'source' => ($data['source'] ?? '') ?: '后台录入',
+            'last_visit_at' => null,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        if (!empty($data['plate_no'])) {
+            DB::table('vehicles')->insert([
+                'tenant_id' => $tenantId,
+                'customer_id' => $id,
+                'plate_no' => strtoupper($data['plate_no']),
+                'brand' => $data['brand'] ?? null,
+                'model' => $data['model'] ?? null,
+                'mileage' => (int) ($data['mileage'] ?? 0),
+                'last_service_at' => $data['last_service_at'] ?? null,
+                'inspect_due' => $data['inspect_due'] ?? null,
+                'insure_due' => $data['insure_due'] ?? null,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            $this->extra->remember($tenantId, $storeId, $id, 'vehicle', [
+                'displacement'  => $data['displacement'] ?? null,
+                'engine'        => $data['engine'] ?? null,
+                'color'         => $data['color'] ?? null,
+                'purchase_year' => $data['purchase_year'] ?? null,
+            ]);
+        }
+
+        // generic 行业：按字典 fields_json 白名单收通用属性，落 profile_extra；白名单外键丢弃
+        $bizCode = $this->bizCodeOf($storeId);
+        if ($this->biz->profileKind($bizCode) === 'generic') {
+            $clean = $this->buildGenericExtra(
+                $this->biz->fields($bizCode),
+                (array) $request->input('extra', [])
+            );
+            if ($clean) {
+                $this->extra->remember($tenantId, $storeId, $id, 'generic', $clean);
+            }
+        }
+
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $user->id,
+            'action' => 'customer.create', 'object' => 'customer:' . $id,
+            'ip' => $request->ip(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return redirect('/customers/' . $id)->with('flash', ['ok' => true, 'msg' => '客户已建档']);
+    }
+
+    /** GET /customers/{id}/vehicle/edit —— 编辑已有车辆档案（回填主表列 + 车辆扩展属性） */
+    public function vehicleEdit(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $customer = DB::table('customers')->where('id', $id)->where('tenant_id', $tenantId)->first();
+        if (!$customer) {
+            abort(404);
+        }
+        if ($user->role === 'staff' && (int) $customer->owner_user_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        $vehicle = DB::table('vehicles')->where('customer_id', $id)->orderByDesc('id')->first();
+        if (!$vehicle) {
+            return redirect('/customers/' . $id)->with('flash', ['ok' => false, 'msg' => '这位客户还没有登记车辆']);
+        }
+
+        $profileKind = $this->profileKindOf((int) $customer->store_id);
+        $fields = $this->biz->fields($this->bizCodeOf((int) $customer->store_id));
+        $extra = $this->extra->forCustomer($id, $profileKind);
+
+        return view('customers.vehicle-edit', compact('user', 'customer', 'vehicle', 'profileKind', 'fields', 'extra'));
+    }
+
+    /** POST /customers/{id}/vehicle/update —— 保存车辆编辑；客户姓名/来源可改，手机与等级不动 */
+    public function vehicleUpdate(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $customer = DB::table('customers')->where('id', $id)->where('tenant_id', $tenantId)->first();
+        if (!$customer) {
+            abort(404);
+        }
+        if ($user->role === 'staff' && (int) $customer->owner_user_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        $vehicle = DB::table('vehicles')->where('customer_id', $id)->orderByDesc('id')->first();
+        if (!$vehicle) {
+            return redirect('/customers/' . $id)->with('flash', ['ok' => false, 'msg' => '这位客户还没有登记车辆']);
+        }
+
+        $data = $request->validate([
+            'name'            => 'required|string|max:20',
+            'source'          => 'nullable|string|max:20',
+            'plate_no'        => 'nullable|string|max:10',
+            'brand'           => 'nullable|string|max:20',
+            'model'           => 'nullable|string|max:20',
+            'mileage'         => 'nullable|integer|min:0|max:999999',
+            'last_service_at' => 'nullable|date',
+            'inspect_due'     => 'nullable|date',
+            'insure_due'      => 'nullable|date',
+            'displacement'    => 'nullable|string|max:20',
+            'engine'          => 'nullable|string|max:30',
+            'color'           => 'nullable|string|max:20',
+            'purchase_year'   => 'nullable|integer|min:1950|max:2100',
+        ], [], ['name' => '客户姓名']);
+
+        // 客户基础信息：姓名、来源可改；手机、等级、归属人不动
+        DB::table('customers')->where('id', $id)->update([
+            'name'   => $data['name'],
+            'source' => ($data['source'] ?? '') ?: '后台录入',
+            'updated_at' => now(),
+        ]);
+
+        DB::table('vehicles')->where('id', $vehicle->id)->update([
+            'plate_no'        => !empty($data['plate_no']) ? strtoupper($data['plate_no']) : null,
+            'brand'           => $data['brand'] ?? null,
+            'model'           => $data['model'] ?? null,
+            'mileage'         => (int) ($data['mileage'] ?? 0),
+            'last_service_at' => $data['last_service_at'] ?? null,
+            'inspect_due'     => $data['inspect_due'] ?? null,
+            'insure_due'      => $data['insure_due'] ?? null,
+            'updated_at'      => now(),
+        ]);
+
+        // 车辆扩展属性全量重建：清空已填字段不残留旧键
+        $this->extra->replace($tenantId, (int) $customer->store_id, $id, 'vehicle', [
+            'displacement'  => $data['displacement'] ?? null,
+            'engine'        => $data['engine'] ?? null,
+            'color'         => $data['color'] ?? null,
+            'purchase_year' => $data['purchase_year'] ?? null,
+        ]);
+
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $user->id,
+            'action' => 'vehicle.update', 'object' => 'vehicle:' . $vehicle->id . ' | customer:' . $id,
+            'ip' => $request->ip(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return redirect('/customers/' . $id)->with('flash', ['ok' => true, 'msg' => '车辆档案已保存']);
+    }
+
+    /** GET /customers/{id}/generic/edit —— 编辑通用行业（generic）档案：回填主表列与字典扩展属性 */
+    public function genericEdit(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $customer = DB::table('customers')->where('id', $id)->where('tenant_id', $tenantId)->first();
+        if (!$customer) {
+            abort(404);
+        }
+        if ($user->role === 'staff' && (int) $customer->owner_user_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        $profileKind = $this->profileKindOf((int) $customer->store_id);
+        if ($profileKind !== 'generic') {
+            return redirect('/customers/' . $id)->with('flash', ['ok' => false, 'msg' => '该客户不属于通用行业档案']);
+        }
+
+        $fields = $this->biz->fields($this->bizCodeOf((int) $customer->store_id));
+        $extra = $this->extra->forCustomer($id, 'generic');
+
+        return view('customers.generic-edit', compact('user', 'customer', 'profileKind', 'fields', 'extra'));
+    }
+
+    /** POST /customers/{id}/generic/update —— 保存通用档案；客户姓名/来源可改，手机与等级不动 */
+    public function genericUpdate(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $customer = DB::table('customers')->where('id', $id)->where('tenant_id', $tenantId)->first();
+        if (!$customer) {
+            abort(404);
+        }
+        if ($user->role === 'staff' && (int) $customer->owner_user_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        $profileKind = $this->profileKindOf((int) $customer->store_id);
+        if ($profileKind !== 'generic') {
+            return redirect('/customers/' . $id)->with('flash', ['ok' => false, 'msg' => '该客户不属于通用行业档案']);
+        }
+
+        $fields = $this->biz->fields($this->bizCodeOf((int) $customer->store_id));
+
+        $data = $request->validate([
+            'name'   => 'required|string|max:20',
+            'source' => 'nullable|string|max:20',
+        ], [], ['name' => '客户姓名']);
+
+        // 客户基础信息：姓名、来源可改；手机、等级、归属人、门店不动
+        DB::table('customers')->where('id', $id)->update([
+            'name'   => $data['name'],
+            'source' 
+…（截断，原文共 23688 字）
+
+--- customers__show.blade.php ｜ 14666 字节 ｜ sha256 C62E47A1125CCD6CD49186B3746BC9F24513452B2B5BB82153005A7A3DFA3CCD ---
+@extends('layouts.app')
+
+@section('title', $customer->name . ' · 客户档案')
+
+@section('content')
+<div class="topbar">
+  <div>
+    <div class="sub"><a href="/customers" style="color:#0f766e">← 回客户档案</a></div>
+    <h1 style="margin-top:6px">{{ $customer->name }}
+      @php $lv = ['high'=>'高价值','potential'=>'潜力','sleep'=>'沉睡','lost'=>'流失','new'=>'新客'][$customer->level] ?? $customer->level; @endphp
+      <span class="badge b-{{ $customer->level === 'high' ? 'inspect' : ($customer->level === 'sleep' ? 'card' : 'maintain') }}" style="vertical-align:middle">{{ $lv }}</span>
+    </h1>
+    <div class="sub">
+      <span id="phoneMasked">{{ $customer->phone_masked ?: '未留手机号' }}</span>
+      <a href="javascript:void(0)" id="revealPhone" style="color:#0f766e;font-size:12.5px;margin-left:6px">显示号码</a>
+      · {{ $store->name }} · 归属 {{ $owner }} ·
+      最近到店 {{ $customer->last_visit_at ? \Carbon\Carbon::parse($customer->last_visit_at)->format('Y-m-d') : '未到店' }}
+    </div>
+  </div>
+  <div class="who">
+    <b>{{ $user->name }}</b>
+    <a href="javascript:void(0)" id="phoneDial" style="display:none">拨号</a>
+    <script>
+      document.getElementById('revealPhone')?.addEventListener('click', function () {
+        fetch('/customers/{{ $customer->id }}/phone', {method: 'POST', headers: {'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json'}})
+          .then(r => r.json())
+          .then(d => {
+            if (!d.ok) { alert(d.msg); return; }
+            document.getElementById('phoneMasked').textContent = d.phone;
+            const dial = document.getElementById('phoneDial');
+            dial.href = 'tel:' + d.phone; dial.style.display = 'inline';
+            this.style.display = 'none';
+          })
+          .catch(() => alert('没取到号码，刷新再试'));
+      });
+    </script>
+    <a href="/logout">退出</a>
+  </div>
+</div>
+
+@if (session('flash'))
+  <div class="flash {{ session('flash.ok') ? 'ok' : 'bad' }}">{{ session('flash.msg') }}</div>
+@endif
+
+<div style="display:grid;grid-template-columns:1.35fr .9fr;gap:16px;margin-top:16px">
+
+  <div>
+    {{-- 到期事项 --}}
+    <div class="panel" style="margin-bottom:16px">
+      <div class="toolbar"><b style="font-size:13.5px">到期事项</b>
+        <span class="sub" style="margin-left:6px">近 60 天，逾期排最前</span>
+      </div>
+      @if (count($dueItems) === 0)
+        <div style="padding:22px 16px;color:#9ca3af;font-size:13px">这个客户近 60 天没有到期事项。</div>
+      @else
+        <table>
+          <thead><tr><th>事项</th><th>到期日</th><th>剩余</th><th>渠道</th><th>操作</th></tr></thead>
+          <tbody>
+          @foreach ($dueItems as $it)
+            <tr>
+              <td>
+                <span class="badge b-{{ $it['type'] }}">{{ ['maintain'=>'保养','inspect'=>'年检','insure'=>'保险','vaccine'=>'疫苗','wash'=>'美容','deworm'=>'驱虫','card'=>'次卡'][$it['type']] ?? $it['type'] }}</span>
+                <span style="font-size:12.5px;color:#4b5563;margin-left:6px">{{ $it['title'] }}</span>
+              </td>
+              <td class="duecell">{{ !empty($it['nodue']) ? '—' : $it['due'] }}</td>
+              <td class="days {{ $it['days_left'] < 0 ? 'od' : ($it['days_left'] <= 7 ? 'soon' : 'ok') }}">
+                @if (!empty($it['nodue']))次数不足
+                @elseif ($it['days_left'] < 0)逾期 {{ abs($it['days_left']) }} 天
+                @elseif ($it['days_left'] === 0)今天
+                @else{{ $it['days_left'] }} 天@endif
+              </td>
+              <td style="font-size:12.5px;color:#4b5563">{{ $it['channel'] === 'subscribe+sms' ? '订阅 + 短信' : '订阅消息' }}</td>
+              <td>
+                <form class="inline" method="post" action="/due/send">
+                  @csrf
+                  <input type="hidden" name="customer_id" value="{{ $customer->id }}">
+                  <input type="hidden" name="type" value="{{ $it['type'] }}">
+                  <input type="hidden" name="due" value="{{ $it['due'] }}">
+                  <input type="hidden" name="channel" value="{{ $it['channel'] }}">
+                  <input type="hidden" name="content" value="{{ $it['title'] }}">
+                  <button class="btn" type="submit">发提醒</button>
+                </form>
+              </td>
+            </tr>
+          @endforeach
+          </tbody>
+        </table>
+      @endif
+    </div>
+
+    @if ($profileKind === 'vehicle')
+      @php
+        // 车辆主表列已在前列展示，其余字典字段走 profile_extra(kind=vehicle) 回显
+        $vehicleMainCols = ['plate_no', 'brand', 'model', 'mileage', 'last_service_at', 'inspect_due', 'insure_due'];
+        $vehicleExtraFields = array_values(array_filter($fields, fn($f) => !in_array($f['key'] ?? '', $vehicleMainCols, true)));
+      @endphp
+      {{-- 车辆 --}}
+      <div class="panel" style="margin-bottom:16px">
+        <div class="toolbar"><b style="font-size:13.5px">车辆</b>
+        @if (!$vehicles->isEmpty())
+          <a class="btn" style="margin-left:auto" href="/customers/{{ $customer->id }}/vehicle/edit">编辑车辆</a>
+        @endif
+      </div>
+        @if ($vehicles->isEmpty())
+          <div style="padding:22px 16px;color:#9ca3af;font-size:13px">还没有登记车辆。</div>
+        @else
+          <table>
+            <thead><tr><th>车牌</th><th>车型</th><th>里程</th><th>上次保养</th><th>年检到期</th><th>保险到期</th>@foreach ($vehicleExtraFields as $f)<th>{{ $f['label'] ?? $f['key'] }}</th>@endforeach</tr></thead>
+            <tbody>
+            @foreach ($vehicles as $v)
+              <tr>
+                <td><span class="plate">{{ $v->plate_no }}</span></td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $v->brand }} {{ $v->model }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ number_format($v->mileage) }} km</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $v->last_service_at ?: '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $v->inspect_due ?: '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $v->insure_due ?: '—' }}</td>
+                @foreach ($vehicleExtraFields as $f)
+                  @php $fv = $extra[$f['key'] ?? ''] ?? null; @endphp
+                  <td style="font-size:12.5px;color:#4b5563">{{ $fv !== null && $fv !== '' ? $fv : '—' }}</td>
+                @endforeach
+              </tr>
+            @endforeach
+            </tbody>
+          </table>
+        @endif
+      </div>
+    @elseif ($profileKind === 'pet')
+      @php
+        // 宠物主表列已在前列展示，其余字典字段走 profile_extra(kind=pet) 回显；breed 品种取主表列
+        $petMainCols = ['name', 'breed', 'birthday', 'vaccine_due', 'wash_due', 'deworm_due', 'remark'];
+        $petExtraFields = array_values(array_filter($fields, fn($f) => !in_array($f['key'] ?? '', $petMainCols, true)));
+        $formatPetExtra = function ($f, $val) {
+          if ($val === null || $val === '') return '—';
+          if (($f['type'] ?? '') === 'number' && mb_strpos($f['label'] ?? '', 'kg') !== false) {
+            return $val . ' kg';
+          }
+          return $val;
+        };
+      @endphp
+      {{-- 宠物 --}}
+      <div class="panel" style="margin-bottom:16px">
+        <div class="toolbar"><b style="font-size:13.5px">宠物</b>
+        @if (!$pets->isEmpty())
+          <a class="btn" style="margin-left:auto" href="/members/pets/{{ $pets->first()->id }}/edit">编辑宠物</a>
+        @endif
+      </div>
+        @if ($pets->isEmpty())
+          <div style="padding:22px 16px;color:#9ca3af;font-size:13px">还没有登记宠物。</div>
+        @else
+          <table>
+            <thead><tr><th>宠物名</th><th>品种</th><th>生日</th><th>疫苗到期</th><th>套餐到期</th><th>驱虫到期</th>@foreach ($petExtraFields as $f)<th>{{ $f['label'] ?? $f['key'] }}</th>@endforeach</tr></thead>
+            <tbody>
+            @foreach ($pets as $p)
+              <tr>
+                <td style="font-weight:600">{{ $p->name }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $p->breed ?: '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $p->birthday ? substr((string)$p->birthday, 0, 10) : '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $p->vaccine_due ? substr((string)$p->vaccine_due, 0, 10) : '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $p->wash_due ? substr((string)$p->wash_due, 0, 10) : '—' }}</td>
+                <td style="font-size:12.5px;color:#4b5563">{{ $p->deworm_due ? substr((string)$p->deworm_due, 0, 10) : '—' }}</td>
+                @foreach ($petExtraFields as $f)
+                  @php $fv = $extra[$f['key'] ?? ''] ?? null; @endphp
+                  <td style="font-size:12.5px;color:#4b5563">{{ $formatPetExtra($f, $fv) }}</td>
+                @endforeach
+              </tr>
+            @endforeach
+            </tbody>
+          </table>
+        @endif
+      </div>
+    @else
+      {{-- 通用档案：按字典字段回显 profile_extra --}}
+      <div class="panel" style="margin-bottom:16px">
+        <div class="toolbar"><b style="font-size:13.5px">档案信息</b>
+          <a class="btn" style="margin-left:auto" href="/customers/{{ $customer->id }}/generic/edit">编辑档案</a>
+        </div>
+        @if (empty($fields))
+          <div style="padding:22px 16px;color:#9ca3af;font-size:13px">通用档案，暂无扩展属性。</div>
+        @else
+          <table>
+            <thead><tr>@foreach ($fields as $f)<th>{{ $f['label'] ?? $f['key'] }}</th>@endforeach</tr></thead>
+            <tbody><tr>
+              @foreach ($fields as $f)
+                @php $fv = $extra[$f['key'] ?? ''] ?? null; @endphp
+                <td style="font-size:12.5px;color:#4b5563">{{ $fv !== null && $fv !== '' ? $fv : '—' }}</td>
+              @endforeach
+            </tr></tbody>
+          </table>
+        @endif
+      </div>
+    @endif
+
+    {{-- 工单 --}}
+    <div class="panel">
+      <div class="toolbar"><b style="font-size:13.5px">最近工单</b><span class="sub" style="margin-left:6px">最多 10 条</span></div>
+      @if ($orders->isEmpty())
+        <div style="padding:22px 16px;color:#9ca3af;font-size:13px">还没有工单记录。</div>
+      @else
+        <table>
+          <thead><tr><th>单号</th><th>项目</th><th>金额</th><th>状态</th><th>时间</th></tr></thead>
+          <tbody>
+          @foreach ($orders as $o)
+            <tr>
+              <td style="font-family:ui-monospace,Menlo,monospace;font-size:12px">{{ $o->order_no }}</td>
+              <td style="font-size:12.5px;color:#4b5563">
+                @php $items = json_decode($o->items_json ?? '[]', true) ?: []; @endphp
+                {{ implode('、', array_map(fn($i) => $i['name'] ?? '', $items)) ?: '—' }}
+              </td>
+              <td style="font-size:12.5px">{{ number_format((float)$o->amount, 0) }} 元</td>
+              <td style="font-size:12.5px;color:#116149">{{ $o->status === 'done' ? '已完成' : $o->status }}</td>
+              <td style="font-size:12.5px;color:#4b5563">{{ \Carbon\Carbon::parse($o->created_at)->format('Y-m-d') }}</td>
+            </tr>
+          @endforeach
+          </tbody>
+        </table>
+      @endif
+    </div>
+  </div>
+
+  <div>
+    {{-- 资产 --}}
+    <div class="panel" style="margin-bottom:16px">
+      <div class="toolbar"><b style="font-size:13.5px">次卡与储值</b></div>
+      @if ($cards->isEmpty())
+        <div style="padding:20px 16px;color:#9ca3af;font-size:13px">没有次卡或储值。</div>
+      @else
+        <div style="padding:12px 16px 16px">
+          @foreach ($cards as $k)
+            <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed #e6e8ec">
+              <div>
+                <div style="font-size:13px;font-weight:600">{{ $k->type === 'times' ? '次卡' : '储值卡' }}</div>
+                <div style="font-size:12px;color:#9ca3af">
+                  到期 {{ $k->expire_at ?: '长期' }} · {{ $k->status === 'active' ? '有效' : $k->status }}
+                </div>
+              </div>
+              <div style="text-align:right;font-size:13px">
+                @if ($k->type === 'times')
+                  剩 {{ max(0, $k->total_times - $k->used_times) }} / {{ $k->total_times }} 次
+                @else
+                  {{ number_format((float)$k->balance, 0) }} 元
+                @endif
+              </div>
+            </div>
+          @endforeach
+          <div class="sub" style="margin-top:10px">收款在门店柜台完成，系统只记账。</div>
+        </div>
+      @endif
+    </div>
+
+    {{-- 优惠券 --}}
+    <div class="panel" style="margin-bottom:16px">
+      <div class="toolbar"><b style="font-size:13.5px">优惠券</b></div>
+      @if ($coupons->isEmpty())
+        <div style="padding:20px 16px;color:#9ca3af;font-size:13px">没有发放记录。</div>
+      @else
+        <div style="padding:10px 16px 14px">
+          @foreach ($coupons as $cp)
+            <div style="display:flex;justify-content:space-between;padding:7px 0;font-size:12.5px">
+              <span>{{ $cp->template_name }}</span>
+              <span style="color:#4b5563">{{ number_format((float)$cp->face_value, 0) }} 元 · {{ ['issued'=>'未用','used'=>'已用','expired'=>'过期'][$cp->status] ?? $cp->status }}</span>
+            </div>
+          @endforeach
+        </div>
+      @endif
+    </div>
+
+    {{-- 提醒记录 --}}
+    <div class="panel">
+      <div class="toolbar"><b style="font-size:13.5px">提醒记录</b></div>
+      @if ($reminders->isEmpty())
+        <div style="padding:20px 16px;color:#9ca3af;font-size:13px">还没有提醒过。</div>
+      @else
+        <div style="padding:10px 16px 14px">
+          @foreach ($reminders as $rm)
+            <div style="display:flex;justify-content:space-between;padding:7px 0;font-size:12.5px;border-bottom:1px dashed #f1f2f4">
+              <span>{{ ['maintain'=>'保养','inspect'=>'年检','insure'=>'保险','vaccine'=>'疫苗','wash'=>'美容','deworm'=>'驱虫','card'=>'次卡'][$rm->biz_type] ?? $rm->biz_type }}
+                <span style="color:#9ca3af">· {{ $rm->channel === 'subscribe+sms' ? '短信' : '订阅' }}</span></span>
+              <span style="color:#4b5563">{{ \Carbon\Carbon::parse($rm->sent_at)->format('Y-m-d H:i') }}</span>
+            </div>
+          @endforeach
+        </div>
+      @endif
+    </div>
+  </div>
+</div>
+@endsection
+
+
+--- customers__generic-edit.blade.php ｜ 3508 字节 ｜ sha256 0AF5465069E8240F2ABC2B3E615D7A507CD00A9600B473D680E3D0BE8C62C4BE ---
+@extends('layouts.app')
+
+@section('title', '编辑通用档案 · 谷粒店掌柜')
+
+@section('content')
+<div class="topbar">
+  <div>
+    <div class="sub"><a href="/customers/{{ $customer->id }}" style="color:#0f766e">← 回客户档案</a></div>
+    <h1 style="margin-top:6px">编辑通用档案</h1>
+    <div class="sub">手机号与客户等级不可改；改完保存即生效</div>
+  </div>
+</div>
+
+@if (session('flash'))
+  <div class="flash {{ session('flash.ok') ? 'ok' : 'bad' }}">{{ session('flash.msg') }}</div>
+@endif
+
+<div class="panel" style="max-width:720px;margin-top:16px">
+  <form method="post" action="/customers/{{ $customer->id }}/generic/update" style="padding:18px 20px 24px">
+    @csrf
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 18px">
+      <div>
+        <label style="font-size:12.5px;color:#4b5563">客户姓名 *</label>
+        <input name="name" value="{{ old('name', $customer->name) }}" placeholder="如 王建国"
+               style="width:100%;margin-top:5px;padding:9px 11px;border:1px solid #dfe3e8;border-radius:8px;font-size:13.5px">
+      </div>
+      <div>
+        <label style="font-size:12.5px;color:#4b5563">手机号</label>
+        <input value="{{ \App\Support\Phone::maskedOf($customer) }}" readonly
+               style="width:100%;margin-top:5px;padding:9px 11px;border:1px solid #e9ecf0;border-radius:8px;font-size:13.5px;background:#f5f6f8;color:#6b7280">
+      </div>
+      @foreach ($fields as $f)
+        @php
+          $fkey = $f['key'] ?? '';
+          $flabel = $f['label'] ?? $fkey;
+          $ftype = $f['type'] ?? 'text';
+          $fval = old('extra.' . $fkey, $extra[$fkey] ?? '');
+        @endphp
+        <div>
+          <label style="font-size:12.5px;color:#4b5563">{{ $flabel }}</label>
+          @if ($ftype === 'select')
+            <select name="extra[{{ $fkey }}]" style="width:100%;margin-top:5px;padding:9px 11px;border:1px solid #dfe3e8;border-radius:8px;font-size:13.5px;background:#fff">
+              <option value="">— 请选择 —</option>
+              @foreach (($f['options'] ?? []) as $opt)
+                <option value="{{ $opt }}" {{ $fval === $opt ? 'selected' : '' }}>{{ $opt }}</option>
+              @endforeach
+            </select>
+          @else
+            <input name="extra[{{ $fkey }}]" type="{{ $ftype === 'date' ? 'date' : ($ftype === 'number' ? 'number' : 'text') }}"
+                   value="{{ $fval }}"
+                   style="width:100%;margin-top:5px;padding:9px 11px;border:1px solid #dfe3e8;border-radius:8px;font-size:13.5px">
+          @endif
+        </div>
+      @endforeach
+      <div>
+        <label style="font-size:12.5px;color:#4b5563">来源</label>
+        <select name="source" style="width:100%;margin-top:5px;padding:9px 11px;border:1px solid #dfe3e8;border-radius:8px;font-size:13.5px;background:#fff">
+          @foreach (['后台录入','门店录入','扫码注册','老客户介绍','路过进店'] as $s)
+            <option value="{{ $s }}" {{ old('source', $customer->source) === $s ? 'selected' : '' }}>{{ $s }}</option>
+          @endforeach
+        </select>
+      </div>
+    </div>
+
+    @if ($errors->any())
+      <div class="flash bad" style="margin-top:16px">{{ $errors->first() }}</div>
+    @endif
+
+    <div style="margin-top:20px;display:flex;gap:10px">
+      <button class="btn primary" type="submit">保存修改</button>
+      <a class="btn ghost" href="/customers/{{ $customer->id }}">取消</a>
+    </div>
+  </form>
+</div>
+@endsection
+
+
+--- web.php ｜ 14061 字节 ｜ sha256 2E8A775310148E7022B0ABEFB7F0EC4A136C890C97015D452648499ECD186A81 ---
+<?php
+
+use App\Http\Controllers\Web\CardsController;
+use App\Http\Controllers\Web\CouponController;
+use App\Http\Controllers\Web\CustomerController;
+use App\Http\Controllers\Web\DeletionController;
+use App\Http\Controllers\Web\DueController;
+use App\Http\Controllers\Web\FeedController;
+use App\Http\Controllers\Web\StoreController;
+use App\Http\Controllers\Web\SubscriptionController;
+use App\Http\Controllers\Web\GroupProductController;
+use App\Http\Controllers\Web\GroupCampaignController;
+use App\Http\Controllers\Web\GroupOrderController;
+use App\Http\Controllers\Web\GroupSettlementController;
+use App\Http\Controllers\Web\ItemController;
+use App\Http\Controllers\Web\LoginController;
+use App\Http\Controllers\Web\MaterialController;
+use App\Http\Controllers\Web\MemberServiceController;
+use App\Http\Controllers\Web\OfferController;
+use App\Http\Controllers\Web\OrderController;
+use App\Http\Controllers\Web\PointController;
+use App\Http\Controllers\Web\SlotController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| PC 后台（Blade）：到期看板 + 客户档案 + 工单
+*/
+
+Route::get('/login', [LoginController::class, 'form'])->name('login');
+Route::post('/login', [LoginController::class, 'login']);
+Route::get('/logout', [LoginController::class, 'logout']);
+
+Route::middleware('web_admin')->group(function () {
+    Route::get('/', [DueController::class, 'index']);
+    Route::get('/due', [DueController::class, 'index'])->name('due.index');
+    Route::post('/due/send', [DueController::class, 'send'])->name('due.send')->middleware('role:owner,mgr');
+    Route::post('/due/batch-send', [DueController::class, 'batchSend'])->name('due.batch')->middleware('role:owner,mgr');
+    Route::get('/due/export', [DueController::class, 'export'])->name('due.export');
+
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+    Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+    Route::get('/customers/export', [CustomerController::class, 'export'])->name('customers.export');
+    Route::get('/customers/{id}', [CustomerController::class, 'show'])->whereNumber('id')->name('customers.show');
+    Route::post('/customers/{id}/phone', [CustomerController::class, 'revealPhone'])->whereNumber('id');
+    Route::get('/customers/{id}/vehicle/edit', [CustomerController::class, 'vehicleEdit'])->whereNumber('id')->name('customers.vehicle.edit');
+    Route::post('/customers/{id}/vehicle/update', [CustomerController::class, 'vehicleUpdate'])->whereNumber('id');
+    Route::get('/customers/{id}/generic/edit', [CustomerController::class, 'genericEdit'])->whereNumber('id')->name('customers.generic.edit');
+    Route::post('/customers/{id}/generic/update', [CustomerController::class, 'genericUpdate'])->whereNumber('id');
+
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create');
+    Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+    Route::post('/orders/{id}/void', [OrderController::class, 'void'])->whereNumber('id')->name('orders.void');
+    Route::get('/orders/{id}', [OrderController::class, 'show'])->whereNumber('id')->name('orders.show');
+
+    Route::get('/items', [ItemController::class, 'index'])->name('items.index');
+    Route::post('/items', [ItemController::class, 'store'])->name('items.store')->middleware('role:owner,mgr');
+    Route::post('/items/{id}', [ItemController::class, 'update'])->whereNumber('id')->name('items.update')->middleware('role:owner,mgr');
+    Route::post('/items/{id}/toggle', [ItemController::class, 'toggle'])->whereNumber('id')->name('items.toggle')->middleware('role:owner,mgr');
+
+    Route::get('/slots', [SlotController::class, 'index'])->name('slots.index');
+    Route::post('/slots', [SlotController::class, 'store'])->name('slots.store')->middleware('role:owner,mgr');
+    Route::post('/slots/{id}', [SlotController::class, 'update'])->whereNumber('id')->name('slots.update')->middleware('role:owner,mgr');
+    Route::post('/slots/{id}/toggle', [SlotController::class, 'toggle'])->whereNumber('id')->name('slots.toggle')->middleware('role:owner,mgr');
+
+    // 营销素材/文案库：index 只读可达（staff 引用）；写操作限 owner/mgr
+    Route::get('/materials', [MaterialController::class, 'index'])->name('materials.index');
+    Route::post('/materials', [MaterialController::class, 'store'])->name('materials.store')->middleware('role:owner,mgr');
+    Route::post('/materials/{id}', [MaterialController::class, 'update'])->whereNumber('id')->name('materials.update')->middleware('role:owner,mgr');
+    Route::post('/materials/{id}/toggle', [MaterialController::class, 'toggle'])->whereNumber('id')->name('materials.toggle')->middleware('role:owner,mgr');
+    Route::post('/materials/{id}/copy', [MaterialController::class, 'copy'])->whereNumber('id')->name('materials.copy')->middleware('role:owner,mgr');
+
+    // 信息线遗留 Feed：仅门店角色 owner/mgr 可达，不挂平台 operator；控制器内部逻辑保留未改
+    Route::get('/feed', [FeedController::class, 'index'])->name('feed.index')->middleware('role:owner,mgr');
+    Route::get('/feed/farms', [FeedController::class, 'farms'])->name('feed.farms')->middleware('role:owner,mgr');
+    Route::post('/feed/farms/{id}/approve', [FeedController::class, 'farmApprove'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/farms/{id}/reject', [FeedController::class, 'farmReject'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/{id}/offline', [FeedController::class, 'offline'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/{id}/restore', [FeedController::class, 'restore'])->whereNumber('id')->middleware('role:owner,mgr');
+
+    Route::get('/members', [MemberServiceController::class, 'index'])->name('members.index');
+    Route::get('/member-deletions', [DeletionController::class, 'index'])->name('member-deletions.index');
+    Route::post('/member-deletions/{id}', [DeletionController::class, 'handle'])->whereNumber('id');
+    Route::get('/members/pets/create', [MemberServiceController::class, 'petCreate'])->name('members.pets.create');
+    Route::post('/members/pets', [MemberServiceController::class, 'petStore'])->name('members.pets.store');
+    Route::get('/members/pets/{id}/edit', [MemberServiceController::class, 'petEdit'])->whereNumber('id')->name('members.pets.edit');
+    Route::post('/members/pets/{id}/update', [MemberServiceController::class, 'petUpdate'])->whereNumber('id');
+    Route::post('/members/appointments/{id}/status', [MemberServiceController::class, 'appointmentStatus'])->whereNumber('id');
+    Route::post('/members/applies/{id}/status', [MemberServiceController::class, 'applyStatus'])->whereNumber('id');
+
+    Route::get('/points', [PointController::class, 'index'])->name('points.index');
+    Route::post('/points/adjust', [PointController::class, 'adjust'])->name('points.adjust');
+    Route::post('/points/rule', [PointController::class, 'updateRule'])->name('points.rule');
+    Route::post('/points/levels', [PointController::class, 'levelStore'])->name('points.level.store');
+    Route::post('/points/levels/{id}', [PointController::class, 'levelUpdate'])->whereNumber('id')->name('points.level.update');
+    Route::post('/points/levels/{id}/toggle', [PointController::class, 'levelToggle'])->whereNumber('id')->name('points.level.toggle');
+
+    Route::get('/coupons', [CouponController::class, 'index'])->name('coupons.index');
+    Route::post('/coupons', [CouponController::class, 'store'])->name('coupons.store');
+    Route::post('/coupons/{id}/use', [CouponController::class, 'markUsed'])->whereNumber('id')->name('coupons.use');
+    Route::get('/coupons/templates', [CouponController::class, 'templates'])->name('coupons.templates');
+    Route::post('/coupons/templates', [CouponController::class, 'templateStore'])->name('coupons.templates.store');
+    Route::post('/coupons/templates/{id}', [CouponController::class, 'templateUpdate'])->whereNumber('id')->name('coupons.templates.update');
+    Route::post('/coupons/templates/{id}/toggle', [CouponController::class, 'templateToggle'])->whereNumber('id')->name('coupons.templates.toggle');
+
+    Route::get('/cards', [CardsController::class, 'index'])->name('cards.index');
+    Route::get('/cards/create', [CardsController::class, 'create'])->name('cards.create');
+    Route::get('/cards/templates', [CardsController::class, 'templates'])->name('cards.templates');
+    Route::post('/cards', [CardsController::class, 'store'])->name('cards.store');
+    Route::post('/cards/templates', [CardsController::class, 'templateStore'])->name('cards.templates.store');
+    Route::post('/cards/templates/{id}', [CardsController::class, 'templateUpdate'])->whereNumber('id')->name('cards.templates.update');
+    Route::post('/cards/templates/{id}/toggle', [CardsController::class, 'templateToggle'])->whereNumber('id')->name('cards.templates.toggle');
+    Route::post('/cards/{id}/use', [CardsController::class, 'useTimes'])->whereNumber('id');
+    Route::post('/cards/{id}/recharge', [CardsController::class, 'recharge'])->whereNumber('id');
+    Route::get('/cards/{id}', [CardsController::class, 'show'])->whereNumber('id')->name('cards.show');
+
+    Route::get('/offers', [OfferController::class, 'index'])->name('offers.index');
+    Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
+    Route::get('/offers/kf', [OfferController::class, 'kfIndex'])->name('offers.kf');
+    Route::post('/offers/kf', [OfferController::class, 'kfStore']);
+    Route::post('/offers/kf/contact', [OfferController::class, 'kfBindContact']);
+    Route::post('/offers/kf/link', [OfferController::class, 'kfLink']);
+    Route::post('/offers/kf/{id}/toggle', [OfferController::class, 'kfToggle'])->whereNumber('id');
+    Route::get('/offers/{id}/edit', [OfferController::class, 'edit'])->whereNumber('id')->name('offers.edit');
+    Route::post('/offers/{id}/update', [OfferController::class, 'update'])->whereNumber('id');
+    Route::post('/offers/{id}/publish', [OfferController::class, 'publish'])->whereNumber('id');
+    Route::post('/offers/{id}/reject', [OfferController::class, 'reject'])->whereNumber('id');
+    Route::post('/offers/{id}/close', [OfferController::class, 'close'])->whereNumber('id');
+
+    // 团购（谷粒团购）
+    Route::get('/group/products', [GroupProductController::class, 'index'])->name('group.products');
+    Route::post('/group/products', [GroupProductController::class, 'store']);
+    Route::post('/group/products/{id}/update', [GroupProductController::class, 'update'])->whereNumber('id');
+    Route::post('/group/products/{id}/toggle', [GroupProductController::class, 'toggle'])->whereNumber('id');
+    Route::post('/group/products/{id}/delete', [GroupProductController::class, 'destroy'])->whereNumber('id');
+
+    // 团购活动（平台发 + 门店自主开团审核）
+    Route::get('/group/campaigns', [GroupCampaignController::class, 'index'])->name('group.campaigns');
+    Route::post('/group/campaigns', [GroupCampaignController::class, 'store']);
+    Route::post('/group/campaigns/{id}/review', [GroupCampaignController::class, 'review'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/settle', [GroupCampaignController::class, 'settle'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/close', [GroupCampaignController::class, 'close'])->whereNumber('id')->middleware('role:operator');
+
+    // 团购订单 / 提货清单
+    Route::get('/group/orders', [GroupOrderController::class, 'index'])->name('group.orders');
+    Route::get('/group/orders/print', [GroupOrderController::class, 'printDelivery'])->name('group.orders.print');
+    Route::post('/group/orders/{id}/pickup', [GroupOrderController::class, 'pickup'])->whereNumber('id');
+    Route::post('/group/orders/{id}/refund', [GroupOrderController::class, 'refund'])->whereNumber('id')->middleware('role:operator');
+
+    // 佣金结算（推广服务费）
+    Route::get('/group/settlements', [GroupSettlementController::class, 'index'])->name('group.settlements');
+    Route::post('/group/settlements', [GroupSettlementController::class, 'generate'])->middleware('role:operator');
+    Route::post('/group/settlements/{id}/confirm', [GroupSettlementController::class, 'confirm'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/settlements/{id}/pay', [GroupSettlementController::class, 'pay'])->whereNumber('id')->middleware('role:operator');
+
+    Route::get('/stores', [StoreController::class, 'index'])->name('stores.index');
+    Route::post('/stores', [StoreController::class, 'store'])->middleware('role:operator');
+    Route::post('/stores/import', [StoreController::class, 'import'])->middleware('role:operator');
+    Route::post('/stores/{id}/group', [StoreController::class, 'groupSettings'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/stores/{id}/features', [StoreController::class, 'updateFeatures'])->whereNumber('id')->middleware('role:operator');
+
+    // 套餐与订阅台账（平台 operator 写；门店角色只读本店租户占用）
+    Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
+    Route::post('/subscriptions', [SubscriptionController::class, 'store'])->middleware('role:operator');
+    Route::post('/subscriptions/{id}/renew', [SubscriptionController::class, 'renew'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/subscriptions/{id}/pause', [SubscriptionController::class, 'pause'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/subscriptions/{id}/invoice', [SubscriptionController::class, 'invoice'])->whereNumber('id')->middleware('role:operator');
+});
+
+
+机器核验结果（taskctl 直接读文件计算，已入证据。这部分不是给你复算的）：
+（本单未配置机器核验项）
+
+判定规则：
+1) 字数、条数、标签数、地址/电话/商品名是否逐字出现、有没有价格数字——一律以上面的机器核验结果为准。不得自行复算字数，不得以字数超限/不足驳回，也不得推翻机器已判过的项。
+2) 你只判机器判不了的三类：a) 某句能否在事实源里找到依据；b) 主观承诺或夸大（如「不费事」「更稳妥」「最好」）；c) 与事实源直接矛盾。
+3) 同一批事实同一套标准，不临时加严或放宽；新增判据必须写明对应验收标准的哪一条。
+4) 机器核验已判 FAIL 的项，直接 REJECT 并引用机器结论，不要另算。
+
+只输出一行 JSON，不要解释、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

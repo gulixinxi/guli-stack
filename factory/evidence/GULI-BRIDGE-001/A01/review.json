@@ -1,0 +1,34 @@
+{
+  "task_id": "GULI-BRIDGE-001",
+  "attempt_id": "A01",
+  "reviewer": "试点审查",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "REJECT",
+  "reasons": [
+    "交付物 supply 与 demand 两视角对象全部为空（label、home_default、entries、feed_tabs、publish_types、mine、cards、notes 均为空串或空数组），未产出任何视图规格，违反验收标准「只产出 supply 供货方、demand 求购方两视角」及回执结构要求。",
+    "open_questions 中「缺少明确的 projectId」与事实源不符：事实源首行已给出 GULI-BRIDGE-001，且交付物 task_id 已填该值，属与事实源直接矛盾。",
+    "open_questions 中「要求先读取事实源，同时禁止读取文件系统；请提供事实源第 2、5、6 节原文」不成立：事实源 gpt-brief.md 已内联第 2 节真实数据锚点、第 5 节红线、第 6 节回传 JSON 结构，无需再索取，属无依据的阻塞理由。",
+    "未按验收标准核对字段对齐、行情卡不留电话、货源/基地/活动货主电话优先代发备选、全稿无支付/成团/购买/钱包入口等口径，因产物为空无法体现任何一条。"
+  ],
+  "checked": [
+    "顶层含 task_id/supply/demand/open_questions 四字段",
+    "supply/demand 对象结构与字段完整性",
+    "open_questions 内容能否在事实源找到依据",
+    "是否与事实源直接矛盾（task_id、事实源已内联章节）"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "0b791141-4625-4a28-8b8a-ab4f8b185ccb",
+  "finish_reason": "stop",
+  "prompt_sha256": "021FF0ACEECCE935B5D5735F34D8D004A0E0383C3D21D84208D58F14C4DC877D",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BRIDGE-001\\A01\\result_from_executor.json",
+      "name": "result_from_executor.json",
+      "bytes": 582,
+      "sha256": "D5D6F7E2138A0C1F9FB755EB1202C9AEF6C356158177E582D7D50FF01507237A",
+      "mtime": "2026-12-01T02:20:16+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-04T18:49:19+08:00"
+}

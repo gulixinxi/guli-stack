@@ -1,0 +1,38 @@
+{
+  "task_id": "GULI-FACTORY-001",
+  "project_id": "FACTORY",
+  "task_type": "test",
+  "title": "协议闭环自检（mock 执行器）",
+  "assigned_agent": "verifier",
+  "executor": "mock",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-FACTORY-001\\A01\\work\\orders.csv"
+  ],
+  "input_hashes": {
+    "orders.csv": "AF55869DE76DC56F0C505BA32AE1B8F7446C47ABDA6C37C3A700D676F1FAFAF9"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "禁止触碰 DSH 运行目录与 Codex 数据",
+    "paths": [
+      "C:\\Users\\Administrator\\.dsh",
+      "C:\\Users\\Administrator\\.codex"
+    ]
+  },
+  "acceptance_criteria": [
+    "summary.json 中 qty_grand_total=7.0",
+    "console.log 中 exit_code=0"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-11-25T00:55:18+08:00",
+  "updated_at": "2026-11-25T00:55:22+08:00",
+  "owner_agent": "qingchun"
+}

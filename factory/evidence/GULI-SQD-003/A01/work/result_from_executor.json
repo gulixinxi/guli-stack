@@ -1,0 +1,122 @@
+{
+  "period": "月度",
+  "fields_count": 18,
+  "sections": [
+    {
+      "name": "基础信息",
+      "fields": [
+        {
+          "key": "client_code",
+          "label": "客户编号",
+          "caliber": "一客户一编号，账套唯一标识；不含客户名称等身份信息"
+        },
+        {
+          "key": "period",
+          "label": "所属月份",
+          "caliber": "YYYY-MM，按自然月"
+        },
+        {
+          "key": "prepared_by",
+          "label": "制表人",
+          "caliber": "工厂侧操作人标识"
+        },
+        {
+          "key": "status",
+          "label": "状态",
+          "caliber": "草稿/待会计确认/已确认；未经会计确认不得视为最终申报"
+        }
+      ]
+    },
+    {
+      "name": "票据与账务",
+      "fields": [
+        {
+          "key": "ticket_count",
+          "label": "票据录入数",
+          "caliber": "本月录入原始凭证张数，仅计数"
+        },
+        {
+          "key": "ticket_check_result",
+          "label": "票据核对结果",
+          "caliber": "一致/差异；差异须列差异清单，不在此写明细"
+        },
+        {
+          "key": "balance_check",
+          "label": "上月余额核对",
+          "caliber": "一致/差异；差异须列差异清单"
+        },
+        {
+          "key": "diff_list_ref",
+          "label": "差异清单引用",
+          "caliber": "指向本地差异清单编号，不内联凭证内容"
+        }
+      ]
+    },
+    {
+      "name": "申报草稿",
+      "fields": [
+        {
+          "key": "draft_ref",
+          "label": "申报草稿编号",
+          "caliber": "草稿引用编号；草稿非最终申报"
+        },
+        {
+          "key": "draft_status",
+          "label": "草稿状态",
+          "caliber": "未确认/已由会计确认；工厂不点提交"
+        },
+        {
+          "key": "confirm_by",
+          "label": "确认人",
+          "caliber": "Owner 或持证会计，须留确认记录"
+        },
+        {
+          "key": "submit_by",
+          "label": "提交人",
+          "caliber": "客户本人或持证会计；工厂不代提交"
+        }
+      ]
+    },
+    {
+      "name": "提醒与归档",
+      "fields": [
+        {
+          "key": "due_remind_date",
+          "label": "到期提醒日期",
+          "caliber": "申报期前 2 日，提醒客户与 Owner"
+        },
+        {
+          "key": "overdue_risk",
+          "label": "逾期风险提示",
+          "caliber": "必须明确写出逾期后果，不许含糊"
+        },
+        {
+          "key": "archive_status",
+          "label": "归档状态",
+          "caliber": "未归档/已归档；凭证与回执走本地加密目录"
+        },
+        {
+          "key": "receipt_ref",
+          "label": "回执引用",
+          "caliber": "仅引用回执编号，不内联回执内容"
+        }
+      ]
+    },
+    {
+      "name": "口径与边界",
+      "fields": [
+        {
+          "key": "caliber_version",
+          "label": "口径版本",
+          "caliber": "引用 BOOKKEEPING 版本号，数字与法规口径须 Owner 或会计确认"
+        },
+        {
+          "key": "excluded_items",
+          "label": "排除项声明",
+          "caliber": "发票、税号、银行账号等凭证信息不进本模板与知识库"
+        }
+      ]
+    }
+  ],
+  "task_id": "GULI-SQD-003"
+}

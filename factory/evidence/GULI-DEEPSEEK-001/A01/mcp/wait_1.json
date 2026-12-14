@@ -1,0 +1,44 @@
+{
+  "payload": {
+    "done": true,
+    "working": false,
+    "messages": [
+      {
+        "kind": "bot",
+        "from": "谷粒 DeepSeek",
+        "text": "{\"task_id\":\"GULI-DEEPSEEK-001\",\"total\":3,\"positive\":2,\"negative\":1}",
+        "time": 1795567602453
+      }
+    ],
+    "after": 1795567602453
+  },
+  "raw": {
+    "http_status": 200,
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 271270595,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"done\":true,\"working\":false,\"messages\":[{\"kind\":\"bot\",\"from\":\"谷粒 DeepSeek\",\"text\":\"{\\\"task_id\\\":\\\"GULI-DEEPSEEK-001\\\",\\\"total\\\":3,\\\"positive\\\":2,\\\"negative\\\":1}\",\"time\":1795567602453}],\"after\":1795567602453}"
+          }
+        ],
+        "structuredContent": {
+          "done": true,
+          "working": false,
+          "messages": [
+            {
+              "kind": "bot",
+              "from": "谷粒 DeepSeek",
+              "text": "{\"task_id\":\"GULI-DEEPSEEK-001\",\"total\":3,\"positive\":2,\"negative\":1}",
+              "time": 1795567602453
+            }
+          ],
+          "after": 1795567602453
+        }
+      }
+    },
+    "text": "{\"done\":true,\"working\":false,\"messages\":[{\"kind\":\"bot\",\"from\":\"谷粒 DeepSeek\",\"text\":\"{\\\"task_id\\\":\\\"GULI-DEEPSEEK-001\\\",\\\"total\\\":3,\\\"positive\\\":2,\\\"negative\\\":1}\",\"time\":1795567602453}],\"after\":1795567602453}"
+  }
+}

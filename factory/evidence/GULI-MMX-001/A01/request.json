@@ -1,0 +1,57 @@
+{
+  "task_id": "GULI-MMX-001",
+  "project_id": "DEMO",
+  "task_type": "research",
+  "title": "农产品采购清单汇总（MiniMax 直连首单）",
+  "assigned_agent": "谷粒MiniMax",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-MMX-001\\A01\\work\\m3_orders.csv"
+  ],
+  "input_hashes": {
+    "m3_orders.csv": "9B2C9C005C6475C42BB8D7F3DAA34E36005224CA6E571738B9EED31525C19065"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "按 item 汇总数量与金额",
+    "输出单条 JSON 汇总，不做解释"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-11-25T12:33:38+08:00",
+  "updated_at": "2026-11-25T12:33:47+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "result_from_executor.json",
+      "keys": [
+        "item_count",
+        "total_qty",
+        "total_amount",
+        "currency"
+      ],
+      "type": "json_has_keys"
+    },
+    {
+      "field": "currency",
+      "file": "result_from_executor.json",
+      "type": "json_equals",
+      "value": "CNY"
+    }
+  ],
+  "review_required": 1,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null
+}

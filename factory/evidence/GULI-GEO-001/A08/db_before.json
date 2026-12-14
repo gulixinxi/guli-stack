@@ -1,0 +1,33 @@
+{
+  "db": "D:\\guli\\projects\\guli-factory\\factory.db",
+  "exists": true,
+  "sha256": "521F625B77E7DD1256DFD49FC53870D7B10424C160D79B3EE8E30A5CF181F2B5",
+  "bytes": 466944,
+  "objects": {
+    "approval_links": "3791e3065dedbf1b4045c372b64905bef3c9e33b0fe92b90756689689c1bbd68",
+    "approval_requests": "b62728333a0d3f0eb751034919569ecde53efbb527b6885aaf2339e7d4c5800b",
+    "approvals": "4ec0774cff131b7ad1e5dcebaafc2538094f92c8edc11eb044eefd3128d0e817",
+    "attempts": "492ce56907ec6713436f09c8823cf754c1f47e469aba65d64234cb72db614c13",
+    "events": "ff9d71c285fe57b31bd552ffc65a02bc0961e4e4e3a97166bf39d44168731598",
+    "goals": "9fa854df98cbcf8a86d7a41d50ab48c401a92d438a3e56816ed0e1fc7756d663",
+    "handoffs": "4def9d067eddf49f67b37114cfb4aec30cc037154024a8d9d07092e538d7ec3a",
+    "integrated_claims": "4877a7f209703537d3985c39af48d0ac6670e6c0574fa8b52bb8e18aee7d29c5",
+    "prd_confirms": "e2b570593ed173ed405f954bc9072fa07ce033951351a997fb81c549b00f79ee",
+    "prd_versions": "3c39b75d10ac883594d3acf63ef30f8bcc75d4d5a30f720fc5092dcecea6bcae",
+    "sqlite_autoindex_approval_links_1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sqlite_autoindex_approval_requests_1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sqlite_autoindex_approvals_1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sqlite_autoindex_attempts_1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sqlite_autoindex_goals_1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sqlite_autoindex_handoffs_1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sqlite_autoindex_integrated_claims_1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sqlite_autoindex_prd_versions_1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sqlite_autoindex_tasks_1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sqlite_autoindex_units_1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sqlite_autoindex_works_1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sqlite_sequence": "4cb1eaf14467f226196148cb5688569660cb290d414bae4c1c450b149b62befd",
+    "tasks": "faaf8dd456ae3cf721faa70f929dccc3a1ee2dc36cbc8afdaef5923afc412987",
+    "units": "3b392fbebac35e183bc03f3866232fba9f58d45d46de48f835c735b9716244ae",
+    "works": "2023e1a0061a49b8222afce9563cb7e53a2ab011b516d1ffbb2e6e45cf3f85e8"
+  }
+}

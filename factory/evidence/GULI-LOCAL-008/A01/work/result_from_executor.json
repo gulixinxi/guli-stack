@@ -1,0 +1,311 @@
+{
+  "task_id": "GULI-LOCAL-008",
+  "douyin": {
+    "channel": "抖音同城",
+    "material_status": "试点素材草稿",
+    "store": {
+      "name": "昌乐县鸿源便利店",
+      "role": "试点门店，不作为已有成功案例表述",
+      "address": null,
+      "phone": null,
+      "main_project": null,
+      "customer_unit_price": null
+    },
+    "audience": "昌乐县及周边县城汽修/洗车、餐饮、农品等门店经营者",
+    "objective": "B端获客，邀请本地门店老板到店、进小程序或加微信咨询谷粒工具",
+    "spec": {
+      "format": "竖屏短视频 + 封面",
+      "aspect_ratio": {
+        "width": 9.0,
+        "height": 16.0
+      },
+      "duration_seconds": {
+        "min": 15.0,
+        "max": 45.0
+      },
+      "weekly_publish_count": 3.0,
+      "style_status": "待 Owner 定风格"
+    },
+    "distribution": {
+      "paid": false,
+      "mode": "自然流量",
+      "note": "不投钱；如需买量须由 Owner 单独确认"
+    },
+    "appearance": "门店老板本人出镜；不露脸则拍手部操作与手机屏",
+    "cover": {
+      "main_title": "昌乐本地 B 端获客试点",
+      "sub_title": "昌乐县鸿源便利店｜具体方案到店咨询"
+    },
+    "copy": {
+      "voiceover": "我是昌乐县鸿源便利店老板。昌乐县及周边的汽修洗车、餐饮、农品门店老板，如果想了解怎样通过同城内容探索到店、进小程序或加微信，可以咨询谷粒工具。我们正在参与本地获客试点，具体方案和费用到店咨询。",
+      "caption": "昌乐县鸿源便利店正在参与本地 B 端获客试点。面向昌乐县及周边汽修/洗车、餐饮、农品门店老板，可咨询谷粒工具；目标是促进到店、进小程序或加微信。具体方案及费用到店咨询。"
+    },
+    "script": [
+      {
+        "visual": "门店老板正脸出镜，背景保留真实店招，仅使用已确认的门店名称。",
+        "on_screen_text": "昌乐县鸿源便利店｜本地试点"
+      },
+      {
+        "visual": "老板手持手机，屏幕仅展示本次标题和字幕，不展示未经确认的工具界面。",
+        "on_screen_text": "B端获客试点"
+      },
+      {
+        "visual": "老板面对镜头说明目标人群和本地推广目标。",
+        "on_screen_text": "到店｜进小程序｜加微信"
+      },
+      {
+        "visual": "老板口播咨询方式，画面保留店名及试点字样。",
+        "on_screen_text": "具体方案及费用到店咨询"
+      }
+    ],
+    "pricing_copy": "到店咨询",
+    "cta": "到店咨询谷粒工具",
+    "compliance_notes": [
+      "明确标注试点，不写成已有成功案例。",
+      "不承诺保证客流、保证排名或保证爆单。",
+      "不自行给出优惠幅度，价格统一写到店咨询。",
+      "不填写未确认的地址、电话、主推项目或客单价。"
+    ],
+    "target_radius_km": null,
+    "publish_readiness": "待 Owner 补充地址、电话并确认本次投放半径和渠道风格后发布"
+  },
+  "xiaohongshu": {
+    "channel": "小红书本地",
+    "material_status": "试点素材草稿",
+    "store": {
+      "name": "昌乐县鸿源便利店",
+      "role": "试点门店，不作为已有成功案例表述",
+      "address": null,
+      "phone": null,
+      "main_project": null,
+      "customer_unit_price": null
+    },
+    "audience": "昌乐县及周边县城汽修/洗车、餐饮、农品等门店经营者",
+    "objective": "B端获客，邀请本地门店老板到店、进小程序或加微信咨询谷粒工具",
+    "spec": {
+      "format": "封面 + 正文图片",
+      "aspect_ratio": {
+        "width": 3.0,
+        "height": 4.0
+      },
+      "duration_seconds": null,
+      "duration_note": "图文素材，不适用",
+      "weekly_publish_count": 2.0,
+      "additional_image_count_range": {
+        "min": 3.0,
+        "max": 6.0
+      },
+      "draft_total_images": 4.0,
+      "style_status": "待 Owner 定风格"
+    },
+    "distribution": {
+      "paid": false,
+      "mode": "自然流量",
+      "note": "不投钱；如需买量须由 Owner 单独确认"
+    },
+    "appearance": "门店老板本人出镜；不露脸则拍手部操作与手机屏",
+    "copy": {
+      "title": "昌乐本地门店获客咨询｜鸿源便利店试点",
+      "body": "昌乐县鸿源便利店正在参与本地 B 端获客试点。面向昌乐县及周边县城汽修/洗车、餐饮、农品等门店经营者，若想了解同城内容如何用于到店、进小程序或加微信，可咨询谷粒工具。具体方案及费用到店咨询。"
+    },
+    "cards": [
+      {
+        "role": "封面",
+        "headline": "昌乐本地 B 端获客试点",
+        "body": "昌乐县鸿源便利店",
+        "footer": "具体方案到店咨询"
+      },
+      {
+        "role": "受众",
+        "headline": "本地门店老板可咨询",
+        "body": "县城汽修/洗车\n餐饮\n农品",
+        "footer": "昌乐县及周边"
+      },
+      {
+        "role": "目标",
+        "headline": "本地推广目标",
+        "body": "到店\n进小程序\n加微信",
+        "footer": "不做全国流量"
+      },
+      {
+        "role": "咨询",
+        "headline": "想了解谷粒工具",
+        "body": "昌乐县鸿源便利店正在参与本地试点",
+        "footer": "具体方案及费用到店咨询"
+      }
+    ],
+    "hashtags": [
+      "昌乐县",
+      "本地门店",
+      "B端获客",
+      "谷粒工具"
+    ],
+    "pricing_copy": "到店咨询",
+    "cta": "到店咨询谷粒工具",
+    "compliance_notes": [
+      "标题、正文和图片均不得将鸿源便利店写成已有成功案例。",
+      "不承诺保证客流、保证排名或保证爆单。",
+      "不自行给出优惠幅度或客单价。",
+      "地址、电话和主推项目未确认，不写入素材。"
+    ],
+    "target_radius_km": null,
+    "publish_readiness": "待 Owner 补充地址、电话并确认本次投放半径和图文风格后发布"
+  },
+  "moments": {
+    "channel": "微信朋友圈/社群",
+    "material_status": "试点素材草稿",
+    "store": {
+      "name": "昌乐县鸿源便利店",
+      "role": "试点门店，不作为已有成功案例表述",
+      "address": null,
+      "phone": null,
+      "main_project": null,
+      "customer_unit_price": null
+    },
+    "audience": "昌乐县及周边县城汽修/洗车、餐饮、农品等门店经营者",
+    "objective": "B端获客，邀请本地门店老板到店、进小程序或加微信咨询谷粒工具",
+    "spec": {
+      "format": "单图或九宫格",
+      "aspect_ratio": {
+        "width": 1.0,
+        "height": 1.0
+      },
+      "duration_seconds": null,
+      "duration_note": "图片素材，不适用",
+      "weekly_publish_count": 3.0,
+      "format_status": "单图与九宫格文案均已提供，具体形式待 Owner 确认"
+    },
+    "distribution": {
+      "paid": false,
+      "mode": "自然流量",
+      "note": "不投钱；如需买量须由 Owner 单独确认"
+    },
+    "appearance": "门店老板本人出镜；不露脸则拍手部操作与手机屏",
+    "copy": {
+      "single_image": {
+        "eyebrow": "昌乐县鸿源便利店｜本地试点",
+        "headline": "谷粒工具本地获客咨询",
+        "body": "面向汽修/洗车、餐饮、农品门店老板",
+        "goal": "到店｜进小程序｜加微信",
+        "cta": "具体方案及费用到店咨询"
+      },
+      "caption": "昌乐县鸿源便利店本地试点：面向昌乐县及周边汽修/洗车、餐饮、农品门店老板，可咨询谷粒工具。推广目标是到店、进小程序或加微信，具体方案及费用到店咨询。"
+    },
+    "nine_grid": [
+      {
+        "headline": "昌乐本地 B 端获客试点",
+        "body": "昌乐县鸿源便利店"
+      },
+      {
+        "headline": "面向门店老板",
+        "body": "汽修/洗车｜餐饮｜农品"
+      },
+      {
+        "headline": "本地内容渠道",
+        "body": "抖音同城｜小红书本地｜微信朋友圈/社群"
+      },
+      {
+        "headline": "推广目标",
+        "body": "到店｜进小程序｜加微信"
+      },
+      {
+        "headline": "可咨询内容",
+        "body": "了解谷粒工具如何用于同城内容触达"
+      },
+      {
+        "headline": "服务范围",
+        "body": "昌乐县及周边，具体范围以本次确认为准"
+      },
+      {
+        "headline": "试点说明",
+        "body": "昌乐县鸿源便利店为试点门店，具体方案以实际咨询为准"
+      },
+      {
+        "headline": "费用口径",
+        "body": "具体费用到店咨询"
+      },
+      {
+        "headline": "到店咨询",
+        "body": "咨询谷粒工具"
+      }
+    ],
+    "pricing_copy": "到店咨询",
+    "cta": "到店咨询谷粒工具",
+    "compliance_notes": [
+      "鸿源便利店仅作为试点门店出现，不写成已有成功案例。",
+      "不承诺保证客流、保证排名或保证爆单。",
+      "不自行给出优惠幅度或客单价。",
+      "地址、电话、主推项目及精确投放半径未确认，不写入素材。"
+    ],
+    "target_radius_km": null,
+    "publish_readiness": "待 Owner 补充地址、电话，确认投放半径、单图或九宫格形式及朋友圈文案后发布"
+  },
+  "open_questions": [
+    {
+      "field": "门店地址",
+      "question": "请 Owner 提供昌乐县鸿源便利店的准确地址。",
+      "answer": null,
+      "blocking": true
+    },
+    {
+      "field": "门店电话",
+      "question": "请 Owner 提供昌乐县鸿源便利店用于素材的联系电话。",
+      "answer": null,
+      "blocking": true
+    },
+    {
+      "field": "投放半径",
+      "question": "请 Owner 指定本次昌乐本地推广的覆盖半径或明确区域，不默认覆盖全市。",
+      "answer": null,
+      "blocking": true
+    },
+    {
+      "field": "主推项目",
+      "question": "请 Owner 提供昌乐县鸿源便利店的主推项目，以便在不编造的前提下补充门店信息。",
+      "answer": null,
+      "blocking": false
+    },
+    {
+      "field": "客单价",
+      "question": "请 Owner 确认昌乐县鸿源便利店的客单价；未确认前素材不写具体金额或优惠幅度。",
+      "answer": null,
+      "blocking": false
+    },
+    {
+      "field": "抖音同城风格",
+      "question": "请 Owner 确认抖音同城的视觉、语气和剪辑风格。",
+      "answer": null,
+      "blocking": true
+    },
+    {
+      "field": "小红书本地风格",
+      "question": "请 Owner 确认小红书本地的视觉、语气和图文风格。",
+      "answer": null,
+      "blocking": true
+    },
+    {
+      "field": "朋友圈素材形式",
+      "question": "请 Owner 从单图和九宫格中确认朋友圈最终采用的形式。",
+      "answer": null,
+      "blocking": true
+    },
+    {
+      "field": "统一视觉规范",
+      "question": "请 Owner 确认本次是否使用统一 Logo、色值及其他视觉规范。",
+      "answer": null,
+      "blocking": false
+    },
+    {
+      "field": "公开使用与出镜授权",
+      "question": "请 Owner 确认是否允许公开使用昌乐县鸿源便利店名称，以及是否由门店老板本人出镜。",
+      "answer": null,
+      "blocking": true
+    },
+    {
+      "field": "试点门店角色",
+      "question": "昌乐县鸿源便利店已确认是试点门店；请确认其在素材中仅作为试点出镜门店，还是也纳入谷粒可服务客户类型。",
+      "answer": null,
+      "blocking": false
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "task_id": "GULI-FACTORY-002",
+  "attempt_id": "A01",
+  "group": "GULI-PILOT-001 隔离试点",
+  "executor": "minimax",
+  "agent": "试点审查",
+  "title": "M3 真实执行器联调：MiniMax 经 MCP 计算订单合计",
+  "acceptance_criteria": [
+    "回执必须是单个 JSON，含 task_id/rows/qty_total/amount_total",
+    "qty_total 与 amount_total 必须与该 CSV 一致（7 与 25.0）"
+  ],
+  "checks": [
+    {
+      "file": "result_from_executor.json",
+      "keys": [
+        "task_id",
+        "rows",
+        "qty_total",
+        "amount_total"
+      ],
+      "type": "json_has_keys"
+    },
+    {
+      "field": "task_id",
+      "file": "result_from_executor.json",
+      "type": "json_equals",
+      "value": "GULI-FACTORY-002"
+    },
+    {
+      "field": "rows",
+      "file": "result_from_executor.json",
+      "type": "json_equals",
+      "value": 2
+    },
+    {
+      "field": "qty_total",
+      "file": "result_from_executor.json",
+      "type": "json_equals",
+      "value": 7
+    },
+    {
+      "field": "amount_total",
+      "file": "result_from_executor.json",
+      "tolerance": 0.01,
+      "type": "json_equals",
+      "value": 25.0
+    }
+  ],
+  "prompt": "【工单】GULI-FACTORY-002 / A01\n@试点审查 本工单只由你执行，其他 Bot 请不要回复、不要抢答。\n执行器：minimax（试点审查）\n任务：M3 真实执行器联调：MiniMax 经 MCP 计算订单合计\n\n执行要求（逐条遵守）：\n数据内联如下，不要读文件、不要访问网络：item,qty,unit_price / apple,5,3.2 / pear,2,4.5 。请计算 rows=数据行数，qty_total=数量合计，amount_total=数量×单价之和。\n\n输出要求：\n1) 只输出一个 JSON，不要代码块标记，不要任何解释文字。\n2) JSON 必须包含这些字段：\n{\"task_id\":\"GULI-FACTORY-002\",\"rows\":<整数>,\"qty_total\":<数字>,\"amount_total\":<数字>}\n3) 不要读写文件系统，不要调用其他 Bot，不要扩散到别的话题。\n\n完成后直接给出上述 JSON 作为回复。",
+  "issued_at": "2026-11-25T08:27:30+08:00",
+  "issued_by": "qingchun"
+}

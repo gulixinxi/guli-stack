@@ -1,0 +1,27 @@
+{
+  "task_id": "GULI-GEO-002",
+  "attempt_id": "A05",
+  "before_at": "2026-12-13T18:34:03+08:00",
+  "after_at": "2026-12-13T18:34:05+08:00",
+  "scope": [
+    "docs",
+    "data",
+    "sites",
+    "scripts"
+  ],
+  "added": [],
+  "removed": [],
+  "modified": [],
+  "note": "本轮未改页面内容，只补证据",
+  "counts": {
+    "before": 346,
+    "after": 346
+  },
+  "db": {
+    "before_sha256": "564F66B8C5E065E07132B4169DF3B04F663FB08E1479336C5A3DD1E7BE75B361",
+    "after_sha256": "C9B7B5721AC4BF6783AD1D7FD1D7E1B756699198B2886F74FABF3850839925ED",
+    "added_objects": [],
+    "removed_objects": [],
+    "changed_objects": []
+  }
+}

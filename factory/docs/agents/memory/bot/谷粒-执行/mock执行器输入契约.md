@@ -1,0 +1,1 @@
+- [2026-12-02T02:54:26+08:00] mock 执行器只吃带 qty 列的 CSV：scripts/mock_executor.py 按 qty 求和写 work/summary.json（含 task_id、attempt_id、executor、summaries、qty_grand_total）和 work/run.log，固定 2 个交付物；缺 qty 列的文件会直接失败，例如 docs/demo/m3_stock.csv 只有 stock 列，可用的是 docs/demo/m3_orders.csv。（主脑）

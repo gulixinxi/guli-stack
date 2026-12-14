@@ -1,0 +1,16 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"waiting\":[],\"answerIn\":\"DS Bot on this computer\"}"
+      }
+    ],
+    "structuredContent": {
+      "waiting": [],
+      "answerIn": "DS Bot on this computer"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "markerSchema": "run-status-lifecycle-marker-v1",
+  "recordSchemaVersion": 2,
+  "migrationId": "run-status-lifecycle-v1",
+  "profile": "default",
+  "completed": true,
+  "completedAt": "2026-12-01T18:41:37.783Z",
+  "authoritativeRunId": "meta-2026-12-01t18-41-37-753z-90d88c78a8462941",
+  "scannedRecords": 0,
+  "authoritativeActivePreserved": 0,
+  "terminalPreserved": 0,
+  "archived": 0,
+  "malformedPreserved": 0,
+  "unknownPreserved": 0,
+  "unsafePreserved": 0,
+  "invalidMarkerPreserved": false
+}

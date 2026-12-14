@@ -1,0 +1,175 @@
+{
+  "version": "1.0",
+  "projectId": "LIBRETAIL",
+  "groupName": "图书馆配·项目组",
+  "groupId": "session-668cef35-cde8-4d65-b64f-641ed8f3090b",
+  "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+  "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+  "lessonsRef": "docs/projects/LIBRETAIL/lessons/LIBRETAIL.md",
+  "stages": [
+    {
+      "id": "G0",
+      "title": "G0 事实与基线",
+      "tasks": [
+        {
+          "id": "LIB-G0-01",
+          "bot": "大鱼",
+          "weight": "heavy",
+          "task": "LIB-G0-01 冻结事实：Git 基线、备份校验、决策单和试点状态",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G0-01/review.json",
+          "capabilityRef": "capabilities:libretail:g0"
+        },
+        {
+          "id": "LIB-G0-02",
+          "bot": "谷粒·产品",
+          "weight": "light",
+          "task": "LIB-G0-02 写 BASELINE：表行数、库存汇总、采购/到货样本",
+          "contractRef": null,
+          "planRef": null,
+          "reviewRef": null,
+          "capabilityRef": "capabilities:libretail:baseline"
+        },
+        {
+          "id": "LIB-G0-03",
+          "bot": "谷粒·架构",
+          "weight": "standard",
+          "task": "LIB-G0-03 签 CONTRACT：目标/不做/验收/回滚，D1–D4 给方向",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G0-03/review.json",
+          "capabilityRef": "capabilities:libretail:contract"
+        }
+      ]
+    },
+    {
+      "id": "G1",
+      "title": "G1 数据与库存底座",
+      "tasks": [
+        {
+          "id": "LIB-G1-01",
+          "bot": "谷粒·架构",
+          "weight": "heavy",
+          "task": "LIB-G1-01 写 schema/ADR：Organization、InventoryPool、StockMovement、InventoryBatch",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G1-01/review.json",
+          "capabilityRef": "capabilities:libretail:schema"
+        },
+        {
+          "id": "LIB-G1-02",
+          "bot": "谷粒·供应链",
+          "weight": "heavy",
+          "task": "LIB-G1-02 做 migration/回填/双写：LEGACY 池 0 差异，关 flag 旧链路可用",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G1-02/review.json",
+          "capabilityRef": "capabilities:libretail:migration"
+        },
+        {
+          "id": "LIB-G1-03",
+          "bot": "谷粒·验收",
+          "weight": "standard",
+          "task": "LIB-G1-03 建测试基线/invariant SQL：5 条 smoke + 对账全绿",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G1-03/review.json",
+          "capabilityRef": "capabilities:libretail:test"
+        }
+      ]
+    },
+    {
+      "id": "G2",
+      "title": "G2 馆配主链路",
+      "tasks": [
+        {
+          "id": "LIB-G2-01",
+          "bot": "谷粒·产品",
+          "weight": "standard",
+          "task": "LIB-G2-01 跑 MARC 管线：20 条导入/匹配/导出，缺字段不可下发",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G2-01/review.json",
+          "capabilityRef": "capabilities:libretail:marc"
+        },
+        {
+          "id": "LIB-G2-02",
+          "bot": "谷粒·供应链",
+          "weight": "heavy",
+          "task": "LIB-G2-02 建馆配采购/批次/到货：订单→采购→到货→LIB_BATCH",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G2-02/review.json",
+          "capabilityRef": "capabilities:libretail:library-order"
+        },
+        {
+          "id": "LIB-G2-03",
+          "bot": "谷粒·零售",
+          "weight": "heavy",
+          "task": "LIB-G2-03 做履约/应收：批次分配、出库、加工配送、应收草稿",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G2-03/review.json",
+          "capabilityRef": "capabilities:libretail:fulfillment"
+        },
+        {
+          "id": "LIB-G2-04",
+          "bot": "谷粒·验收",
+          "weight": "standard",
+          "task": "LIB-G2-04 验收馆配链路：批次余额、应收合计、缺 batchNo 拒绝",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G2-04/review.json",
+          "capabilityRef": "capabilities:libretail:library-acceptance"
+        }
+      ]
+    },
+    {
+      "id": "G3",
+      "title": "G3 零售与结算",
+      "tasks": [
+        {
+          "id": "LIB-G3-01",
+          "bot": "谷粒·零售",
+          "weight": "standard",
+          "task": "LIB-G3-01 做零售价格/订单/退换：只动 RETAIL 池，退换回原单原池",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G3-01/review.json",
+          "capabilityRef": "capabilities:libretail:retail"
+        },
+        {
+          "id": "LIB-G3-02",
+          "bot": "谷粒·供应链",
+          "weight": "heavy",
+          "task": "LIB-G3-02 做统一结算/分账：应收应付实收退款四类对平，差异落 VarianceDoc",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G3-02/review.json",
+          "capabilityRef": "capabilities:libretail:settlement"
+        },
+        {
+          "id": "LIB-G3-03",
+          "bot": "谷粒·验收",
+          "weight": "standard",
+          "task": "LIB-G3-03 建验收 harness/试点：五项口径全绿，PASS 带证据",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G3-03/review.json",
+          "capabilityRef": "capabilities:libretail:acceptance"
+        },
+        {
+          "id": "LIB-G3-04",
+          "bot": "谷粒·产品",
+          "weight": "heavy",
+          "task": "LIB-G3-04 做切读/运行手册：全量对账 0 差异，回滚演练通过",
+          "contractRef": "docs/projects/LIBRETAIL/CONTRACT.md",
+          "planRef": "docs/projects/LIBRETAIL/BLUEPRINT-01.md",
+          "reviewRef": "docs/projects/LIBRETAIL/evidence/LIB-G3-04/review.json",
+          "capabilityRef": "capabilities:libretail:cutover"
+        }
+      ]
+    }
+  ]
+}

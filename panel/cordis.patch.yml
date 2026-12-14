@@ -1,0 +1,7 @@
+# 谷粒面板（Guli Control）
+#
+# 只注册一个 host 行：五条路由挂在 /api/guli-control/*，旧前缀 /api/guli-bot/*
+# 作为一版别名保留，同一处理函数注册两次。
+- insert:
+    - id: guli-control
+      name: guli-control

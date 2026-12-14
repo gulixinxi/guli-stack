@@ -1,0 +1,48 @@
+{
+  "task_id": "GULI-LOCAL-011",
+  "attempt_id": "A01",
+  "reviewer": "谷粒·复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "REJECT",
+  "reasons": [
+    "无法核对本地文件与 sha256：复审环境未提供可读取的 D:\\guli\\projects\\... 路径内容，仅凭截断摘要不能确认指纹一致，按证据不可信处理",
+    "抖音口播字数无法完整复算：摘要被截断，不能确认 100–150 字（汉字+数字按位）达标",
+    "朋友圈每条 60–120 字无法完整复算：摘要虽展示三条，但未提供可验证全文与字数，不能采信",
+    "小红书正文 150–400 字、标题≤20 字无法完整复算：摘要截断，不能确认达标",
+    "事实一致性无法逐字核验：LOCAL-PROMO.md 原文未提供，无法确认地址、电话、主推品一字不差"
+  ],
+  "checked": [
+    "已读取交付物截断摘要用于定位",
+    "已比对验收标准条目与摘要可见内容",
+    "未采信执行者自报字数与指纹"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "9d6179ac-a334-446e-905a-c0de8bae4ad5",
+  "finish_reason": "stop",
+  "prompt_sha256": "1906DA580A16ACC6262E6A1D9C30BCDB21FF4A60622FEB5E9E1F8046B9C9D1F7",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-011\\A01\\out\\抖音口播脚本-30秒.md",
+      "name": "抖音口播脚本-30秒.md",
+      "bytes": 1431,
+      "sha256": "11C76C542C8266FD7A69BB5E413AC12BBD0BF109A9EF38F39D33A7D89A755728",
+      "mtime": "2026-11-25T20:18:20+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-011\\A01\\out\\朋友圈-3条.md",
+      "name": "朋友圈-3条.md",
+      "bytes": 867,
+      "sha256": "3001560AEFCC30CE783A99318DCBF3EC5C5E3753D4400C235EDD3606B0CCE96F",
+      "mtime": "2026-11-25T20:18:20+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-011\\A01\\out\\小红书笔记.md",
+      "name": "小红书笔记.md",
+      "bytes": 700,
+      "sha256": "5A955E24DB50608DD0B059D5BB12B48AB461DE8E773E342490BA67AB38B597F5",
+      "mtime": "2026-11-25T20:18:20+08:00"
+    }
+  ],
+  "reviewed_at": "2026-11-25T20:18:28+08:00"
+}

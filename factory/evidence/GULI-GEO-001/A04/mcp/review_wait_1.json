@@ -1,0 +1,30 @@
+{
+  "payload": {
+    "done": true,
+    "working": false,
+    "messages": [],
+    "after": 1797155956249
+  },
+  "raw": {
+    "http_status": 200,
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 1859627406,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"done\":true,\"working\":false,\"messages\":[],\"after\":1797155956249}"
+          }
+        ],
+        "structuredContent": {
+          "done": true,
+          "working": false,
+          "messages": [],
+          "after": 1797155956249
+        }
+      }
+    },
+    "text": "{\"done\":true,\"working\":false,\"messages\":[],\"after\":1797155956249}"
+  }
+}

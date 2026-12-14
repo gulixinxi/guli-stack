@@ -1,0 +1,114 @@
+{
+  "slots": [
+    {
+      "slot": "策划01",
+      "name": "谷粒·策划",
+      "role": "plan",
+      "executor": "deepseek-api",
+      "model": "deepseek-flash",
+      "bot_id": "session-68c6a354-2f06-469f-bff8-675425291e4c",
+      "instructions": "docs/agents/roles/plan-01.md",
+      "enabled": true
+    },
+    {
+      "slot": "执行01",
+      "name": "谷粒·执行",
+      "role": "exec",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3.1-Flash",
+      "bot_id": "session-7fcea9ef-d7a2-436c-8cda-8443f73f8bcd",
+      "enabled": true,
+      "instructions": "docs/agents/roles/exec-01.md"
+    },
+    {
+      "slot": "复审01",
+      "name": "谷粒·复审",
+      "role": "review",
+      "executor": "deepseek-api",
+      "model": "deepseek-flash",
+      "bot_id": "session-418b6431-fff8-45ec-a296-451a07637001",
+      "enabled": true,
+      "instructions": "docs/agents/roles/review-01.md"
+    },
+    {
+      "slot": "口播01",
+      "name": "谷粒·口播",
+      "role": "video",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3",
+      "bot_id": "session-a79d3ba1-edc4-425f-8803-5261c71c6c28",
+      "instructions": "docs/agents/roles/口播手.md",
+      "enabled": false
+    },
+    {
+      "slot": "图文01",
+      "name": "谷粒·图文",
+      "role": "copy",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3",
+      "bot_id": "session-f0f631c4-475a-4c56-9190-bf540c7e548d",
+      "instructions": "docs/agents/roles/图文手.md",
+      "enabled": false
+    },
+    {
+      "slot": "内容复审01",
+      "name": "谷粒·内容复审",
+      "role": "review",
+      "executor": "deepseek-api",
+      "model": "deepseek-v4-pro",
+      "bot_id": "session-e20dfc0c-c220-4baf-b6ec-45e7e4092b34",
+      "instructions": "docs/agents/roles/复核员.md",
+      "enabled": false
+    },
+    {
+      "slot": "产品",
+      "name": "谷粒·产品",
+      "role": "product",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3.1-Flash",
+      "bot_id": "session-e545ba45-5ad8-4e7c-ab26-3f6d9be08b25",
+      "instructions": "docs/agents/roles/product-libretail.md",
+      "enabled": true
+    },
+    {
+      "slot": "供应链",
+      "name": "谷粒·供应链",
+      "role": "supply",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3.1-Flash",
+      "bot_id": "session-104ee0f8-e8c4-467d-892e-1173f6e5a8db",
+      "instructions": "docs/agents/roles/supply-libretail.md",
+      "enabled": true
+    },
+    {
+      "slot": "零售",
+      "name": "谷粒·零售",
+      "role": "retail",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3.1-Flash",
+      "bot_id": "session-6d0e7a02-dc73-44e3-96fd-c1c61ebf6077",
+      "instructions": "docs/agents/roles/retail-libretail.md",
+      "enabled": true
+    },
+    {
+      "slot": "架构",
+      "name": "谷粒·架构",
+      "role": "arch",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3.1-Flash",
+      "bot_id": "session-274a431b-d318-4fb7-96f5-21cf5f2b658b",
+      "instructions": "docs/agents/roles/arch-libretail.md",
+      "enabled": true
+    },
+    {
+      "slot": "验收",
+      "name": "谷粒·验收",
+      "role": "qa",
+      "executor": "deepseek-api",
+      "model": "deepseek-flash",
+      "bot_id": "session-96da9512-4c57-4d31-8312-0f5200d2f998",
+      "instructions": "docs/agents/roles/qa-libretail.md",
+      "enabled": true
+    }
+  ]
+}

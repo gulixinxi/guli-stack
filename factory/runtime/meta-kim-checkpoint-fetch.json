@@ -1,0 +1,43 @@
+{
+  "ownerAgent": "Claude Code（factory-lead 主控）",
+  "summary": "本轮实际检索与能力发现：手册七节流程、记忆协议与 Owner 口径、taskctl 各命令实现、mock 执行器契约都落到了具体文件与行位；发现 squad 在 Windows 上按 locale 解码子进程输出会崩，须 PYTHONUTF8=1，且崩后 task_id 不释放、只能用单条命令续做。",
+  "evidenceRefs": [
+    "docs/lead/FACTORY-LEAD.md",
+    "docs/lead/MEMORY-PROTOCOL.md",
+    "docs/decisions.md",
+    "docs/declined.md",
+    "scripts/taskctl.py",
+    "scripts/mock_executor.py",
+    "docs/demo/prd_website_example.md",
+    "docs/projects/AUTOLOOP/plan.json"
+  ],
+  "status": "complete",
+  "record": {
+    "evidence": [
+      "docs/lead/FACTORY-LEAD.md：七节流程与第 0 节八条硬边界（只经 taskctl 改状态、不代替 Owner 签收、干不动就问）",
+      "docs/lead/MEMORY-PROTOCOL.md：team/project/bot 三层 + journal.jsonl 记改前改后 SHA256，手改记忆文件会绕过审计",
+      "docs/decisions.md 三条 Owner 口径（每轮必读必写记忆、主控由 Claude Code 当、岗位照旧）+ docs/declined.md 一条拒绝（记忆不得由 AI 自由发挥）",
+      "scripts/taskctl.py：PRD_SECTIONS 八小节校验、cmd_squad 建单派人分轮并行、cmd_run 经 EXECUTOR_SCRIPTS 起执行器、cmd_verify 跑 run_checks 与 _verify_review、cmd_memory 三层加 journal、cmd_goal 状态机 pending→working→reported→done",
+      "scripts/mock_executor.py：输入需带 qty 列的 CSV，产出 work/summary.json 与 work/run.log，回执 source=executor-emitted",
+      "docs/demo/prd_website_example.md：八小节齐全，taskctl prd 校验全过并据此起草合同草案"
+    ],
+    "decisionImpactMap": [
+      "执行器一律 mock → 不花钱、不联系外部系统、不派 minimax-api/codex 真实执行位；代价是建单时留下「槽位登记 minimax-api、本次用 mock」的告警，属预期",
+      "三单串行依赖（002 依赖 001、003 依赖 002）→ squad 必须带 --verify 才能在下一轮解开依赖，否则下一轮判为依赖未清不开跑",
+      "验收锚点选 work/summary.json 的 qty_grand_total=7.0 → 机器可判、不依赖模型复算；docs/demo/m3_stock.csv 无 qty 列故不用"
+    ],
+    "capabilityDiscovery": {
+      "sources": [
+        "scripts/taskctl.py（cli 参数表与各 cmd 实现）",
+        "scripts/mock_executor.py（mock 执行器输入输出契约）",
+        "docs/knowledge/GULI-BUSINESS.md（谷粒自有业务口径与禁区）"
+      ],
+      "matches": [
+        "taskctl.py：prd / goal / squad / create / assign / run / complete / verify / memory add 均可经 python -B scripts/taskctl.py 调用，是唯一合法状态通道",
+        "mock_executor.py：输入需 qty 列 CSV；交付物固定 work/summary.json + work/run.log；回执含 observed_identity 与 source=executor-emitted",
+        "GULI-BUSINESS.md：禁区「演示一律用 docs/demo/ 造的样例」「不对外发布/授权/付款」直接决定了本轮只能用 mock 与本地样例"
+      ]
+    },
+    "memoryStrategy": "本轮已写：team 2 条（taskctl 编码 PYTHONUTF8=1、squad 崩后 task_id 不释放的续做办法）、project AUTOLOOP 1 条（链路演示口径）、bot 谷粒·执行 1 条（mock 执行器输入契约），全部经 taskctl memory add 落盘并有 journal 审计；下一轮若收到 Owner 签收答复，再把「合同生效 + 三单签收」口径补进 docs/decisions.md。"
+  }
+}

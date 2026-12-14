@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang='zh-CN'>
+<head>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <meta name='description' content='昌乐谷粒信息科技服务中心（个体工商户）官网：主体信息、服务方向（生成式引擎可见性监测、官网与内容建设、运营复盘与巡检）、FAQ 与公开事实说明。三项服务方向均在建设中、待上线；对外承接范围以主体正式说明为准，未确认项标注待补。'>
+  <meta name='author' content='昌乐谷粒信息科技服务中心'>
+  <title>昌乐谷粒信息科技服务中心｜guliinfo.com</title>
+  <link rel='canonical' href='https://guliinfo.com/'>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #fffdf8;
+      --surface-strong: #173f35;
+      --ink: #18302a;
+      --muted: #64736d;
+      --line: #dce3dc;
+      --accent: #d9a441;
+      --accent-soft: #f4e6c7;
+      --focus: #246b58;
+      --shadow: 0 18px 45px rgba(24, 48, 42, 0.1);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 4%, rgba(217, 164, 65, 0.16), transparent 28rem),
+        linear-gradient(180deg, #fbfaf6 0%, var(--bg) 100%);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    a:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 4px;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 16px;
+      color: #fff;
+      background: var(--surface-strong);
+      border-radius: 10px;
+      transform: translateY(-160%);
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .container {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid rgba(220, 227, 220, 0.82);
+      background: rgba(251, 250, 246, 0.92);
+      backdrop-filter: blur(14px);
+    }
+
+    .header-inner {
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      font-weight: 760;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--surface-strong);
+      border-radius: 13px;
+      font-size: 20px;
+      box-shadow: 0 8px 18px rgba(23, 63, 53, 0.18);
+    }
+
+    .brand-copy {
+      display: grid;
+      line-height: 1.15;
+    }
+
+    .brand-copy small {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+    }
+
+    .site-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 22px;
+    }
+
+    .site-nav a {
+      color: #40564f;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .site-nav a:hover {
+      color: var(--surface-strong);
+    }
+
+    main {
+      overflow: hidden;
+    }
+
+    .hero {
+      padding: 92px 0 74px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(290px, 0.7fr);
+      align-items: center;
+      gap: 64px;
+    }
+
+    .eyebrow,
+    .panel-kicker,
+    .section-kicker {
+      margin: 0 0 14px;
+      color: #8b671d;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      max-width: 780px;
+      margin-bottom: 24px;
+      font-size: clamp(42px, 7vw, 76px);
+      line-height: 1.08;
+      letter-spacing: -0.045em;
+    }
+
+    h2 {
+      margin-bottom: 16px;
+      font-size: clamp(30px, 4vw, 46px);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+    }
+
+    h3 {
+      margin-bottom: 12px;
+      font-size: 22px;
+      line-height: 1.3;
+    }
+
+    .lead {
+      max-width: 720px;
+      margin-bottom: 30px;
+      color: #52645e;
+      font-size: clamp(17px, 2vw, 20px);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .button {
+      display: inline-flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 20px;
+      border: 1px solid var(--surface-strong);
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 760;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+    }
+
+    .button-primary {
+      color: #fff;
+      background: var(--surface-strong);
+      box-shadow: 0 10px 24px rgba(23, 63, 53, 0.18);
+    }
+
+    .button-secondary {
+      background: rgba(255, 255, 255, 0.62);
+    }
+
+    .fine-print {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .hero-panel {
+      position: relative;
+      padding: 30px;
+      color: #f7fbf9;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.06), transparent 45%),
+        var(--surface-strong);
+      border-radius: 30px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-panel::after {
+      content: '';
+      position: absolute;
+      right: -42px;
+      bottom: -42px;
+      width: 130px;
+      height: 130px;
+      border: 24px solid rgba(217, 164, 65, 0.24);
+      border-radius: 50%;
+    }
+
+    .hero-panel h2 {
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+
+    .hero-panel > p:not(.panel-kicker) {
+      color: #d6e4df;
+    }
+
+    .fact-mini-list {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      gap: 12px;
+      margin: 24px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .fact-mini-list li {
+      padding: 13px 15px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 13px;
+      font-size: 14px;
+    }
+
+    .section {
+      padding: 78px 0;
+    }
+
+    .section-white {
+      background: var(--surface);
+      border-top: 1px solid rgba(220, 227, 220, 0.7);
+      border-bottom: 1px solid rgba(220, 227, 220, 0.7);
+    }
+
+    .section-head {
+      max-width: 720px;
+      margin-bottom: 38px;
+    }
+
+    .section-head p {
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .service-card {
+      display: flex;
+      min-height: 100%;
+      flex-direction: column;
+      padding: 28px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 30px rgba(24, 48, 42, 0.05);
+    }
+
+    .service-number {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 24px;
+      color: var(--surface-strong);
+      background: var(--accent-soft);
+      border-radius: 14px;
+      font-weight: 850;
+    }
+
+    .service-card p,
+    .service-card li {
+      color: #596b64;
+      font-size: 15px;
+    }
+
+    .service-card ul {
+      margin: 4px 0 0;
+      padding-left: 20px;
+    }
+
+    .service-card li + li {
+      margin-top: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      color: var(--surface-strong);
+      background: var(--accent-soft);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .service-card .card-note {
+      margin-top: auto;
+      padding-top: 14px;
+      color: #6f8079;
+      font-size: 13px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .principles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .principle {
+      padding: 18px;
+      background: rgba(255, 253, 248, 0.78);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+
+    .principle strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--surface-strong);
+    }
+
+    .principle span {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(340px, 1.15fr);
+      gap: 56px;
+      align-items: start;
+    }
+
+    .about-copy p {
+      color: #596b64;
+      font-size: 17px;
+    }
+
+    .about-note {
+      margin-top: 24px;
+      padding: 18px 20px;
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 14px 14px 0;
+      color: #5b481f;
+      font-size: 14px;
+    }
+
+    .fact-table {
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 32px rgba(24, 48, 42, 0.06);
+    }
+
+    .fact-row {
+      display: grid;
+      grid-template-columns: 170px minmax(0, 1fr);
+      gap: 20px;
+      padding: 17px 22px;
+    }
+
+    .fact-row + .fact-row {
+      border-top: 1px solid var(--line);
+    }
+
+    .fact-row dt {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .fact-row dd {
+      margin: 0;
+      font-weight: 650;
+    }
+
+    .faq-list {
+      display: grid;
+      gap: 12px;
+      max-width: 900px;
+    }
+
+    details {
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+
+    summary {
+      position: relative;
+      padding: 20px 58px 20px 22px;
+      cursor: pointer;
+      list-style: none;
+      font-weight: 760;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: '+';
+      position: absolute;
+      top: 50%;
+      right: 22px;
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      color: var(--surface-strong);
+      background: var(--accent-soft);
+      border-radius: 50%;
+      transform: translateY(-50%);
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    details[open] summary::after {
+      content: '−';
+    }
+
+    .faq-answer {
+      margin: 0;
+      padding: 0 22px 22px;
+      color: #596b64;
+    }
+
+    .cta {
+      padding: 26px;
+      color: #fff;
+      background: var(--surface-strong);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+    }
+
+    .cta h2 {
+      max-width: 760px;
+    }
+
+    .cta p {
+      max-width: 760px;
+      color: #d6e4df;
+    }
+
+    .cta .button {
+      color: var(--surface-strong);
+      background: #fff;
+      border-color: #fff;
+    }
+
+    .site-footer {
+      padding: 42px 0;
+      color: #66766f;
+      background: #eef1eb;
+      border-top: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    .footer-inner {
+      display: grid;
+      gap: 8px;
+    }
+
+    .footer-inner p {
+      margin: 0;
+    }
+
+    .footer-inner strong {
+      color: var(--ink);
+    }
+
+    @media (max-width: 860px) {
+      .hero-grid,
+      .about-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-grid {
+        gap: 40px;
+      }
+
+      .service-grid,
+      .principles {
+        grid-template-columns: 1fr;
+      }
+
+      .service-card {
+        min-height: auto;
+      }
+
+      .hero {
+        padding-top: 64px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .container {
+        width: min(100% - 28px, 1120px);
+      }
+
+      .site-header {
+        position: static;
+      }
+
+      .header-inner {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 14px 0;
+      }
+
+      .site-nav {
+        gap: 6px 16px;
+      }
+
+      .hero {
+        padding: 48px 0;
+      }
+
+      .section {
+        padding: 58px 0;
+      }
+
+      .hero-panel {
+        padding: 24px;
+      }
+
+      .fact-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+        padding: 15px 18px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      .button {
+        transition: none;
+      }
+    }
+  </style>
+  <script type='application/ld+json'>
+  {
+    "@context": "https://schema.org/",
+    "@type": "Organization",
+    "name": "昌乐谷粒信息科技服务中心",
+    "alternateName": "昌乐谷粒",
+    "legalName": "昌乐谷粒信息科技服务中心",
+    "organizationType": "个体工商户",
+    "url": "https://guliinfo.com/",
+    "description": "面向山东潍坊昌乐县及周边本地服务场景的 GEO 运营规划方向：生成式引擎可见性监测、官网与内容建设、运营复盘与巡检。三项均处于建设阶段、待上线；对外承接范围以主体正式说明为准，未确认项标注待补。",
+    "areaServed": {
+      "@type": "AdministrativeArea",
+      "name": "山东潍坊昌乐县及周边"
+    },
+    "knowsAbout": [
+      "生成式引擎可见性监测",
+      "官网与内容建设",
+      "运营复盘与巡检"
+    ]
+  }
+  </script>
+  <script type='application/ld+json'>
+  {
+    "@context": "https://schema.org/",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "网站与业务主体是什么关系？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "guliinfo.com 是昌乐谷粒信息科技服务中心（个体工商户）的独立官网域名。当前文件为本地静态站预览，正式上线、域名解析与 HTTPS 状态：待补。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "主要服务哪些地区？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "服务沟通面向山东潍坊昌乐县及周边本地服务场景，语言为简体中文。详细经营地址：待补。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "现在可以对外承接哪些服务？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "本站所述三项（生成式引擎可见性监测、官网与内容建设、运营复盘与巡检）属本项目建设中的服务方向，均待上线。主体对外承接的服务范围以正式说明为准，上线时间与承接方式：待补。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "是否承诺 AI 排名或引用结果？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "品牌提及率、首推率与官网引用率只做基线和趋势记录。服务不承诺绝对数值、排名或 AI 引用结果。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "监测数据如何采集？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "豆包没有面向企业的公开采样 API。按约定，只在 Owner 授权后使用桌面或网页低频人工、半自动采样，隔日一次；未运行记录为 NOT_RUN 并说明原因，不补跑、不编造数据。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "目前有哪些可公开展示的确认信息？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "目前可公开展示的确认信息包括主体全称、个体工商户类型、服务地区和独立官网域名 guliinfo.com。对外电话、邮箱、详细地址、资质编号和 ICP 备案号：待补。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "报告和原始回答如何追溯？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "监测记录与周报尚在建设，建成后具备：保存题号、采样时间、入口、原始回答、可见引用和失败原因；周报提供原始回答抽样链接，并按日汇总指标。当前无可查阅记录，报告入口：待补。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "备案前可以公开推广吗？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "guliinfo.com 按先备案、后放量执行。备案通过前仅作内部预览，不对外宣传、不进入内容分发；备案通过后的备案号：待补。"
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body id='top'>
+  <a class='skip-link' href='#main-content'>跳到主要内容</a>
+
+  <header class='site-header'>
+    <div class='container header-inner'>
+      <a class='brand' href='#top' aria-label='昌乐谷粒首页'>
+        <span class='brand-mark' aria-hidden='true'>G</span>
+        <span class='brand-copy'>
+          <span>昌乐谷粒</span>
+          <small>guliinfo.com</small>
+        </span>
+      </a>
+      <nav class='site-nav' aria-label='主要导航'>
+        <a href='#services'>服务</a>
+        <a href='#about'>关于主体</a>
+        <a href='#faq'>FAQ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id='main-content'>
+    <section class='hero' aria-labelledby='hero-title'>
+      <div class='container hero-grid'>
+        <div>
+          <p class='eyebrow'>面向本地服务的 GEO 基础建设</p>
+          <h1 id='hero-title'>让官网事实清楚、可访问、可核验</h1>
+          <p class='lead'>昌乐谷粒信息科技服务中心位于山东潍坊昌乐县及周边。本站说明的生成式引擎可见性监测、官网与内容建设、运营复盘与巡检，是正在建设的三项服务方向，均待上线；对外承接范围以主体正式说明为准，未确认项标注待补。</p>
+          <div class='actions'>
+            <a class='button button-primary' href='#services'>查看服务方向</a>
+            <a class='button button-secondary' href='#faq'>阅读常见问题</a>
+          </div>
+          <p class='fine-print'>指标仅用于基线与趋势记录，不承诺排名或 AI 引用结果。</p>
+        </div>
+
+        <aside class='hero-panel' aria-labelledby='subject-panel-title'>
+          <p class='panel-kicker'>主体信息</p>
+          <h2 id='subject-panel-title'>昌乐谷粒</h2>
+          <p>以统一名称、清晰结构和可追溯记录，搭建面向本地服务的官网基础。</p>
+          <ul class='fact-mini-list'>
+            <li><strong>企业主体：</strong>昌乐谷粒信息科技服务中心</li>
+            <li><strong>主体类型：</strong>个体工商户</li>
+            <li><strong>服务区域：</strong>山东潍坊昌乐县及周边</li>
+            <li><strong>独立官网：</strong>guliinfo.com</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <section class='section section-white' id='services' aria-labelledby='services-title'>
+      <div class='container'>
+        <div class='section-head'>
+          <p class='section-kicker'>服务方向（待上线）</p>
+          <h2 id='services-title'>从可见性监测到官网运营复盘</h2>
+          <p>以下三项是规划中的服务方向，属本项目建设目标，均未上线；每项写明建成后的能力边界、数据口径和复盘方式。对外承接范围以主体正式说明为准，未确认项标注待补。</p>
+        </div>
+
+        <div class='service-grid'>
+          <article class='service-card'>
+            <span class='service-number' aria-hidden='true'>01</span>
+            <h3>生成式引擎可见性监测 <span class='badge'>待上线</span></h3>
+            <p>建成后具备：围绕本地服务类问题建立监测记录，关注品牌提及、首推位次和官网引用变化。</p>
+            <ul>
+              <li>按品牌、品类、地域、对比四类问题组织采样。</li>
+              <li>保存原始回答、可见引用、采样入口和失败原因。</li>
+              <li>未运行项单列为 NOT_RUN，不补跑、不编造数据。</li>
+            </ul>
+            <p class='card-note'>本项目建设状态：采样器与题库仍在开发，尚无可查阅记录。</p>
+          </article>
+
+          <article class='service-card'>
+            <span class='service-number' aria-hidden='true'>02</span>
+            <h3>官网与内容建设 <span class='badge'>建设中</span></h3>
+            <p>建成后具备：以独立官网为载体，统一主体信息、服务说明、FAQ 与事实口径。</p>
+            <ul>
+              <li>建设首页、服务内容与关于主体的信息骨架。</li>
+              <li>配置 FAQ、Organization、FAQPage 等结构化数据。</li>
+              <li>事实内容逐条保留出处，缺失信息明确标注待补。</li>
+            </ul>
+            <p class='card-note'>本项目建设状态：本站即该方向的本地骨架，域名、备案与上线尚未进行。</p>
+          </article>
+
+          <article class='service-card'>
+            <span class='service-number' aria-hidden='true'>03</span>
+            <h3>运营复盘与巡检 <span class='badge'>待上线</span></h3>
+            <p>建成后具备：按统一口径汇总监测结果，并检查官网关键文件与运行状态。</p>
+            <ul>
+              <li>周报记录变化方向和幅度，不设绝对值承诺。</li>
+              <li>巡检 robots.txt、sitemap.xml、schema 与 llms.txt。</li>
+              <li>记录异常、证书与备份状态，便于后续复盘。</li>
+            </ul>
+            <p class='card-note'>本项目建设状态：周报与指标看板仍在开发，暂无对外发布的周报。</p>
+          </article>
+        </div>
+
+        <div class='principles' aria-label='工作原则'>
+          <div class='principle'>
+            <strong>可测</strong>
+            <span>保留采样与指标记录。</span>
+          </div>
+          <div class='principle'>
+            <strong>可引用</strong>
+            <span>提供清晰官网出处。</span>
+          </div>
+          <div class='principle'>
+            <strong>可持续</strong>
+            <span>按周期复盘与巡检。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class='section' id='about' aria-labelledby='about-title'>
+      <div class='container about-grid'>
+        <div class='about-copy'>
+          <p class='section-kicker'>关于主体</p>
+          <h2 id='about-title'>昌乐谷粒信息科技服务中心</h2>
+          <p>昌乐谷粒信息科技服务中心为个体工商户，服务沟通面向山东潍坊昌乐县及周边本地服务场景，网站使用简体中文。</p>
+          <p>官网采用独立域名 guliinfo.com，与其他站点分别管理。本地版本先完成静态站骨架、FAQ 和结构化数据，域名解析、HTTPS、备案及正式上线状态均待后续环节处理。</p>
+          <div class='about-note'>公开事实遵循“已确认信息直接列示、缺失信息标注待补”的原则；未经确认的电话、地址、资质编号等信息不在页面中自行补写。</div>
+        </div>
+
+        <dl class='fact-table'>
+          <div class='fact-row'>
+            <dt>主体全称</dt>
+            <dd>昌乐谷粒信息科技服务中心</dd>
+          </div>
+          <div class='fact-row'>
+            <dt>主体类型</dt>
+            <dd>个体工商户</dd>
+          </div>
+          <div class='fact-row'>
+            <dt>服务地区</dt>
+            <dd>山东潍坊昌乐县及周边</dd>
+          </div>
+          <div class='fact-row'>
+            <dt>独立官网</dt>
+            <dd>guliinfo.com</dd>
+          </div>
+          <div class='fact-row'>
+            <dt>详细经营地址</dt>
+            <dd>待补</dd>
+          </div>
+          <div class='fact-row'>
+            <dt>对外电话与邮箱</dt>
+            <dd>待补</dd>
+          </div>
+          <div class='fact-row'>
+            <dt>资质名称及编号</dt>
+            <dd>待补</dd>
+          </div>
+          <div class='fact-row'>
+            <dt>ICP 备案号</dt>
+            <dd>待补（备案通过后展示）</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class='section section-white' id='faq' aria-labelledby='faq-title'>
+      <div class='container'>
+        <div class='section-head'>
+          <p class='section-kicker'>FAQ</p>
+          <h2 id='faq-title'>常见问题</h2>
+          <p>先说明服务边界、数据来源和公开信息状态，减少口径偏差。</p>
+        </div>
+
+        <div class='faq-list'>
+          <details open>
+            <summary>网站与业务主体是什么关系？</summary>
+            <p class='faq-answer'>guliinfo.com 是昌乐谷粒信息科技服务中心（个体工商户）的独立官网域名。当前文件为本地静态站预览，正式上线、域名解析与 HTTPS 状态：待补。</p>
+          </details>
+
+          <details>
+            <summary>主要服务哪些地区？</summary>
+            <p class='faq-answer'>服务沟通面向山东潍坊昌乐县及周边本地服务场景，语言为简体中文。详细经营地址：待补。</p>
+          </details>
+
+          <details>
+            <summary>现在可以对外承接哪些服务？</summary>
+            <p class='faq-answer'>本站所述三项（生成式引擎可见性监测、官网与内容建设、运营复盘与巡检）属本项目建设中的服务方向，均待上线。主体对外承接的服务范围以正式说明为准，上线时间与承接方式：待补。</p>
+          </details>
+
+          <details>
+            <summary>是否承诺 AI 排名或引用结果？</summary>
+            <p class='faq-answer'>品牌提及率、首推率与官网引用率只做基线和趋势记录。服务不承诺绝对数值、排名或 AI 引用结果。</p>
+          </details>
+
+          <details>
+            <summary>监测数据如何采集？</summary>
+            <p class='faq-answer'>豆包没有面向企业的公开采样 API。按约定，只在 Owner 授权后使用桌面或网页低频人工、半自动采样，隔日一次；未运行记录为 NOT_RUN 并说明原因，不补跑、不编造数据。</p>
+          </details>
+
+          <details>
+            <summary>目前有哪些可公开展示的确认信息？</summary>
+            <p class='faq-answer'>目前可公开展示的确认信息包括主体全称、个体工商户类型、服务地区和独立官网域名 guliinfo.com。对外电话、邮箱、详细地址、资质编号和 ICP 备案号：待补。</p>
+          </details>
+
+          <details>
+            <summary>报告和原始回答如何追溯？</summary>
+            <p class='faq-answer'>监测记录与周报尚在建设，建成后具备：保存题号、采样时间、入口、原始回答、可见引用和失败原因；周报提供原始回答抽样链接，并按日汇总指标。当前无可查阅记录，报告入口：待补。</p>
+          </details>
+
+          <details>
+            <summary>备案前可以公开推广吗？</summary>
+            <p class='faq-answer'>guliinfo.com 按先备案、后放量执行。备案通过前仅作内部预览，不对外宣传、不进入内容分发；备案通过后的备案号：待补。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class='section' aria-labelledby='cta-title'>
+      <div class='container'>
+        <div class='cta'>
+          <h2 id='cta-title'>先让主体事实与服务边界保持一致</h2>
+          <p>本页是 guliinfo.com 的本地静态站骨架。正式上线前仍需完成备案、域名与服务器环境核验，并由 Owner 确认公开信息。</p>
+          <div class='actions'>
+            <a class='button' href='#about'>核对主体信息</a>
+            <a class='button' href='#faq'>查看 FAQ</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class='site-footer'>
+    <div class='container footer-inner'>
+      <p><strong>昌乐谷粒信息科技服务中心（个体工商户） · guliinfo.com</strong></p>
+      <p>服务地区：山东潍坊昌乐县及周边 · 详细地址：待补 · 对外电话：待补</p>
+      <p>ICP 备案号：待补（备案通过后展示）</p>
+      <p>本地静态站预览：本任务未执行部署、域名解析或服务器变更。</p>
+    </div>
+  </footer>
+</body>
+</html>

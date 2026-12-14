@@ -1,0 +1,102 @@
+{
+  "task_id": "GULI-GASLI-012",
+  "attempt_id": "A01",
+  "project_id": "GULI-GASLI",
+  "title": "R3-① 行业模板泛化：枚举/文案收口字典、补 generic 行业与通用属性骨架",
+  "executor": "doubao",
+  "agent": "谷粒·执行",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "字典补种子：新增 tobacco 名烟名酒、flower 花店（均 generic）入 biz_types，insertOrIgnore 不回灌既有数据；generic 行业补最小 fields_json 骨架（text/date/select/number 占位）；items_json 仍留空骨架；既有 repair/wash/fine/pet/hair/market 编码与数据不动",
+    "枚举与文案收口：MaterialController 去掉硬编码 BIZ_TYPES 常量，改读 BizTypeService::codes()，通用兜底项保留；MemberAppController::storeInfo() 行业展示名改读字典 labels()，未知编码回落门店会员；控制器与 Blade 不再硬编码行业枚举/标签数组",
+    "generic 档案通用属性：CustomerController::store() 对 profile_kind=generic 按字典 fields_json 白名单收 extra[...] 键值（text/date/select/number），白名单外键一律丢弃，空值不落键，调 ProfileExtraService::remember(...,\"generic\",...)；日期按类型校验，下拉必须命中 options",
+    "视图泛化：customers/create generic 段按 fields_json 渲染通用输入（extra[<key>] 命名）；customers/show generic 段按 fields_json 回显 profile_extra 已存值，未存显示 —；index 档案名列标签读字典；vehicle/pet 既有表单与主表写入路径保持不变",
+    "回落与兼容：字典外编码经 BizTypeService::resolve() 回落 market；既有车辆/宠物档案建档、校验、展示回归不破坏，不抛 500",
+    "自测：改动文件 php -l 全过；迁移 DONE；generic 建档落 profile_extra、白名单外键不落库；建档/列表/详情三视角 GET 200；vehicle/pet 既有路径回归正常",
+    "边界：不建任何行业专属主表，不改 vehicles/pets 既有列与历史数据；不做会员端 uni-app 页面与 generic extra 回传；不补服务项目定价目录；不动团购/支付/退款/对账/分账/积分/卡券/优惠券/预约排班/订阅消息；不接短信/企微 ISV；不动信息线 Fresns，两线无互推互通；不新增分销/佣金"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "dict_seed",
+        "enum_labels",
+        "generic_extra",
+        "views_render",
+        "boundary_respected"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\2026_12_13_000008_biz_generic_extend.php",
+      "bytes": 2899,
+      "sha256": "10C006CF8FB4F193712FE8E86D263ADFFA56751471A6AD86646FCE4195D103CF",
+      "declared_sha256": "10c006cf8fb4f193712fe8e86d263adffa56751471a6ad86646fce4195d103cf",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\customers__create.blade.php",
+      "bytes": 7439,
+      "sha256": "DB9BA6739D0A6B8B8C4646949253AF21882C6C5F096D004E7CA392723D9917BA",
+      "declared_sha256": "db9ba6739d0a6b8b8c4646949253af21882c6c5f096d004e7ca392723d9917ba",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\customers__index.blade.php",
+      "bytes": 6336,
+      "sha256": "9CA7C70A0011DF9CC559E8AE0A57B8056EE2E335502F64935AAC03895B2F98B0",
+      "declared_sha256": "9ca7c70a0011df9cc559e8ae0a57b8056ee2e335502f64935aac03895b2f98b0",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\customers__show.blade.php",
+      "bytes": 12479,
+      "sha256": "1712EDEF92D394A9104570A025B34DC8FB2C00E50F8B2DFEC66D21353893CF44",
+      "declared_sha256": "1712edef92d394a9104570a025b34dc8fb2c00e50f8b2dfec66d21353893cf44",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\materials__index.blade.php",
+      "bytes": 10511,
+      "sha256": "5ADD90271CE9227765FC07913CA8903A005F0D88AB7FCD0ACB61964A40562100",
+      "declared_sha256": "5add90271ce9227765fc07913ca8903a005f0d88ab7fcd0acb61964a40562100",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\MemberAppController.php",
+      "bytes": 38841,
+      "sha256": "F61335B012A6993C2C8CCB8A7E4BECEFDCC936AA74140DF47C1B4476176A0C07",
+      "declared_sha256": "f61335b012a6993c2c8ccb8a7e4becefdcc936aa74140df47c1b4476176a0c07",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\Web__CustomerController.php",
+      "bytes": 17406,
+      "sha256": "3851C5AE1508488B6A5EE9D9987E1A0EBED6E3F5E79689FB1B9BEF6CF9594EA1",
+      "declared_sha256": "3851c5ae1508488b6a5ee9d9987e1a0ebed6e3f5e79689fb1b9bef6cf9594ea1",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\Web__MaterialController.php",
+      "bytes": 11792,
+      "sha256": "557A714C65E70950E5187F0440EE00FF90E836F9A7709DBCA9E4734764C29547",
+      "declared_sha256": "557a714c65e70950e5187f0440ee00ff90e836f9a7709dbca9e4734764c29547",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": "PASS",
+    "by": "内容复审01",
+    "at": "2026-12-13T19:49:57+08:00"
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:58:05+08:00",
+  "note": "Owner 在工作台批量签收（批D，按审批单应答）",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "4c93eeb38b21d890285148f5bf42d0a87f4fc633824316b3084f8792f7574e22"
+}

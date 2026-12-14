@@ -1,0 +1,59 @@
+{
+  "task_id": "GULI-GEO-002",
+  "project_id": "GULI-GEO",
+  "task_type": "code",
+  "title": "官网新建站（本地版）：guliinfo.com 静态站骨架 + FAQ + JSON-LD",
+  "assigned_agent": "谷粒·执行",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-002\\A01\\work\\PRD.md"
+  ],
+  "input_hashes": {
+    "PRD.md": "7F59F95A02FCE1DF8E7B435DF0E694FC2D10CD43E71126D138947B07148A1A8D"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "本地产出：sites/guliinfo/index.html、robots.txt、sitemap.xml、llms.txt 四个文件；不部署、不解析域名、不碰服务器",
+    "index.html 单页含：首屏定位一句、三项服务、FAQ 不少于 6 问、关于主体（昌乐谷粒信息科技服务中心，个体工商户）、Organization 与 FAQPage 的 JSON-LD",
+    "缺事实处写「待补」，不许编电话、地址、资质编号、客户名、案例；不写排名第一/最好/保证被引用等承诺",
+    "纯 CSS 无外部图片、无外部字体；页面标题与首页正文出现 guliinfo.com"
+  ],
+  "execution_status": "ACCEPTED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-12-13T17:43:06+08:00",
+  "updated_at": "2026-12-13T17:43:16+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "sites/guliinfo/index.html",
+      "type": "file_exists"
+    },
+    {
+      "file": "sites/guliinfo/index.html",
+      "type": "require_literal",
+      "values": [
+        "guliinfo.com"
+      ]
+    }
+  ],
+  "review_required": 0,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": [],
+  "weight": "standard",
+  "prd_version": 3,
+  "prd_hash": "410D006F5ED422938BA59521D79508E63CB76C9262D2DD1BD57A184A9D2545C1",
+  "unit_id": "08"
+}

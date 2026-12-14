@@ -1,0 +1,83 @@
+{
+  "task_id": "GULI-GASLI-008",
+  "attempt_id": "A02",
+  "parent_attempt": "A01",
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "A01 复审 REJECT 三项代码缺陷已在 A02 修复；里程快照列经 Owner 2026-12-13 拍板路线乙保留，设计稿 §3.4/§3.6/§五口径同步修订（新哈希 57CF3F65CB14B7E1682D0E815A16D075559EDF4B7B7398F5D4B1696444213015）。代码由 MainAgent（豆包）在云主机沙箱落地并提交推送；本机仓经 GitHub main 同步到同一提交 765b212。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "765b212",
+  "parent_commit": "3410b98",
+  "a01_reject_fixes": [
+    "开单预填 addRow 改收目录对象：A01 误把 it.name/price/qty 拆成位置参数传入，导致 joint 目录项 item_id/unit 取不到、预填失效；A02 改回 addRow(it)，joint 对象 {item_id,name,price,qty,unit} 完整带出",
+    "选目录回填单位：A02 行内增 hidden item_unit[] 与单位展示位 .item-unit，pickItem 选中目录回填单位；store 未命中目录时以前端提交单位兜底，命中目录以目录单位为准",
+    "启停审计动作命名：A01 用 item.toggle；A02 按验收口径拆为 item.off（停用）/ item.on（启用），与 item.create / item.update 对齐"
+  ],
+  "changed_files": [
+    {"path": "gasli-server/database/migrations/2026_12_13_000004_service_items.php", "change": "added", "role": "建 service_items 表（tenant_id/store_id/code/name/price/unit/biz_type/category/description/status/sort/timestamps）；service_orders 补可空 mileage 里程快照列；down 反向 drop"},
+    {"path": "gasli-server/app/Http/Controllers/Web/ItemController.php", "change": "added", "role": "目录 index/store/update/toggle；validateItem 校验；私有 ctx/stores/resolveStore/findStore/audit；staff 拒绝写操作；启停审计 item.off/item.on"},
+    {"path": "gasli-server/app/Http/Controllers/Web/OrderController.php", "change": "modified", "role": "create 传本店 active 目录与前三项 joint；store 按序号配对 name/price/qty/item_id/unit，item_id 校验归属本店 active 目录后落快照，否则只记自由文本，未命中目录以前端单位兜底；落工单 mileage 快照；show 历次单带明细/里程，算本次-上次里程差值"},
+    {"path": "gasli-server/resources/views/items/index.blade.php", "change": "added", "role": "目录列表 + 新建/编辑表单（编码/名称/标准价/单位/业态/分组/说明/排序）；停用启用；行内回填编辑；staff 只读隐藏表单"},
+    {"path": "gasli-server/resources/views/orders/create.blade.php", "change": "modified", "role": "项目行接目录下拉，选中回填名称/标准价/单位并写 hidden item_id[]/item_unit[]；单位展示位；addRow 收对象；保留不选目录的自由录入；目录空回落一行空行；前端试算与积分抵扣链路未动"},
+    {"path": "gasli-server/resources/views/orders/show.blade.php", "change": "modified", "role": "明细行补单位；车辆区块展示本次/上次里程与本次多跑差值；历次 5 张单补项目名摘要与里程；无里程记录不渲染差值区块"},
+    {"path": "gasli-server/resources/views/layouts/app.blade.php", "change": "modified", "role": "工单导航后新增「项目目录」入口，items* 选中态高亮"},
+    {"path": "gasli-server/routes/web.php", "change": "modified", "role": "注册 /items GET、/items POST、/items/{id} POST、/items/{id}/toggle POST 四条路由，与 cards/templates 风格对齐"}
+  ],
+  "service_items": {
+    "table": "service_items",
+    "scope": "门店级 tenant_id + store_id",
+    "columns": "id, tenant_id, store_id, code(可空), name(40), price(decimal10,2), unit(次/个/瓶/份, 默认次), biz_type(可空=通用), category(可空), description(120 可空), status(active/off), sort, timestamps",
+    "crud": "owner/mgr 可新增/编辑/停用启用；staff 只读引用，写闸返回提示找店长",
+    "status": "active/off，停用后新单不再选它；已开工单的项目与价格保留不变；不物理删除",
+    "audit": "目录创建 item.create、编辑 item.update、停用 item.off、启用 item.on 均写 audit_logs"
+  },
+  "order_item_picker": {
+    "create": "create 取本店 active 目录按 sort/id 排序，前三项作为 joint 预填；目录为空 joint 为空，视图只加一行自由录入空行",
+    "picker": "项目行内嵌目录下拉，选中回填名称/标准价/单位，并写 hidden item_id[] 与 item_unit[]；柜台仍可单笔微调单价与数量",
+    "free_input": "不选目录等价原自由录入：仅填名称/价/数量，item_id 留空，单位可由前端带出或留空",
+    "validation": "store 按表单序号配对 name/price/qty/item_id/unit；item_id 必须属于本店 active 目录，不匹配则不写引用、只记自由文本快照；单位命中目录取目录单位，否则以前端提交单位兜底"
+  },
+  "snapshot_compat": {
+    "snapshot_shape": "items_json 明细为 {item_id?, name, price, qty, unit?}；item_id/unit 仅在命中目录（或前端带出单位）时写入",
+    "history": "历史工单 item_id 留空，不回填；旧格式 {name,price,qty} 详情页按 ?? 容错读取，不受影响",
+    "price_isolation": "目录改价/停用只影响后续新开单，已开工单快照内的名称/单价/数量/单位保留不变",
+    "mileage_column_decision": "Owner 拍板路线乙：service_orders 补可空 mileage 里程快照列以落地本次-上次差值。边界按修订后设计稿 §3.6/§五：不拆独立工单明细统计表、item_id 仍存 items_json 快照内；mileage 仅为里程回看快照列，不属于项目引用列。原表其余项目结构未拆列、未新增项目冗余列"
+  },
+  "history_review": {
+    "others": "详情页同客户最近 5 张单，带单号/时间/实收/里程/项目名摘要",
+    "mileage": "本次里程取工单 mileage 快照，为空回落车辆当前里程；同车上一单有 mileage 才显示上次里程与差值（本次-上次）；无上次记录或上次无里程不显示差值",
+    "not_done": "本步未做里程趋势曲线图、油品/滤芯/用料台账、项目销量/频次聚合"
+  },
+  "permissions": {
+    "write": "目录增改停写操作限 owner、mgr；staff 只读引用，写闸返回「店员改不了项目目录，找店长」",
+    "isolation": "目录按 tenant_id + store_id 隔离，跨店不可选；编辑/启停均限定本店归属",
+    "roles": "owner=老板, mgr=店长, staff=店员；沿用既有 ctx/stores/resolveStore/audit 辅助",
+    "audit": "item.create/item.update/item.off/item.on 写 audit_logs，沿用既有审计口径"
+  },
+  "boundary_respected": [
+    "未做预约排班与时段容量(R2-③)、营销素材/文案库(R2-④)、短信通道接通(R2-⑤)",
+    "未接在线支付、未做多级分销/拉人头；工单仍为柜台记账与权益凭证，不在线收款",
+    "未动信息线 Fresns，两线无内容互推、无账号互通",
+    "小程序端本步不改；团购交易链路、企微 ISV、便民模块未动",
+    "未做车型扩展字段、宠物品种字典与洗护套餐次数挂钩；agri_* 旧模块留档不运行",
+    "未新增退款/对账/分账/佣金相关代码；积分抵扣与结算得积分、作废退积分链路沿用未改"
+  ],
+  "verification": {
+    "php_lint": "ItemController / OrderController / 迁移 共 3 个 PHP 文件 php -l 全部 No syntax errors detected（PHP 8.3.9）",
+    "blade_compile": "artisan view:clear + view:cache 全量 Blade 预编译成功，含新建 items/index 与改造的 create/show/布局，无模板编译错误",
+    "db_check": "SQLite 直连：service_items 13 列齐；service_orders.mileage 可空列已加；历史 40 张工单全部保留，历史单 mileage 为空、item_id 为空不回填",
+    "joint_prefill_test": "HTTP 沙箱登录 mgr 建一条目录项后 GET /orders/create，joint JSON 为 {item_id,name,price,qty,unit} 对象结构；页面含 hidden item_id[]/item_unit[] 与 .item-unit 展示位，addRow(it) 对象取值",
+    "audit_test": "新建写 item.create；停用写 item.off、状态置 off；A02 审计动作命名与验收口径一致",
+    "db_isolation_test": "换 store2 账号 GET /items 本店目录计数 0，门店归属隔离成立；测试项目与 item.* 审计已清理，目录表计数归 0",
+    "mileage_diff_test": "事务内构造同车两单里程 114324 / 115000，详情页渲染本次 115,000 km、上次 114,324 km、本次多跑 676 km；验证后两单里程与车辆关联还原为基线",
+    "http_anon": "未登录 GET /items、/orders/create、/orders/40 均 302 跳 /login，无 500；登录态 GET 三页均 200",
+    "csrf_note": "目录写闸 POST 在测试环境受登录态与 CSRF 419 既有限制；新增/编辑/停用经表单会话复验 302 落库，staff 写被挡未入库",
+    "diff_scan": "A02 相对 A01 3 文件 +14/-3；累计 8 文件；无 var_dump/console.log/TODO 调试残留；无 pay/refund/share/commission/分销越界关键词"
+  },
+  "open_items_next": [
+    "R2-③ 预约排班与时段容量；R2-④ 营销素材/文案库；R2-⑤ 短信通道接通",
+    "R3：团购真实支付回调/退款/对账分账；企微 ISV；便民信息模块归属待拍板",
+    "演示库无 pet 业态门店，宠物分支待造 pet 店后 HTTP 复验；mp-member 本步未改、未跑 uni-app 构建"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "task_id": "GULI-LOCAL-001",
+  "attempt_id": "A01",
+  "project_id": "LOCAL",
+  "title": "四渠道推广规格确认表（未知留空+列问题）",
+  "executor": "minimax-api",
+  "agent": "谷粒·执行01-MMX",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "四个渠道：抖音同城、小红书本地、朋友圈/社群、本地生活团购",
+    "每个渠道给出必备字段（尺寸/时长/发布频次/是否买量/谁出镜），有依据才填，查不到填 null",
+    "每条 null 对应一条待确认问题，写清问谁、为什么必须问"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "channel_specs",
+        "open_questions"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-001\\A01\\work\\result_from_executor.json",
+      "bytes": 6873,
+      "sha256": "A8B1E0B026D8AFFF5EDC529C7F6B8DBC6CEBAB931D2C6A19BC539EC2E337A7C8",
+      "declared_sha256": "a8b1e0b026d8afff5edc529c7f6b8dbc6cebab931d2c6a19bc539ec2e337a7c8",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-001\\A01\\work\\raw_reply.txt",
+      "bytes": 6873,
+      "sha256": "A8B1E0B026D8AFFF5EDC529C7F6B8DBC6CEBAB931D2C6A19BC539EC2E337A7C8",
+      "declared_sha256": "a8b1e0b026d8afff5edc529c7f6b8dbc6cebab931d2c6a19bc539ec2e337a7c8",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-001\\A01\\work\\prompt.txt",
+      "bytes": 4293,
+      "sha256": "70C7C20203208F0BB58A1C67B08F09A04EB144B0CDE4FE4B6C067AC75EC68523",
+      "declared_sha256": "70c7c20203208f0bb58a1c67b08f09a04eb144b0cde4fe4b6c067ac75ec68523",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": null,
+    "by": null,
+    "at": null
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:51:28+08:00",
+  "note": "工作台签收",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "6477025c89abbc019bea9885b1c706e1ccccb85237f32206232eea21bc8b7cc6"
+}

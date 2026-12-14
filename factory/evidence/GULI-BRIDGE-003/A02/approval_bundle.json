@@ -1,0 +1,68 @@
+{
+  "task_id": "GULI-BRIDGE-003",
+  "attempt_id": "A02",
+  "project_id": "GULI-BRIDGE",
+  "title": "供货/求购两视角原型视图规格（GPT 模型直连半）",
+  "executor": "codex",
+  "agent": "谷粒·GPT",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "只产出 supply 供货方、demand 求购方两视角；不做代办视角，不改 HTML 骨架/CSS，不落盘最终 HTML 文件",
+    "字段对齐 brief 真实表与接口，不编造表外字段；拿不准填 null",
+    "行情卡不留电话不可拨号；货源/基地/活动货主电话优先、代发备选；全稿无支付/成团/购买/钱包入口",
+    "回执为单一 JSON，顶层含 task_id/supply/demand/open_questions"
+  ],
+  "checks": [
+    {
+      "file": "result_from_executor.json",
+      "keys": [
+        "task_id",
+        "supply",
+        "demand",
+        "open_questions"
+      ],
+      "type": "json_has_keys"
+    },
+    {
+      "type": "json_has_keys",
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "supply",
+        "demand",
+        "open_questions"
+      ]
+    },
+    {
+      "type": "json_has_keys",
+      "file": "out/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "supply",
+        "demand",
+        "open_questions"
+      ]
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BRIDGE-003\\A02\\out\\result_from_executor.json",
+      "bytes": 8300,
+      "sha256": "38F3C13A1CAE1043F7D3C7DAED9393126B3A75129B3068948A9AF5F75F756122",
+      "declared_sha256": "38f3c13a1cae1043f7d3c7daed9393126b3a75129b3068948a9af5f75f756122",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": "PASS",
+    "by": "谷粒·复审-DS",
+    "at": "2026-12-01T02:26:56+08:00"
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:58:00+08:00",
+  "note": "Owner 在工作台批量签收（批B/C/D）",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "ea81fe4039985e62b281004cb031ba410685ec19da48c90c1ef5d1e50f9bc601"
+}

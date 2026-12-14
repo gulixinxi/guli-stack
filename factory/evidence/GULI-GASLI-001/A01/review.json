@@ -1,0 +1,53 @@
+{
+  "task_id": "GULI-GASLI-001",
+  "attempt_id": "A01",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "recommendation 为 B_LARAVEL_STANDALONE，属允许枚举且明确不模棱两可",
+    "顶层字段齐全：task_id/recommendation/rationale/chosen_strengths/risks/preconditions/alternatives_rejected/open_questions",
+    "rationale 覆盖第7节8个维度且每维一句结论",
+    "未编造表外字段：所引 tenants/stores/customers/cards/service_orders/group_orders/group_payments/group_refunds/group_settlements/reminder_logs 等均在事实源第5节列出",
+    "未编造外部案例：生态判断仅引用简报第4节41插件快照与官方电商社区定位",
+    "未替 Owner 定价、未定席位数量、未指定套餐金额",
+    "未建议多级分销/拉人头返佣/入门费",
+    "资质风险与事实源第3节一致（无ICP经营许可、无微信支付商户号、SMS_DRIVER=none、专项类目未办）",
+    "部署现状风险与事实源第5节一致（无vendor、无真实.env、无sqlite、443未通）",
+    "提醒仅写日志未下发与事实源第5节 DueController 描述一致",
+    "两套鉴权互不通用与事实源第5节一致",
+    "约束契合判断与第2节约束1~3一致（账号不通、重交易归经营线、两套部署上限）",
+    "不确定项已列入 open_questions，未以断言形式输出",
+    "无主观夸大承诺（如不费事/更稳妥/最好）类表述"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "44f32bab-f867-4c90-a6ab-15c92699b71e",
+  "finish_reason": "stop",
+  "prompt_sha256": "0E14D41E4B2A8B7FFDC44751AA7798D17D92A5641AA02942279F52BB66B9DD7C",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-001\\A01\\work\\result_from_executor.json",
+      "name": "result_from_executor.json",
+      "bytes": 5861,
+      "sha256": "32E0F355A3832E0E5DB4D5395D46C01F1D6B3B79ECC36768A04CE510ACC91B33",
+      "mtime": "2026-12-12T20:43:18+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-001\\A01\\work\\raw_reply.txt",
+      "name": "raw_reply.txt",
+      "bytes": 5861,
+      "sha256": "32E0F355A3832E0E5DB4D5395D46C01F1D6B3B79ECC36768A04CE510ACC91B33",
+      "mtime": "2026-12-12T20:43:18+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-001\\A01\\work\\prompt.txt",
+      "name": "prompt.txt",
+      "bytes": 9129,
+      "sha256": "BC5DA6DC5A83CBE9EC5787140AA370DD3B0D4841D6E4009D5C1461A7569B36C5",
+      "mtime": "2026-12-12T20:40:30+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-12T20:44:10+08:00"
+}

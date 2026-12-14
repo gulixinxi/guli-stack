@@ -1,0 +1,31 @@
+{
+  "task_id": "GULI-GASLI-017",
+  "attempt_id": "A01",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "四端一服务一通知逐环节均给出文件·方法与状态判定，符合验收标准第1条",
+    "清单按已通/骨架演示记账/代码小缺口/演示数据异常/后置资质/HITL 六类分级，符合第2条",
+    "含演示库复核表（活动/订单/退款/结算/商品行数与不闭合点），符合第3条",
+    "明确声明未改控制器/服务/视图/路由/表结构，代码小缺口只记录不修，符合第4条",
+    "事实源依据可追溯：控制器/服务/命令/路由/视图/表名与设计稿一致，无直接矛盾",
+    "无主观夸大或承诺性表述，无与事实源冲突的断言"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "1de4dad3-7c1f-4055-b118-4080e351a8b6",
+  "finish_reason": "stop",
+  "prompt_sha256": "CB3AF663EF2B8562854C6D5500F6086A28030168D2A683154DF890B512921F29",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-017\\A01\\out\\groupbuy__闭环摸底清单.md",
+      "name": "groupbuy__闭环摸底清单.md",
+      "bytes": 12552,
+      "sha256": "5338D7AD14A8177865A777295D3E77534FA7257503ECBF91A3F5DCC5E2EE7768",
+      "mtime": "2026-12-14T07:29:58+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-14T07:30:07+08:00"
+}

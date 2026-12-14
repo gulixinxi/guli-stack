@@ -1,0 +1,1199 @@
+【本机直连复审】GULI-GASLI-003 / A01
+你只做复审：不执行任务、不改写产物、不调用其他工具。你无法访问文件系统，判定只依据下面内联的原文。
+
+原始目标：R1-② 席位统计与套餐台账落地
+验收标准：
+- 新增 subscription_plans 表(code unique/name/base_seats/includes_group/sort/status) 与 tenant_subscriptions 表(tenant_id/plan_code/seats_quota/period_start/period_end/status/pay_channel/amount_paid nullable/invoice_no/note/created_by)，迁移可回滚
+- 种子三条目录档位 basic/standard/flagship，basic base_seats=3；现有演示租户补一条 active 占位订阅，amount_paid=null
+- SubscriptionService 收口：当前有效订阅按 tenant_id+status=active 取一条；seats_used 按 users 同 tenant 且 role in(owner,mgr,staff) 计数，remain=quota-used；operator/farmer/buyer/agent 不计席
+- operator 台账含列表与开通/续期/暂停/登记开票号，写操作挂 role:operator；门店 owner/mgr 只读本店所属租户席位占用，不能改套餐或加席
+- 超席仅台账页告警提示不硬拦；续费按期留历史、旧条置 expired/cancelled，不另建独立缴费流水表
+- 金额本步留空不编定价，pay_channel 固定 offline；不动 member_plans/group_settlements/memberships；不接在线支付、不做多级分销；不动信息线 Fresns
+明确不做的事：（按验收标准边界）
+
+事实源（原文内联，逐字核对用）：
+--- R1-02-席位套餐台账-设计稿.md ｜ 8021 字节 ｜ sha256 8DF394761D12B57417A4A145EEC1F479A7011B89E6EDF8301C756E03D1845F26 ---
+# R1-② 席位统计与套餐台账 · 设计稿（定案）
+
+> 项目：GULI-GASLI（经营线 / gasli-server）｜基线 `1da5e70`（main，R1-① 已签收）
+> 状态：**定案已签收（2026-12-12 Owner「按推荐默认来」确认），待建单执行**。代码尚未改动、未动线上配置。
+> 性质：**新表 + 计费台账，属高风险**（涉及数据迁移与收费口径）。按工厂规则走完整闸门（设计合同 → 建单 → 执行 → 异家族复审 → 核验 → Owner 签收）。
+> 依据清单：`docs/handover/店掌柜-汽修宠物模板-功能清单与二期顺序.md` §二「席位计数与套餐开通 ⬜」、§十 R1 第二条、§十一 待拍板 1/2。
+
+## 一、要解决什么
+
+店掌柜按「基础店费 + 席位加价 + 团购增值包」收费（清单 §模式定案），但后台目前**没有平台对门店（租户）的套餐、席位、开通周期与到期台账**：收费无账可记，超席无从发现，到期无提醒。
+
+本步目标：先把**台账结构与席位统计**落地，支撑后续月付/年付计费与续费登记。**金额、基础席位数属待拍板项，本表先留结构与空值，不编定价**；本期仍走线下收款、后台手工记账，不接在线支付与自动扣费。
+
+## 二、现状盘点（证据：基线 1da5e70）
+
+### 2.1 现有与「套餐/钱」相关的表，均不能混用
+
+| 表 | 实际用途 | 为什么不能当平台套餐台账 |
+|---|---|---|
+| `tenants.plan` | 仅字符串档位 `basic/standard/flagship`，无席位、无周期、无到期、无金额 | 缺台账主体，只有一个档位标签 |
+| `member_plans` / `member_applies` | **门店卖给顾客**的服务包（月卡/年卡，`price`/`months`/`rights_json`，`member_applies` 是顾客申请意向） | 方向是门店→顾客，不是平台→门店 |
+| `group_settlements` | 团购推广服务费分成结算（GMV/费率/佣金/打款状态） | 交易分成账，不是 SaaS 订阅费 |
+| `memberships`（含 `quota_total/quota_used/invoice_no/pay_channel`） | **信息线农品会员**遗留（发帖额度、年卡） | 属信息线遗留数据，经营线不动 |
+
+### 2.2 席位可统计的来源
+
+- 门店员工账号在 `users`：门店角色 `owner / mgr / staff`；平台角色 `operator`（R1-① 已拆出）。
+- 席位口径建议：**一个门店角色账号 = 一席**；`operator` 是平台账号，不计入任何门店席位；`farmer/buyer/agent` 信息线遗留不计入。
+- 现状无席位上限校验、无超席提示。
+
+### 2.3 后台现状
+
+- 无订阅/套餐/席位相关控制器、路由、视图；`StoreController` 只管门店建档、功能开关、团购设置。
+- 平台管理动作已统一挂 `operator` 闸（R1-①），本步台账写操作沿用该闸。
+
+## 三、方案（口径拍板后细化）
+
+### 3.1 新增表一：`subscription_plans`（平台套餐目录，平台维护）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | id | |
+| `code` | string(20) unique | `basic / standard / flagship`，对齐 `tenants.plan` 现值 |
+| `name` | string(40) | 基础版 / 标准版 / 旗舰版（展示名） |
+| `base_seats` | integer default 0 | 基础含席位数；`basic` 默认 3，其余档位可配置 |
+| `includes_group` | boolean default false | 是否含团购增值包（团购包另计的话为 false） |
+| `sort` | integer default 0 | 展示排序 |
+| `status` | string(10) default `active` | `active / off` |
+| `timestamps` | | |
+
+> 金额列（月费/年费/超席加价）本期**不建死价格字段**：定价待拍板后再补，避免半成品价格写进库。目录表只承载「档位—席位—是否含团购」的结构关系。
+
+### 3.2 新增表二：`tenant_subscriptions`（租户订阅台账，按期留历史）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | id | |
+| `tenant_id` | foreignId index | 归属租户 |
+| `plan_code` | string(20) | 套餐编码，指向 `subscription_plans.code` |
+| `seats_quota` | integer | 本期开通席位数，缺省取套餐 `base_seats`，可加价加席 |
+| `period_start` | date | 本期生效日 |
+| `period_end` | date | 本期到期日 |
+| `status` | string(10) default `active` | `active / expired / paused / cancelled` |
+| `pay_channel` | string(10) default `offline` | 本期固定线下收款 |
+| `amount_paid` | decimal(10,2) nullable | 本期实收金额，线下手工记；**金额待拍板，先允许 null** |
+| `invoice_no` | string(40) nullable | 开票号 |
+| `note` | string(200) nullable | 备注（续费/加席/暂停原因） |
+| `created_by` | foreignId nullable | 登记的 operator 用户 id |
+| `timestamps` | | |
+
+台账口径：**每期一条记录**，续费/加席新开一条并把旧条置 `expired`/`cancelled`，保留历史；当前有效条按 `tenant_id + status=active` 取一条。
+
+### 3.3 席位统计（实时算，不冗余落库）
+
+- `seats_used` = `users` 按 `tenant_id` 且 `role in (owner,mgr,staff)` 计数；`operator/farmer/buyer/agent` 不计。
+- `seats_remain = seats_quota - seats_used`。
+- **超席本期只在台账页提示，不硬拦开通/加账号**（线下记账阶段；硬拦留后续版本评估）。
+
+### 3.4 后台与权限
+
+- **operator（平台）**：订阅台账列表（租户 / 套餐 / 席位占用 / 到期状态 / 渠道 / 金额）；可开通订阅、续期、暂停、登记开票号。写操作挂 `role:operator`。
+- **门店角色（owner/mgr）**：只读看本店所属租户的席位占用与到期，不能改套餐、不能加席。
+- 统计方法收口到一个服务类（如 `SubscriptionService`），控制器与视图都调它，不在各控制器裸写计数。
+
+## 四、定案（2026-12-12 Owner「按推荐默认来」确认）
+
+1. **基础席位**：`basic` 档默认 **3 席**；`standard / flagship` 席位数本步不在库里写死，随套餐目录可配置，超席加价规则后续版本补。
+2. **金额**：月费 / 年费 / 团购增值包金额**本步留空**（`amount_paid` 允许 null），不编定价；实收金额线下手工记账，待成本核算后再填。
+3. **超席处理**：本期台账页**仅告警提示**，不硬拦开通/加账号；是否硬拦留后续版本评估。
+4. **续费台账形态**：**按期留历史**（每期一条记录，续费/加席新开一条并把旧条置 `expired`/`cancelled`），**不另建独立缴费流水表**。
+
+## 五、工程改动面（拍板后据此建单）
+
+- **迁移**：建 `subscription_plans`、`tenant_subscriptions`；为现有演示租户补一条 `active` 占位订阅（金额 null，席位取默认）。
+- **服务类**：`SubscriptionService`（当前有效订阅读取、席位 used/remain 统计、到期状态判定）。
+- **控制器**：`Web/SubscriptionController`（operator 台账与续费登记）；门店只读占用块可并入现有门店视图或只读接口。
+- **视图**：平台订阅台账页；门店席位占用只读块。
+- **路由**：`routes/web.php` 写操作挂 `role:operator`，只读对门店角色开放。
+- **种子**：套餐目录三条初始档位（basic/standard/flagship），席位数与是否含团购按拍板值填。
+
+## 六、本期不做（边界）
+
+- 不接在线支付、不做自动扣费/续费；不建微信支付商户号相关流程。
+- 不硬拦超席；不做多级分销 / 拉人头返佣。
+- 不动 `member_plans`（门店→顾客服务包）、不动 `group_settlements`（团购分成）、不动信息线 `memberships`。
+- 不改信息线 Fresns；两线无内容互推、无账号互通。
+- 团购增值包真实交易链路仍冻结在 R3，本步只在目录里打「是否含团购」标记，不做团购计费。
+
+## 七、依赖与顺序
+
+- 依赖：GULI-GASLI-001（底座定案）、GULI-GASLI-002（角色与权限分层，已签收）。
+- 后续：R1-③ 行业字典与模板配置化、R1-④ 汽修/宠物字段与提醒、R1-⑤ 前端按业态渲染；本步台账不依赖行业字段，可先行。
+
+
+--- 店掌柜-汽修宠物模板-功能清单与二期顺序.md ｜ 9610 字节 ｜ sha256 E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81 ---
+# 店掌柜 · 汽修/宠物模板功能清单与二期顺序
+
+> 状态：只读评估后落档（2026-12-12）。本文只做现状核对与排期，未改业务代码、未动线上配置。
+> 模式定案：系统商，多租户 SaaS，一套系统服务多家纯线下门店，门店轻维护；不做个人团长。
+> 收费：按店月付起步、年付优惠档，不买断；基础店费 + 席位加价；**团购模块单独做增值包**；短信条数、营销素材为其他增值包。
+> 首批行业：**汽修（含洗车、精修）、宠物**。
+
+## 一、现状核对依据
+
+- 后端：`D:\guli\projects\gasli-server\gasli-server\`（Laravel）
+- 前端：`D:\guli\projects\gasli-server\mp-member\`（uni-app Vue3）
+- 核心迁移：
+  - `2026_11_19_000001_create_core_tables.php`：租户、门店、账号、会员、车辆、工单、卡、券、提醒、活动等底座表
+  - `2026_11_19_000002_add_features_to_stores.php`：门店功能开关 `features`
+  - `2026_11_26_000001_create_member_app_tables.php`：会员端登录凭据、宠物档案、预约、服务包
+  - `2026_11_26_000004/000005`：积分表、积分兑换规则
+  - `2026_11_28_100001_group_buy_core.php`：团购一套表（增值包，本期冻结）
+
+图例：✅ 已有　🟡 占位/半成品　⬜ 待建
+
+## 二、底座（多租户与账号）
+
+| 能力 | 状态 | 表 / 接口 / 说明 |
+|---|---|---|
+| 租户 | ✅ | `tenants`：`plan`（basic/standard/flagship）、`status` |
+| 门店 | ✅ | `stores`：`name`、`code`（一店一码）、`biz_type`、`address`、`phone`、`pay_mch_id`（门店商户号预留）、`features`（功能开关 JSON） |
+| 门店员工账号 | ✅ | `users`：`role`（owner 店主 / mgr 店长 / staff 店员 / farmer / buyer），`api_tokens` 登录凭据 |
+| 数据域隔离 | ✅ | 业务表带 `tenant_id`（租户）+ `store_id`（门店）；`staff` 只见本人名下客户（`owner_user_id`） |
+| 平台运营方角色 | ⬜ | 现有 `users` 角色体系里没有平台管理员/审核/财务角色 |
+| 席位计数与套餐开通 | ⬜ | 无按员工席位数统计、无套餐开通/到期台账（收费要用到） |
+
+## 三、会员档案（通用，两行业共用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 客户档案 | ✅ | `customers`：称呼、手机、`level`（high/potential/sleep/lost/new）、`tags`、`source`、`last_visit_at`、归属店员、`openid`、`phone_hash`（脱敏） |
+| 会员端登录 | ✅ | `member_tokens`，与门店后台 token 完全分开，带过期校验 |
+| 等级/标签规则 | 🟡 | 字段已有，分级规则、标签字典未配置 |
+| 会员自助编辑档案 | ⬜ | 现档案由门店后台建档，会员端只读 |
+
+## 四、汽修模板（repair 维修 / wash 洗车 / fine 精修）
+
+### 4.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 车辆档案 | ✅ | `vehicles`：`plate_no`（车牌）、`brand`/`model`（品牌车型）、`mileage`（里程）、`last_service_at`（上次到店）、`inspect_due`（年检到期）、`insure_due`（保险到期） |
+| 到店工单 | ✅ | `service_orders`：`vehicle_id`、`items_json`（项目明细 JSON）、`amount`、`status`（draft 草稿 / done 完成 / void 作废）、`created_by` |
+| 到期提醒规则 | ✅ | `reminder_rules`：`maintain` 保养、`inspect` 年检、`insure` 保险；含 `advance_days`（提前天数）、`channel`（subscribe 订阅消息 / sms 短信 / manual 手动） |
+| 到期清单 | ✅ | 会员端 `dueList`：车年检、保险 60 天内到期项 |
+| 业态文案 | ✅ | 前端映射：repair 汽车维修、wash 洗车养护、fine 精修 |
+
+### 4.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 行业项目字典 | ⬜ | 工单 `items_json` 是自由文本，没有保养/维修/钣喷/美容/洗车的项目模板与定价目录 |
+| 车型扩展字段 | ⬜ | 缺排量、发动机、颜色、购车年份等可选属性 |
+| 洗车/精修/维修区分模板 | 🟡 | 三个 `biz_type` 已区分，但项目、提醒、卡种模板未分别带出 |
+| 历史回看 | 🟡 | 有工单流水，但无里程曲线、上次项目/用料的连贯回看 |
+| 多车管理 | ✅ | 一个客户可挂多辆车（`vehicles.customer_id`），未做数量限制 |
+
+## 五、宠物模板（pet）
+
+### 5.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 宠物档案 | ✅ | `pets`：`name`、`breed`（品种）、`birthday`（生日）、`vaccine_due`（疫苗到期）、`wash_due`（洗澡/美容套餐到期）、`remark` |
+| 到期提醒 | ✅ | 疫苗到期、套餐到期进入会员端 60 天清单 |
+
+### 5.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 宠物扩展字段 | ⬜ | 缺性别、体重、绝育、驱虫日期、宠物体型等 |
+| 驱虫/美容提醒 | ⬜ | 现仅疫苗、套餐两项；驱虫提醒、美容洗护次数未纳入 |
+| 品种字典 | ⬜ | `breed` 自由填写，无品种字典与常用品种下拉 |
+| 套餐次数挂钩 | 🟡 | 次卡走通用 `cards`，宠物专属洗护套餐次数未与档案绑定 |
+| 前端混排文案 | 🟡 | 页面标题写死"我的车与宠物"，需按业态只显示对应卡片 |
+
+## 六、卡券、储值、积分（通用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 次卡/储值卡 | ✅ | `cards`：`type`（times 次卡 / balance 储值）、`total_times`/`used_times`、`balance`、`expire_at`、`status`；有卡流水台账 |
+| 优惠券 | ✅ | `coupons`：`template_name`、`face_value`、`status`（issued/used/expired）、`expire_at` |
+| 积分 | ✅ | 积分表 + 兑换规则表；`MemberPointService` |
+| 门店端配卡/发券 | 🟡 | Web 后台有 `CardsController`、`CouponController`，模板与规则配置待补齐 |
+| 营销素材/文案库 | ⬜ | `campaigns` 有活动名/受众/渠道/计划时间/状态，但无素材内容模板、文案库 |
+
+## 七、预约与消息触达
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 到店预约 | ✅ | `member_appointments`：手机、车牌/宠物名、期望日期、时段（上午/下午/全天）、项目备注、状态、店员备注；线上只登记、门店回电确认、不收款 |
+| 订阅消息推送 | ✅ | `MemberPushService`：模板 id、授权回报、频控、发送日志；`reminder_logs` 去重 |
+| 短信通道 | 🟡 | `SmsCodeService` 有 provider 抽象；`SMS_DRIVER=none` 时 503，营销/提醒短信未接通 |
+| 企业微信对接 | 🟡 | 仅有 `WeComBotController`（机器人回调）、`WeComKfController`（企微客服）；**未做 ISV 第三方授权流程**（`suite_id` 应用编号、`suite_ticket` 票据、`permanent_code` 永久授权码、可见范围同步） |
+| 预约排班/时段容量 | ⬜ | 无门店排班、时段可约数量控制 |
+
+## 八、团购（增值包，本期冻结占位）
+
+- 表骨架：`group_products`、`group_campaigns`、`group_orders`、`group_payments`、`group_refunds`、`group_settlements`、`group_store_activities`。
+- 现状：下单为 demo 支付（直接记已付，`out_trade_no`/`transaction_id` 为空）；退款写流水非原路真退；无支付回调、退款审核、对账分账打款。
+- 定性：团购作为**单独增值包**，真实交易链路等公司主体、商户号、资质到位后再接，本期不改。
+
+## 九、待建：行业模板配置化（本期改造核心）
+
+现状问题：车辆、宠物字段和文案写死在 `vehicles`/`pets` 表与前端页面里，新增行业要改代码。改造方向：
+
+1. **行业字典表**：`biz_type` 编码、行业名、图标、默认档案字段集、默认提醒项、默认项目模板、默认 `features`、排序。
+2. **档案属性可扩展**：通用扩展属性（JSON 或扩展表），新车/宠物之外的行业不用改主表结构。
+3. **前端按业态渲染**：根据门店 `biz_type` 渲染对应档案卡片与提醒项，去掉"车与宠物"写死文案。
+4. **提醒规则按模板带出**：新门店建档时，按行业模板写入默认提前天数与渠道。
+
+## 十、二期迭代顺序建议
+
+### R1 基础通用层（先把地基和两行业补齐）
+- 平台运营方角色与权限；
+- 席位数统计、套餐开通/到期台账（支撑月付/年付计费）；
+- 行业字典与模板配置化（第九节 1–4）；
+- 汽修：车辆扩展字段、工单项目字典初稿；
+- 宠物：扩展字段、驱虫/美容提醒项、品种字典；
+- 前端业态文案泛化，档案卡片按行业渲染。
+
+### R2 门店经营层
+- 门店端卡/券/积分模板配置；
+- 工单项目模板与定价目录、历史回看；
+- 预约排班与时段容量；
+- 营销素材/文案库；
+- 短信通道接通（driver 从 none 切换到真实服务商）。
+
+### R3 增值包与对外接入
+- 团购增值包：真实支付回调、退款审核原路退、对账分账打款；
+- 企微 ISV 第三方应用：扫码授权安装、通讯录同步、应用上架（需公司主体 + 商户号）；
+- 便民信息模块（常用电话/服务网点/本地新闻）——归属经营线还是信息线待拍板。
+
+## 十一、待拍板事项
+
+1. 基础版含几个店员席位（建议 2–3 席，超出加价）；
+2. 月费/年费/团购增值包具体金额（需先核算服务器分摊、企微接口许可费、短信、运维成本再加毛利）；
+3. 首批目标门店是否已在用企业微信（决定先走企微入口还是自有小程序/H5）；
+4. 便民信息模块归属哪条线；
+5. 团购增值包的功能边界（门店自用卖次卡套餐，还是平台统一运营）。
+
+
+交付物（原文内联）：
+--- 2026_12_12_000002_create_subscription_tables.php ｜ 5017 字节 ｜ sha256 AAAD1CC990A79FE035B032B041981ABCD2EBE90B1238AAFFF4B12194B2F14FA0 ---
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * R1-② 平台套餐目录 + 租户订阅台账（按期留历史）。
+ *
+ * - subscription_plans：平台维护的套餐目录（档位—基础席位—是否含团购），不写死价格。
+ * - tenant_subscriptions：租户订阅按期台账，每期一条；续费/加席新开一条，旧条置 expired/cancelled。
+ * - 金额本步留空（amount_paid 允许 null），线下手工记账；不接在线支付、不做自动扣费。
+ * - 席位实时在 SubscriptionService 统计，不在此冗余落库。
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('subscription_plans', function (Blueprint $t) {
+            $t->id();
+            $t->string('code', 20)->unique();          // basic / standard / flagship
+            $t->string('name', 40);                    // 基础版 / 标准版 / 旗舰版
+            $t->integer('base_seats')->default(0);      // 基础含席位数；basic=3，其余可配置
+            $t->boolean('includes_group')->default(false); // 是否含团购增值包
+            $t->integer('sort')->default(0);
+            $t->string('status', 10)->default('active'); // active / off
+            $t->timestamps();
+        });
+
+        Schema::create('tenant_subscriptions', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('tenant_id')->index();
+            $t->string('plan_code', 20);
+            $t->integer('seats_quota');                 // 本期开通席位数，缺省取套餐 base_seats
+            $t->date('period_start');
+            $t->date('period_end');
+            $t->string('status', 10)->default('active'); // active / expired / paused / cancelled
+            $t->string('pay_channel', 10)->default('offline');
+            $t->decimal('amount_paid', 10, 2)->nullable(); // 本期实收金额，线下手工记；定价未定先允许 null
+            $t->string('invoice_no', 40)->nullable();
+            $t->string('note', 200)->nullable();
+            $t->foreignId('created_by')->nullable();
+            $t->timestamps();
+        });
+
+        // 套餐目录初始三档（席位为初始占位，可在目录里配置调整；不编价格）
+        $plans = [
+            ['code' => 'basic', 'name' => '基础版', 'base_seats' => 3, 'includes_group' => 0, 'sort' => 1],
+            ['code' => 'standard', 'name' => '标准版', 'base_seats' => 5, 'includes_group' => 0, 'sort' => 2],
+            ['code' => 'flagship', 'name' => '旗舰版', 'base_seats' => 10, 'includes_group' => 1, 'sort' => 3],
+        ];
+        foreach ($plans as $p) {
+            DB::table('subscription_plans')->insertOrIgnore([
+                'code' => $p['code'],
+                'name' => $p['name'],
+                'base_seats' => $p['base_seats'],
+                'includes_group' => $p['includes_group'],
+                'sort' => $p['sort'],
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        // 为已存在且尚无有效订阅的租户补一条 active 占位订阅（金额 null，席位取套餐默认）。
+        // 全新库由 seeder 建租户时暂无订阅，服务层会按 tenants.plan + 套餐默认席位兜底。
+        $tenantIds = DB::table('tenants')->pluck('id')->all();
+        foreach ($tenantIds as $tenantId) {
+            $exists = DB::table('tenant_subscriptions')
+                ->where('tenant_id', $tenantId)
+                ->where('status', 'active')
+                ->exists();
+            if ($exists) {
+                continue;
+            }
+            $tenant = DB::table('tenants')->where('id', $tenantId)->first();
+            $planCode = in_array($tenant->plan ?? '', ['basic', 'standard', 'flagship'], true)
+                ? $tenant->plan
+                : 'basic';
+            $plan = DB::table('subscription_plans')->where('code', $planCode)->first();
+            $seats = $plan ? (int) $plan->base_seats : 3;
+
+            DB::table('tenant_subscriptions')->insert([
+                'tenant_id' => $tenantId,
+                'plan_code' => $planCode,
+                'seats_quota' => $seats,
+                'period_start' => now()->toDateString(),
+                'period_end' => now()->addYear()->toDateString(),
+                'status' => 'active',
+                'pay_channel' => 'offline',
+                'amount_paid' => null,
+                'invoice_no' => null,
+                'note' => '迁移占位订阅，金额待成本核算后线下补记',
+                'created_by' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('tenant_subscriptions');
+        Schema::dropIfExists('subscription_plans');
+    }
+};
+
+
+--- SubscriptionService.php ｜ 3118 字节 ｜ sha256 6790DE0ECCFA7A32170EA5039B913E2864AF89331F60A8A49AB262E068074F99 ---
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 订阅与席位统计收口（R1-②）。
+ *
+ * - 套餐目录读 subscription_plans；租户当前有效订阅读 tenant_subscriptions（status=active，按期留历史）。
+ * - 席位实时统计：一个门店角色账号（owner/mgr/staff）计一席；operator 为平台账号，
+ *   farmer/buyer/agent 属信息线遗留，均不计入门店席位。
+ * - 超席只提示不硬拦；本服务不写库、不做计费与在线支付。
+ */
+class SubscriptionService
+{
+    /** 计入门店席位的角色 */
+    const SEAT_ROLES = ['owner', 'mgr', 'staff'];
+
+    /** 平台套餐目录（active，按排序） */
+    public function plans()
+    {
+        return DB::table('subscription_plans')
+            ->where('status', 'active')
+            ->orderBy('sort')
+            ->get();
+    }
+
+    /** 租户当前有效订阅（status=active，取最新一期）；无则返回 null */
+    public function activeSubscription(int $tenantId)
+    {
+        return DB::table('tenant_subscriptions')
+            ->where('tenant_id', $tenantId)
+            ->where('status', 'active')
+            ->orderByDesc('period_start')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /** 套餐默认席位兜底：按 plan_code 取目录 base_seats，找不到回落 basic 3 席 */
+    public function baseSeats(string $planCode): int
+    {
+        $plan = DB::table('subscription_plans')->where('code', $planCode)->first();
+        if ($plan) {
+            return max(0, (int) $plan->base_seats);
+        }
+        $basic = DB::table('subscription_plans')->where('code', 'basic')->first();
+        return $basic ? max(0, (int) $basic->base_seats) : 3;
+    }
+
+    /** 当前席位额度：有效订阅为准；无订阅时按租户档位兜底套餐默认席位 */
+    public function quotaFor(int $tenantId): int
+    {
+        $sub = $this->activeSubscription($tenantId);
+        if ($sub) {
+            return max(0, (int) $sub->seats_quota);
+        }
+        $tenant = DB::table('tenants')->where('id', $tenantId)->first();
+        $planCode = in_array($tenant->plan ?? '', ['basic', 'standard', 'flagship'], true)
+            ? $tenant->plan
+            : 'basic';
+        return $this->baseSeats($planCode);
+    }
+
+    /**
+     * 席位占用统计。
+     * @return array{used:int,quota:int,remain:int,over:bool,plan_code:?string,subscription:?object}
+     */
+    public function seatUsage(int $tenantId): array
+    {
+        $used = DB::table('users')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('role', self::SEAT_ROLES)
+            ->count();
+
+        $sub = $this->activeSubscription($tenantId);
+        $quota = $this->quotaFor($tenantId);
+        $remain = $quota - $used;
+
+        return [
+            'used' => $used,
+            'quota' => $quota,
+            'remain' => $remain,
+            'over' => $used > $quota,
+            'plan_code' => $sub->plan_code ?? (DB::table('tenants')->where('id', $tenantId)->value('plan') ?: 'basic'),
+            'subscription' => $sub,
+        ];
+    }
+}
+
+
+--- SubscriptionController.php ｜ 10286 字节 ｜ sha256 090F197604485DEF77946C3F72662CDCF95D8ABBD519496EF6B9E661F928CB59 ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Services\SubscriptionService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 平台套餐与租户订阅台账（PC 后台，R1-②）。
+ *
+ * - operator（平台）：看全量台账，可开通 / 续期 / 暂停 / 登记开票号与线下实收。
+ * - 门店角色（owner/mgr/staff）：只读本店所属租户的席位占用与到期，不能改套餐、不能加席。
+ * - 写操作路由层 role:operator，控制器内再双闸；超席仅提示不硬拦；不接在线支付。
+ */
+class SubscriptionController extends Controller
+{
+    public function __construct(private SubscriptionService $subscriptions)
+    {
+    }
+
+    public function index(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        $isOperator = $user->isOperator();
+
+        if ($isOperator) {
+            $tenants = DB::table('tenants')->orderBy('id')->get();
+            $rows = $tenants->map(function ($tenant) {
+                $usage = $this->subscriptions->seatUsage((int) $tenant->id);
+                $sub = $usage['subscription'];
+
+                return (object) [
+                    'tenant' => $tenant,
+                    'sub' => $sub,
+                    'used' => $usage['used'],
+                    'quota' => $usage['quota'],
+                    'remain' => $usage['remain'],
+                    'over' => $usage['over'],
+                    'plan_code' => $usage['plan_code'],
+                ];
+            });
+
+            return view('subscriptions.index', [
+                'user' => $user,
+                'isOperator' => true,
+                'rows' => $rows,
+                'plans' => $this->subscriptions->plans(),
+            ]);
+        }
+
+        // 门店角色：只看本店所属租户，只读
+        $tenantId = (int) $user->tenant_id;
+        $tenant = DB::table('tenants')->where('id', $tenantId)->first();
+        $usage = $this->subscriptions->seatUsage($tenantId);
+
+        return view('subscriptions.index', [
+            'user' => $user,
+            'isOperator' => false,
+            'tenant' => $tenant,
+            'used' => $usage['used'],
+            'quota' => $usage['quota'],
+            'remain' => $usage['remain'],
+            'over' => $usage['over'],
+            'plan_code' => $usage['plan_code'],
+            'sub' => $usage['subscription'],
+            'plans' => $this->subscriptions->plans(),
+        ]);
+    }
+
+    /** 开通 / 新订一条订阅；该租户已有 active 的，旧条置 cancelled，按期留历史 */
+    public function store(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可开通订阅');
+        }
+
+        $tenantId = (int) $request->input('tenant_id');
+        $tenant = DB::table('tenants')->where('id', $tenantId)->first();
+        if (!$tenant) {
+            return back()->with('flash', ['ok' => false, 'msg' => '所选租户不存在']);
+        }
+
+        $planCode = (string) $request->input('plan_code', 'basic');
+        $plan = DB::table('subscription_plans')->where('code', $planCode)->where('status', 'active')->first();
+        if (!$plan) {
+            return back()->with('flash', ['ok' => false, 'msg' => '套餐档位不存在或已停用']);
+        }
+
+        $seats = $request->input('seats_quota');
+        $seats = $seats === null || $seats === '' ? (int) $plan->base_seats : max(1, (int) $seats);
+
+        $start = $this->validDate($request->input('period_start'), now()->toDateString());
+        $end = $this->validDate($request->input('period_end'), now()->addYear()->toDateString());
+        if ($end < $start) {
+            return back()->with('flash', ['ok' => false, 'msg' => '到期日不能早于生效日']);
+        }
+
+        DB::transaction(function () use ($tenantId, $planCode, $seats, $start, $end, $user, $tenant) {
+            DB::table('tenant_subscriptions')
+                ->where('tenant_id', $tenantId)
+                ->where('status', 'active')
+                ->update(['status' => 'cancelled', 'updated_at' => now()]);
+
+            DB::table('tenant_subscriptions')->insert([
+                'tenant_id' => $tenantId,
+                'plan_code' => $planCode,
+                'seats_quota' => $seats,
+                'period_start' => $start,
+                'period_end' => $end,
+                'status' => 'active',
+                'pay_channel' => 'offline',
+                'amount_paid' => null,
+                'invoice_no' => null,
+                'note' => mb_substr(trim((string) request()->input('note')), 0, 200) ?: null,
+                'created_by' => (int) $user->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->log($tenantId, (int) $user->id, 'subscription.store', "tenant:{$tenantId} | {$planCode} | 席位 {$seats}");
+        });
+
+        return back()->with('flash', ['ok' => true, 'msg' => "已为「{$tenant->name}」开通 {$plan->name}，{$seats} 席"]);
+    }
+
+    /** 续期：旧 active 条置 expired，新开一条 active；周期与席位按表单，缺省沿用旧条 */
+    public function renew(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可续期订阅');
+        }
+
+        $old = DB::table('tenant_subscriptions')->where('id', $id)->first();
+        if (!$old) {
+            abort(404);
+        }
+
+        $planCode = (string) $request->input('plan_code', $old->plan_code);
+        $plan = DB::table('subscription_plans')->where('code', $planCode)->where('status', 'active')->first();
+        if (!$plan) {
+            return back()->with('flash', ['ok' => false, 'msg' => '套餐档位不存在或已停用']);
+        }
+
+        $seatsRaw = $request->input('seats_quota');
+        $seats = $seatsRaw === null || $seatsRaw === '' ? (int) $old->seats_quota : max(1, (int) $seatsRaw);
+
+        $start = $this->validDate($request->input('period_start'), now()->toDateString());
+        $end = $this->validDate($request->input('period_end'), now()->addYear()->toDateString());
+        if ($end < $start) {
+            return back()->with('flash', ['ok' => false, 'msg' => '到期日不能早于生效日']);
+        }
+
+        DB::transaction(function () use ($old, $planCode, $seats, $start, $end, $user) {
+            DB::table('tenant_subscriptions')->where('id', $old->id)->update([
+                'status' => 'expired',
+                'updated_at' => now(),
+            ]);
+
+            DB::table('tenant_subscriptions')->insert([
+                'tenant_id' => $old->tenant_id,
+                'plan_code' => $planCode,
+                'seats_quota' => $seats,
+                'period_start' => $start,
+                'period_end' => $end,
+                'status' => 'active',
+                'pay_channel' => 'offline',
+                'amount_paid' => null,
+                'invoice_no' => null,
+                'note' => mb_substr(trim((string) request()->input('note')), 0, 200) ?: '续期',
+                'created_by' => (int) $user->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->log((int) $old->tenant_id, (int) $user->id, 'subscription.renew', "sub:{$old->id} | {$planCode} | 席位 {$seats}");
+        });
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已续期，旧一期台账保留为历史']);
+    }
+
+    /** 暂停当前有效订阅（不删除历史） */
+    public function pause(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可暂停订阅');
+        }
+
+        $sub = DB::table('tenant_subscriptions')->where('id', $id)->first();
+        if (!$sub) {
+            abort(404);
+        }
+
+        DB::table('tenant_subscriptions')->where('id', $id)->update([
+            'status' => 'paused',
+            'note' => mb_substr(trim((string) $request->input('note')), 0, 200) ?: $sub->note,
+            'updated_at' => now(),
+        ]);
+        $this->log((int) $sub->tenant_id, (int) $user->id, 'subscription.pause', "sub:{$id}");
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已暂停该订阅（历史台账保留）']);
+    }
+
+    /** 登记开票号与线下实收金额；金额可留空，不做在线支付与自动扣费 */
+    public function invoice(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可登记开票信息');
+        }
+
+        $sub = DB::table('tenant_subscriptions')->where('id', $id)->first();
+        if (!$sub) {
+            abort(404);
+        }
+
+        $amountRaw = $request->input('amount_paid');
+        $amount = $amountRaw === null || $amountRaw === '' ? null : max(0, (float) $amountRaw);
+        $invoiceNo = mb_substr(trim((string) $request->input('invoice_no')), 0, 40) ?: null;
+
+        DB::table('tenant_subscriptions')->where('id', $id)->update([
+            'invoice_no' => $invoiceNo,
+            'amount_paid' => $amount,
+            'updated_at' => now(),
+        ]);
+        $this->log((int) $sub->tenant_id, (int) $user->id, 'subscription.invoice', "sub:{$id} | invoice:" . ($invoiceNo ?? '无'));
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已登记开票信息（线下记账）']);
+    }
+
+    private function validDate(?string $value, string $default): string
+    {
+        $value = trim((string) $value);
+        if ($value === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return $default;
+        }
+        return $value;
+    }
+
+    private function log(int $tenantId, int $userId, string $action, string $object): void
+    {
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId,
+            'user_id' => $userId,
+            'action' => $action,
+            'object' => $object,
+            'ip' => request()->ip(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+}
+
+
+--- index.blade.php ｜ 9146 字节 ｜ sha256 1C29CA6423AEF0C3BA41FEEC4DB081AD0BB32FF3713367C1D8E3C0418178BD73 ---
+@extends('layouts.app')
+
+@section('title', '套餐台账 · 谷粒店掌柜')
+
+@section('content')
+<div class="topbar">
+  <div>
+    <h1>套餐台账</h1>
+    <div class="sub">平台对租户的套餐、席位与开通周期 · 本期线下收款、后台手工记账，不接在线支付</div>
+  </div>
+  <div class="who">
+    <b>{{ $user->name }}</b>
+    {{ ['owner' => '老板', 'mgr' => '店长', 'staff' => '店员', 'operator' => '平台运营'][$user->role] ?? $user->role }}
+    <a href="/logout">退出</a>
+  </div>
+</div>
+
+@if (session('flash'))
+  <div class="flash {{ session('flash.ok') ? 'ok' : 'bad' }}">{{ session('flash.msg') }}</div>
+@endif
+
+@php
+  $statusMap = ['active' => '有效', 'expired' => '已到期', 'paused' => '已暂停', 'cancelled' => '已取消'];
+@endphp
+
+@if ($isOperator)
+
+  <div class="panel" style="margin-top:16px">
+    <div style="padding:14px 16px;border-bottom:1px solid var(--line)">
+      <b style="font-size:13.5px">租户订阅台账</b>
+      <div class="sub" style="margin-top:3px">席位按门店角色账号（老板/店长/店员）实时统计；超席仅提示，不硬拦开通</div>
+    </div>
+    <table>
+      <thead>
+      <tr>
+        <th>租户</th>
+        <th>套餐</th>
+        <th>席位（已用 / 额度）</th>
+        <th>周期</th>
+        <th>状态</th>
+        <th>渠道</th>
+        <th>实收 / 开票号</th>
+        <th style="width:210px">操作</th>
+      </tr>
+      </thead>
+      <tbody>
+      @foreach ($rows as $r)
+        @php $sub = $r->sub; @endphp
+        <tr>
+          <td>
+            <b style="font-size:13.5px">{{ $r->tenant->name }}</b>
+            <div class="sub" style="margin-top:3px">租户 #{{ $r->tenant->id }}</div>
+          </td>
+          <td><span class="badge b-insure">{{ $r->plan_code }}</span></td>
+          <td>
+            <div style="font-weight:700">{{ $r->used }} / {{ $r->quota }} 席</div>
+            @if ($r->over)
+              <span class="badge" style="background:var(--danger-soft);color:var(--danger)">超席 {{ abs($r->remain) }} 席</span>
+            @else
+              <span class="sub">余 {{ $r->remain }} 席</span>
+            @endif
+          </td>
+          <td class="duecell">
+            @if ($sub)
+              <div>{{ $sub->period_start }} ~ {{ $sub->period_end }}</div>
+            @else
+              <span class="sub">未开通（按档位兜底）</span>
+            @endif
+          </td>
+          <td>
+            <span class="badge {{ ($sub->status ?? '') === 'active' ? 'b-inspect' : 'b-card' }}">
+              {{ $statusMap[$sub->status ?? ''] ?? ($sub->status ?? '—') }}
+            </span>
+          </td>
+          <td>{{ $sub->pay_channel ?? 'offline' }}</td>
+          <td>
+            <div>{{ $sub->amount_paid !== null ? '￥' . number_format((float) $sub->amount_paid, 2) : '未记金额' }}</div>
+            <div class="sub">{{ $sub->invoice_no ?? '无开票号' }}</div>
+          </td>
+          <td>
+            @if ($sub && in_array($sub->status, ['active', 'paused'], true))
+              <form method="post" action="/subscriptions/{{ $sub->id }}/pause" class="inline" style="margin-bottom:6px">
+                @csrf
+                <button class="btn" type="submit" style="font-size:12px">暂停</button>
+              </form>
+              <form method="post" action="/subscriptions/{{ $sub->id }}/invoice" class="inline" style="display:flex;gap:6px;margin-bottom:6px">
+                @csrf
+                <input name="invoice_no" value="{{ $sub->invoice_no }}" placeholder="开票号" maxlength="40"
+                       style="width:88px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px">
+                <input name="amount_paid" value="{{ $sub->amount_paid !== null ? (float) $sub->amount_paid : '' }}" placeholder="实收"
+                       style="width:64px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px">
+                <button class="btn" type="submit" style="font-size:12px">登记</button>
+              </form>
+              <form method="post" action="/subscriptions/{{ $sub->id }}/renew" class="inline" style="display:flex;gap:6px">
+                @csrf
+                <input name="period_start" type="date" value="{{ now()->toDateString() }}" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px">
+                <input name="period_end" type="date" value="{{ now()->addYear()->toDateString() }}" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px">
+                <button class="btn primary" type="submit" style="font-size:12px">续期</button>
+              </form>
+            @else
+              <span class="sub">无有效订阅，用下方表单开通</span>
+            @endif
+          </td>
+        </tr>
+      @endforeach
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <div style="padding:14px 16px;border-bottom:1px solid var(--line)">
+      <b style="font-size:13.5px">开通订阅</b>
+      <div class="sub" style="margin-top:3px">已有有效订阅的租户，开通后旧一期自动转为取消，历史台账保留；金额线下另记</div>
+    </div>
+    <form method="post" action="/subscriptions" style="padding:16px">
+      @csrf
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:12px;align-items:end">
+        <div>
+          <div class="sub" style="margin-bottom:5px">租户</div>
+          <select name="tenant_id" required style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px">
+            @foreach ($rows as $r)
+              <option value="{{ $r->tenant->id }}">{{ $r->tenant->name }}</option>
+            @endforeach
+          </select>
+        </div>
+        <div>
+          <div class="sub" style="margin-bottom:5px">套餐</div>
+          <select name="plan_code" id="planSelect" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px">
+            @foreach ($plans as $p)
+              <option value="{{ $p->code }}" data-seats="{{ $p->base_seats }}">{{ $p->name }}（{{ $p->base_seats }} 席）</option>
+            @endforeach
+          </select>
+        </div>
+        <div>
+          <div class="sub" style="margin-bottom:5px">席位数（缺省取套餐）</div>
+          <input name="seats_quota" type="number" min="1" placeholder="缺省套餐席位"
+                 style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px">
+        </div>
+        <div>
+          <div class="sub" style="margin-bottom:5px">生效日</div>
+          <input name="period_start" type="date" value="{{ now()->toDateString() }}" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px">
+        </div>
+        <div>
+          <div class="sub" style="margin-bottom:5px">到期日</div>
+          <input name="period_end" type="date" value="{{ now()->addYear()->toDateString() }}" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px">
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
+        <input name="note" maxlength="200" placeholder="备注（续费 / 加席 / 暂停原因，可选）"
+               style="flex:1;margin-right:12px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px">
+        <button class="btn primary" type="submit">开通订阅</button>
+      </div>
+    </form>
+  </div>
+
+@else
+
+  <div class="panel" style="margin-top:16px;max-width:560px">
+    <div style="padding:14px 16px;border-bottom:1px solid var(--line)">
+      <b style="font-size:13.5px">本店席位与订阅</b>
+      <div class="sub" style="margin-top:3px">只读：套餐、席位与到期由平台运营方维护，门店不能改套餐或加席</div>
+    </div>
+    <div style="padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div>
+        <div class="sub">套餐档位</div>
+        <div style="font-size:18px;font-weight:700;margin-top:4px"><span class="badge b-insure">{{ $plan_code }}</span></div>
+      </div>
+      <div>
+        <div class="sub">席位占用</div>
+        <div style="font-size:18px;font-weight:700;margin-top:4px">{{ $used }} / {{ $quota }} 席</div>
+        @if ($over)
+          <span class="badge" style="background:var(--danger-soft);color:var(--danger);margin-top:4px">超席 {{ abs($remain) }} 席，请联系平台运营方加席</span>
+        @else
+          <div class="sub" style="margin-top:4px">余 {{ $remain }} 席</div>
+        @endif
+      </div>
+      <div>
+        <div class="sub">本期状态</div>
+        <div style="font-size:14px;font-weight:600;margin-top:4px">{{ $statusMap[$sub->status ?? ''] ?? '未开通' }}</div>
+      </div>
+      <div>
+        <div class="sub">到期日</div>
+        <div style="font-size:14px;font-weight:600;margin-top:4px">{{ $sub->period_end ?? '—' }}</div>
+      </div>
+    </div>
+  </div>
+
+@endif
+@endsection
+
+
+--- web.php ｜ 10002 字节 ｜ sha256 B26FA9F9535EF32AB64805E96DF55825475E4C0F063091EDE08715C38741A9E7 ---
+<?php
+
+use App\Http\Controllers\Web\CardsController;
+use App\Http\Controllers\Web\CouponController;
+use App\Http\Controllers\Web\CustomerController;
+use App\Http\Controllers\Web\DeletionController;
+use App\Http\Controllers\Web\DueController;
+use App\Http\Controllers\Web\FeedController;
+use App\Http\Controllers\Web\StoreController;
+use App\Http\Controllers\Web\SubscriptionController;
+use App\Http\Controllers\Web\GroupProductController;
+use App\Http\Controllers\Web\GroupCampaignController;
+use App\Http\Controllers\Web\GroupOrderController;
+use App\Http\Controllers\Web\GroupSettlementController;
+use App\Http\Controllers\Web\LoginController;
+use App\Http\Controllers\Web\MemberServiceController;
+use App\Http\Controllers\Web\OfferController;
+use App\Http\Controllers\Web\OrderController;
+use App\Http\Controllers\Web\PointController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| PC 后台（Blade）：到期看板 + 客户档案 + 工单
+*/
+
+Route::get('/login', [LoginController::class, 'form'])->name('login');
+Route::post('/login', [LoginController::class, 'login']);
+Route::get('/logout', [LoginController::class, 'logout']);
+
+Route::middleware('web_admin')->group(function () {
+    Route::get('/', [DueController::class, 'index']);
+    Route::get('/due', [DueController::class, 'index'])->name('due.index');
+    Route::post('/due/send', [DueController::class, 'send'])->name('due.send');
+    Route::post('/due/batch-send', [DueController::class, 'batchSend'])->name('due.batch');
+    Route::get('/due/export', [DueController::class, 'export'])->name('due.export');
+
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+    Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+    Route::get('/customers/export', [CustomerController::class, 'export'])->name('customers.export');
+    Route::get('/customers/{id}', [CustomerController::class, 'show'])->whereNumber('id')->name('customers.show');
+    Route::post('/customers/{id}/phone', [CustomerController::class, 'revealPhone'])->whereNumber('id');
+
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create');
+    Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+    Route::post('/orders/{id}/void', [OrderController::class, 'void'])->whereNumber('id')->name('orders.void');
+    Route::get('/orders/{id}', [OrderController::class, 'show'])->whereNumber('id')->name('orders.show');
+
+    // 信息线遗留 Feed：仅门店角色 owner/mgr 可达，不挂平台 operator；控制器内部逻辑保留未改
+    Route::get('/feed', [FeedController::class, 'index'])->name('feed.index')->middleware('role:owner,mgr');
+    Route::get('/feed/farms', [FeedController::class, 'farms'])->name('feed.farms')->middleware('role:owner,mgr');
+    Route::post('/feed/farms/{id}/approve', [FeedController::class, 'farmApprove'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/farms/{id}/reject', [FeedController::class, 'farmReject'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/{id}/offline', [FeedController::class, 'offline'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/{id}/restore', [FeedController::class, 'restore'])->whereNumber('id')->middleware('role:owner,mgr');
+
+    Route::get('/members', [MemberServiceController::class, 'index'])->name('members.index');
+    Route::get('/member-deletions', [DeletionController::class, 'index'])->name('member-deletions.index');
+    Route::post('/member-deletions/{id}', [DeletionController::class, 'handle'])->whereNumber('id');
+    Route::get('/members/pets/create', [MemberServiceController::class, 'petCreate'])->name('members.pets.create');
+    Route::post('/members/pets', [MemberServiceController::class, 'petStore'])->name('members.pets.store');
+    Route::post('/members/appointments/{id}/status', [MemberServiceController::class, 'appointmentStatus'])->whereNumber('id');
+    Route::post('/members/applies/{id}/status', [MemberServiceController::class, 'applyStatus'])->whereNumber('id');
+
+    Route::get('/points', [PointController::class, 'index'])->name('points.index');
+    Route::post('/points/adjust', [PointController::class, 'adjust'])->name('points.adjust');
+    Route::post('/points/rule', [PointController::class, 'updateRule'])->name('points.rule');
+
+    Route::get('/coupons', [CouponController::class, 'index'])->name('coupons.index');
+    Route::post('/coupons', [CouponController::class, 'store'])->name('coupons.store');
+    Route::post('/coupons/{id}/use', [CouponController::class, 'markUsed'])->whereNumber('id')->name('coupons.use');
+
+    Route::get('/cards', [CardsController::class, 'index'])->name('cards.index');
+    Route::get('/cards/create', [CardsController::class, 'create'])->name('cards.create');
+    Route::post('/cards', [CardsController::class, 'store'])->name('cards.store');
+    Route::post('/cards/{id}/use', [CardsController::class, 'useTimes'])->whereNumber('id');
+    Route::post('/cards/{id}/recharge', [CardsController::class, 'recharge'])->whereNumber('id');
+    Route::get('/cards/{id}', [CardsController::class, 'show'])->whereNumber('id')->name('cards.show');
+
+    Route::get('/offers', [OfferController::class, 'index'])->name('offers.index');
+    Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
+    Route::get('/offers/kf', [OfferController::class, 'kfIndex'])->name('offers.kf');
+    Route::post('/offers/kf', [OfferController::class, 'kfStore']);
+    Route::post('/offers/kf/contact', [OfferController::class, 'kfBindContact']);
+    Route::post('/offers/kf/link', [OfferController::class, 'kfLink']);
+    Route::post('/offers/kf/{id}/toggle', [OfferController::class, 'kfToggle'])->whereNumber('id');
+    Route::get('/offers/{id}/edit', [OfferController::class, 'edit'])->whereNumber('id')->name('offers.edit');
+    Route::post('/offers/{id}/update', [OfferController::class, 'update'])->whereNumber('id');
+    Route::post('/offers/{id}/publish', [OfferController::class, 'publish'])->whereNumber('id');
+    Route::post('/offers/{id}/reject', [OfferController::class, 'reject'])->whereNumber('id');
+    Route::post('/offers/{id}/close', [OfferController::class, 'close'])->whereNumber('id');
+
+    // 团购（谷粒团购）
+    Route::get('/group/products', [GroupProductController::class, 'index'])->name('group.products');
+    Route::post('/group/products', [GroupProductController::class, 'store']);
+    Route::post('/group/products/{id}/update', [GroupProductController::class, 'update'])->whereNumber('id');
+    Route::post('/group/products/{id}/toggle', [GroupProductController::class, 'toggle'])->whereNumber('id');
+    Route::post('/group/products/{id}/delete', [GroupProductController::class, 'destroy'])->whereNumber('id');
+
+    // 团购活动（平台发 + 门店自主开团审核）
+    Route::get('/group/campaigns', [GroupCampaignController::class, 'index'])->name('group.campaigns');
+    Route::post('/group/campaigns', [GroupCampaignController::class, 'store']);
+    Route::post('/group/campaigns/{id}/review', [GroupCampaignController::class, 'review'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/settle', [GroupCampaignController::class, 'settle'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/close', [GroupCampaignController::class, 'close'])->whereNumber('id')->middleware('role:operator');
+
+    // 团购订单 / 提货清单
+    Route::get('/group/orders', [GroupOrderController::class, 'index'])->name('group.orders');
+    Route::get('/group/orders/print', [GroupOrderController::class, 'printDelivery'])->name('group.orders.print');
+    Route::post('/group/orders/{id}/pickup', [GroupOrderController::class, 'pickup'])->whereNumber('id');
+    Route::post('/group/orders/{id}/refund', [GroupOrderController::class, 'refund'])->whereNumber('id')->middleware('role:operator');
+
+    // 佣金结算（推广服务费）
+    Route::get('/group/settlements', [GroupSettlementController::class, 'index'])->name('group.settlements');
+    Route::post('/group/settlements', [GroupSettlementController::class, 'generate'])->middleware('role:operator');
+    Route::post('/group/settlements/{id}/confirm', [GroupSettlementController::class, 'confirm'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/settlements/{id}/pay', [GroupSettlementController::class, 'pay'])->whereNumber('id')->middleware('role:operator');
+
+    Route::get('/stores', [StoreController::class, 'index'])->name('stores.index');
+    Route::post('/stores', [StoreController::class, 'store'])->middleware('role:operator');
+    Route::post('/stores/import', [StoreController::class, 'import'])->middleware('role:operator');
+    Route::post('/stores/{id}/group', [StoreController::class, 'groupSettings'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/stores/{id}/features', [StoreController::class, 'updateFeatures'])->whereNumber('id')->middleware('role:operator');
+
+    // 套餐与订阅台账（平台 operator 写；门店角色只读本店租户占用）
+    Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
+    Route::post('/subscriptions', [SubscriptionController::class, 'store'])->middleware('role:operator');
+    Route::post('/subscriptions/{id}/renew', [SubscriptionController::class, 'renew'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/subscriptions/{id}/pause', [SubscriptionController::class, 'pause'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/subscriptions/{id}/invoice', [SubscriptionController::class, 'invoice'])->whereNumber('id')->middleware('role:operator');
+});
+
+
+--- app.blade.php ｜ 6978 字节 ｜ sha256 3BD066D1348CD879D4D91FECA2622F3577B4628E2C52624F7EEDF8EDB9B5FECF ---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@yield('title', '谷粒店掌柜 · 后台')</title>
+<style>
+  :root{
+    --ink:#111827; --ink-2:#4b5563; --ink-3:#9ca3af;
+    --line:#e6e8ec; --bg:#f6f7f9; --card:#fff;
+    --accent:#0f766e; --accent-soft:#e6f4f1;
+    --danger:#b42318; --danger-soft:#fdecea;
+    --warn:#b54708; --warn-soft:#fef4e6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+  a{color:inherit;text-decoration:none}
+  .shell{display:flex;min-height:100vh}
+  .side{width:196px;flex:none;background:#fff;border-right:1px solid var(--line);padding:18px 12px}
+  .brand{font-weight:700;font-size:15px;padding:0 8px 4px}
+  .brand small{display:block;font-weight:400;color:var(--ink-3);font-size:12px;margin-top:2px}
+  .nav{margin-top:18px}
+  .nav a{display:flex;justify-content:space-between;align-items:center;
+    padding:9px 10px;border-radius:8px;color:var(--ink-2);font-size:13.5px}
+  .nav a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .nav a.off{color:var(--ink-3);pointer-events:none}
+  .nav a span.tag{font-size:11px;color:var(--ink-3);border:1px solid var(--line);padding:0 5px;border-radius:4px}
+  .main{flex:1;min-width:0;padding:20px 24px 40px}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0 0 4px;font-weight:700}
+  .sub{color:var(--ink-3);font-size:12.5px}
+  .who{font-size:12.5px;color:var(--ink-2);text-align:right}
+  .who b{display:block;color:var(--ink)}
+  .who a{color:var(--accent);margin-left:8px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .kpi .lab{font-size:12px;color:var(--ink-3)}
+  .kpi .num{font-size:26px;font-weight:700;margin-top:4px;letter-spacing:-.5px}
+  .kpi .num small{font-size:12px;font-weight:400;color:var(--ink-3);margin-left:4px}
+  .kpi.danger .num{color:var(--danger)}
+  .kpi.warn .num{color:var(--warn)}
+  .kpi.ok .num{color:var(--accent)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);background:#fff}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip.off{opacity:.55}
+  .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .btn{padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12.5px;cursor:pointer}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.ghost{color:var(--ink-2)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:11px 14px;text-align:left;font-size:13px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{background:#fafbfc;color:var(--ink-2);font-weight:600;font-size:12.5px;white-space:nowrap}
+  tr:hover td{background:#fcfdfe}
+  .cust b{display:block;font-weight:600}
+  .cust span{color:var(--ink-3);font-size:12px}
+  .plate{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;letter-spacing:.5px;
+    background:#f3f4f6;border-radius:4px;padding:1px 6px;display:inline-block}
+  .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+  .b-insure{background:#eef2ff;color:#4338ca}
+  .b-inspect{background:#e8f5ee;color:#116149}
+  .b-maintain{background:#eef4fb;color:#1d4ed8}
+  .b-card{background:#fdf2f8;color:#9d174d}
+  .duecell{white-space:nowrap}
+  .days{font-weight:700;white-space:nowrap}
+  .days.od{color:var(--danger)}
+  .days.soon{color:var(--warn)}
+  .days.ok{color:var(--ink-3)}
+  .sent{color:var(--accent);font-size:12px}
+  .unsent{color:var(--ink-3);font-size:12px}
+  .foot{display:flex;justify-content:space-between;padding:10px 14px;color:var(--ink-3);font-size:12px}
+  .flash{margin:14px 0 0;padding:10px 14px;border-radius:8px;font-size:13px}
+  .flash.ok{background:var(--accent-soft);color:var(--accent)}
+  .flash.bad{background:var(--danger-soft);color:var(--danger)}
+  .empty{padding:56px 20px;text-align:center;color:var(--ink-3)}
+  .empty b{display:block;color:var(--ink-2);margin-bottom:6px;font-size:14px}
+  .storetabs{display:flex;gap:8px;flex-wrap:wrap}
+  .st{padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12.5px}
+  .st.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  form.inline{display:inline}
+  @media(max-width:820px){
+    .shell{display:block} .side{width:auto;border-right:0;border-bottom:1px solid var(--line)}
+    .nav{display:flex;overflow:auto;gap:6px} .nav a{white-space:nowrap}
+    .kpis{grid-template-columns:repeat(2,1fr)} .main{padding:16px}
+    table{font-size:12.5px} td,th{padding:9px 10px}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">谷粒店掌柜<small>昌乐谷粒信息科技服务中心</small></div>
+    <nav class="nav">
+      <a href="/due" class="{{ request()->is('due') ? 'on' : '' }}">到期看板</a>
+      <a href="/customers" class="{{ request()->is('customers*') ? 'on' : '' }}">客户档案</a>
+      <a href="/orders" class="{{ request()->is('orders*') ? 'on' : '' }}">工单</a>
+      <a href="/cards" class="{{ request()->is('cards*') ? 'on' : '' }}">次卡储值</a>
+      <a href="/members" class="{{ request()->is('members*') ? 'on' : '' }}">会员服务</a>
+      <a href="/coupons" class="{{ request()->is('coupons*') ? 'on' : '' }}">优惠券</a>
+      <a href="/points" class="{{ request()->is('points*') ? 'on' : '' }}">积分等级</a>
+      <a href="/member-deletions" class="{{ request()->is('member-deletions*') ? 'on' : '' }}">注销申请</a>
+      {{-- 信息线入口（信息流/基地审核/代发布）归 Fresns 侧，经营线后台本期隐藏，控制器逻辑保留未删 --}}
+      <a href="/stores" class="{{ request()->is('stores*') ? 'on' : '' }}">门店设置</a>
+      <a href="/subscriptions" class="{{ request()->is('subscriptions*') ? 'on' : '' }}">套餐台账</a>
+      <a href="/group/products" class="{{ request()->is('group/products*') ? 'on' : '' }}">团购·商品库</a>
+      <a href="/group/campaigns" class="{{ request()->is('group/campaigns*') ? 'on' : '' }}">团购·活动</a>
+      <a href="/group/orders" class="{{ request()->is('group/orders*') ? 'on' : '' }}">团购·订单</a>
+      <a href="/group/settlements" class="{{ request()->is('group/settlements*') ? 'on' : '' }}">团购·结算</a>
+    </nav>
+  </aside>
+  <main class="main">
+    @yield('content')
+  </main>
+</div>
+</body>
+</html>
+
+
+机器核验结果（taskctl 直接读文件计算，已入证据。这部分不是给你复算的）：
+（本单未配置机器核验项）
+
+判定规则：
+1) 字数、条数、标签数、地址/电话/商品名是否逐字出现、有没有价格数字——一律以上面的机器核验结果为准。不得自行复算字数，不得以字数超限/不足驳回，也不得推翻机器已判过的项。
+2) 你只判机器判不了的三类：a) 某句能否在事实源里找到依据；b) 主观承诺或夸大（如「不费事」「更稳妥」「最好」）；c) 与事实源直接矛盾。
+3) 同一批事实同一套标准，不临时加严或放宽；新增判据必须写明对应验收标准的哪一条。
+4) 机器核验已判 FAIL 的项，直接 REJECT 并引用机器结论，不要另算。
+
+只输出一行 JSON，不要解释、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

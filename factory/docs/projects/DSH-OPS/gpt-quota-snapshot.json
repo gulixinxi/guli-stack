@@ -1,0 +1,35 @@
+{
+  "observed_at": "2026-11-27T03:40:51+08:00",
+  "source": "DSH Codex 订阅页面 · 订阅额度",
+  "account_label": "c***6@outlook.com",
+  "auth_state": "认证有效",
+  "windows": {
+    "five_hour": {
+      "remaining_pct": 99,
+      "reset_at": "2026-11-27T06:19:00+08:00",
+      "reset_precision": "UI 显示分钟"
+    },
+    "weekly": {
+      "remaining_pct": 100,
+      "reset_at": "2026-12-03T16:32:00+08:00",
+      "reset_precision": "UI 显示分钟"
+    }
+  },
+  "budget_policy": {
+    "weekly_cap_pct": 10,
+    "stop_new_requests_when_weekly_remaining_below_pct": 90,
+    "hard_stop_when_remaining_below_pct": 20,
+    "enforcement": "manual-budget-via-gpt-usage.jsonl",
+    "native_app_specific_cap_available": false,
+    "note": "ChatGPT/Codex 订阅页只提供额度展示与提醒，没有发现按应用设置 10% 周限额的原生入口；10% 以团队预算口径执行，每次调用写入 gpt-usage.jsonl，达到周额度 10% 即停。"
+  },
+  "current_usage": {
+    "weekly_used_pct_estimate": 0,
+    "note": "UI 周额度仍显示 100%，本次三次调用未使周百分比下降；5 小时额度显示 99%。额度去向面板另显示“这个周期已用 79% 的额度（统计尚未完成）”，该数字与顶部 100% 剩余不一致，仅作观测记录，不作为已用周百分比。"
+  },
+  "evidence": {
+    "screenshot": "DSH-OPS/evidence/STEP-06-codex-quota.png",
+    "sha256": "0E4F74AEF57746D67F63F51D36D7FDCBC4A134051811C0EF3AB79FB0794E4221"
+  },
+  "status": "QUOTA_SNAPSHOT_OK_MANUAL_WEEKLY_CAP"
+}

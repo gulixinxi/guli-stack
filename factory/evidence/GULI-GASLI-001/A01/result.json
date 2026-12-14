@@ -1,0 +1,54 @@
+{
+  "task_id": "GULI-GASLI-001",
+  "attempt_id": "A01",
+  "executor": "codex",
+  "exit_code": 0,
+  "started_at": "2026-12-12T20:40:30+08:00",
+  "finished_at": "2026-12-12T20:43:18+08:00",
+  "outputs": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-001\\A01\\work\\result_from_executor.json",
+      "bytes": 5861,
+      "sha256": "32E0F355A3832E0E5DB4D5395D46C01F1D6B3B79ECC36768A04CE510ACC91B33"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-001\\A01\\work\\raw_reply.txt",
+      "bytes": 5861,
+      "sha256": "32E0F355A3832E0E5DB4D5395D46C01F1D6B3B79ECC36768A04CE510ACC91B33"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-001\\A01\\work\\prompt.txt",
+      "bytes": 9129,
+      "sha256": "BC5DA6DC5A83CBE9EC5787140AA370DD3B0D4841D6E4009D5C1461A7569B36C5"
+    }
+  ],
+  "source": "executor-emitted",
+  "observed_identity": {
+    "pid": 37440,
+    "ppid": 17372,
+    "machine_fp": "e911561fdc68425d",
+    "host_fp": "f3e3da1688a66876",
+    "user_fp": "4a6b4f39dfb2b7ca",
+    "python_version": "3.13.16",
+    "cwd": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-001\\A01\\work",
+    "model_provider": "codex-cli / chatgpt-subscription",
+    "model_identity_unverified": true,
+    "executor_declared": "codex",
+    "collected_at": "2026-12-12T20:40:30+08:00",
+    "extra": {
+      "cli": "codex-cli 0.166.0",
+      "requested_model": "gpt-6.2-sol",
+      "effort": "high",
+      "elapsed_s": 167.622,
+      "note": "订阅通道不返回模型回显，模型身份以启动参数为准（未由服务端确认）"
+    }
+  },
+  "claimed_identity": {
+    "agent": "谷粒·策划",
+    "model": "gpt-6.2-sol",
+    "channel": "codex-cli-chatgpt-subscription",
+    "declared_executor": "codex"
+  },
+  "stdout_sha256": null,
+  "stderr_sha256": "9B682800CA178B604AADE7510BC0BB586CF8C91B80A4113013F20A22DFC98630"
+}

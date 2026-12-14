@@ -1,0 +1,87 @@
+{
+  "task_id": "GULI-GASLI-007",
+  "attempt_id": "A01",
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "代码由 MainAgent（豆包）在云主机沙箱工位仓落地并提交推送；本机仓经 GitHub main 同步到同一提交 bcbfd81。未走直连执行器进程，身份以工单登记 executor=doubao 为准。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "bcbfd81",
+  "parent_commit": "149040c",
+  "changed_files": [
+    {"path": "gasli-server/database/migrations/2026_12_13_000003_card_coupon_templates.php", "change": "added", "role": "建 card_templates / coupon_templates 两表；cards、coupons 增可空 template_id；member_levels 增 status 可空 default active"},
+    {"path": "gasli-server/app/Http/Controllers/Web/CardsController.php", "change": "modified", "role": "create 传 active 卡模板；store 接 template_id 回填类型/次数/面值/天数，柜台可微调；新增 templates/templateStore/templateUpdate/templateToggle；私有 validateCardTemplate/cardTemplates；写权限限 owner/mgr"},
+    {"path": "gasli-server/app/Http/Controllers/Web/CouponController.php", "change": "modified", "role": "index 传 active 券模板与 canEdit；store 接 template_id 回填券名/面额/天数；新增 templates/templateStore/templateUpdate/templateToggle；私有 validateCouponTemplate/couponTemplates；写权限限 owner/mgr"},
+    {"path": "gasli-server/app/Http/Controllers/Web/PointController.php", "change": "modified", "role": "index 传 canEdit；新增 levelStore/levelUpdate/levelToggle；私有 validateLevel（code 租户内唯一，编辑排除自身）；抵扣规则 updateRule 与计分试算未动"},
+    {"path": "gasli-server/app/Services/MemberPointService.php", "change": "modified", "role": "levelFor/nextLevel 排除停用等级（status=off），旧数据 status 为空按 active 回落；pointsForAmount/change/overview/quoteRedeem 逻辑未动"},
+    {"path": "gasli-server/routes/web.php", "change": "modified", "role": "注册 /cards/templates*、/coupons/templates*、/points/levels*；/cards/templates GET 排在 /cards/{id} 之前避免被捕获"},
+    {"path": "gasli-server/resources/views/cards/templates.blade.php", "change": "added", "role": "卡种模板列表 + 新建/编辑表单；次卡/储值切换；停用启用；行内 data-* 回填编辑"},
+    {"path": "gasli-server/resources/views/cards/create.blade.php", "change": "modified", "role": "开卡表单增模板下拉，选中回填类型/次数/面值；保留不选模板的自由录入入口"},
+    {"path": "gasli-server/resources/views/coupons/templates.blade.php", "change": "added", "role": "券种模板列表 + 新建/编辑表单；面额/门槛(0 无门槛)/有效天数/适用范围/排序；停用启用；行内回填"},
+    {"path": "gasli-server/resources/views/coupons/index.blade.php", "change": "modified", "role": "发券表单增模板下拉，选中回填券名/面额/天数；保留自由录入入口"},
+    {"path": "gasli-server/resources/views/points/index.blade.php", "change": "modified", "role": "等级区块补新增/编辑/停用表单；停用等级置灰标记；编辑时等级编码只读防误改；等级列表与现状保留"}
+  ],
+  "card_templates": {
+    "table": "card_templates",
+    "scope": "门店级 tenant_id + store_id",
+    "columns": "id, tenant_id, store_id, type(times/balance), name, times, item_name, price_label, balance, bonus, valid_days(0=长期), status(active/off), sort, timestamps",
+    "times": "次卡：次数 times、适用项目 item_name（自由文本，项目字典属 R2-②）、标价 price_label",
+    "balance": "储值：面值 balance、赠送金额 bonus（只在模板展示与流水备注，实例不拆本金/赠送）",
+    "status": "active/off，停用后新卡不再选它，已发实例不受影响；不物理删除",
+    "crud": "owner/mgr 可新增/编辑/停用启用；staff 只读引用"
+  },
+  "coupon_templates": {
+    "table": "coupon_templates",
+    "scope": "门店级 tenant_id + store_id",
+    "columns": "id, tenant_id, store_id, name, face_value, min_order(0=无门槛), valid_days, scope_note, status(active/off), sort, timestamps",
+    "threshold": "min_order=0 为无门槛，否则满 N 元；scope_note 适用范围自由文本",
+    "instance": "券实例不复制门槛/范围列，min_order/scope_note 留模板，核销人工把关",
+    "status": "active/off，停用后新券不再选它，已发券保留；不物理删除",
+    "crud": "owner/mgr 可新增/编辑/停用启用；staff 只读引用"
+  },
+  "member_level_admin": {
+    "table": "member_levels",
+    "columns": "code(租户内唯一), name, min_points, discount(0.50-1.00), perks, sort, status",
+    "crud": "后台可新增/编辑/停用启用等级；code 编辑时只读，避免既有会员按 code 匹配失配",
+    "judgement": "levelFor/nextLevel 只取 active 或 status 为空（旧数据回落）；停用等级不参与判定与进度条",
+    "untouched": "抵扣规则 updateRule 与 quoteRedeem 试算、pointsForAmount 计分口径未改"
+  },
+  "instance_linkage": {
+    "cards_coupons_link": "cards/coupons 增可空 template_id；开卡/发券选模板回填默认值，柜台仍可微调；不选模板等价原自由录入",
+    "snapshot": "实例落库快照字段（卡次/面值/券名/面额/有效期落在实例行），后续模板改规则不影响已发出的卡券",
+    "history": "历史 49 张卡、2 张券 template_id 为空，不回填、不受影响",
+    "bonus_note": "储值赠送金额仅模板展示与流水备注，实例 balance 落面值，不拆本金/赠送账户"
+  },
+  "permissions": {
+    "write": "卡种/券种/等级模板增改停写操作限 owner、mgr；staff 只读引用，写闸返回提示找店长",
+    "isolation": "模板按 tenant_id + store_id 隔离，跨店不可选；实例校验客户归属当前门店",
+    "audit": "模板增改停、等级增改停均写 audit_logs（action: card.template / coupon.template / point.level）",
+    "roles": "owner=老板, mgr=店长, staff=店员；沿用既有 ctx/stores/resolveStore/audit 辅助"
+  },
+  "boundary_respected": [
+    "未做项目定价目录与历史回看、素材文案库、排班、短信通道接通（留 R2-② 及后续）",
+    "未接在线支付、未做多级分销/拉人头；卡券仍为柜台记账与权益凭证，不在线收款",
+    "未动信息线 Fresns，两线无内容互推、无账号互通",
+    "小程序端本步不改；团购交易链路、企微 ISV、便民模块未动",
+    "agri_* 旧模块留档不运行；未新增支付/退款/分账/佣金相关代码"
+  ],
+  "verification": {
+    "php_lint": "CardsController / CouponController / PointController / MemberPointService / web.php / 迁移 共 6 个 PHP 文件 php -l 全部 No syntax errors detected",
+    "blade_compile": "artisan view:clear + view:cache 全量 Blade 预编译成功，无模板编译错误",
+    "db_check": "SQLite 直连：card_templates/coupon_templates 列齐；cards/coupons.template_id 可空；member_levels.status 默认 active；历史 cards=49、coupons=2、member_levels=5 全部保留",
+    "db_isolation_test": "事务内造数：卡模板/券模板在 store1 计数=1、store2=0，门店归属隔离成立；回滚后两模板表计数归 0，基线未污染",
+    "level_filter_test": "事务内置 SILVER(500) 为 off，500 分判定回落到 FAN(200)，停用等级不命中；回滚后 SILVER 恢复 active",
+    "http_sandbox": [
+      {"case": "GET /cards/templates", "status": "302", "note": "跳登录，无 500"},
+      {"case": "GET /coupons/templates", "status": "302", "note": "跳登录，无 500"},
+      {"case": "GET /points", "status": "302", "note": "跳登录，无 500"}
+    ],
+    "csrf_note": "建档/发券/写模板 POST 受测试环境登录态与 CSRF 419 既有限制，写闸未在 HTTP 复验；以只读 GET 路由核对 + Blade 预编译 + SQLite 直连逻辑验证 + 静态审查兜底",
+    "diff_scan": "11 文件 +911/-25；无 var_dump/console.log/TODO 调试残留；无 pay/refund/share/commission/分销越界关键词"
+  },
+  "open_items_next": [
+    "R2-②：工单项目模板与定价目录、历史回看；R2-③ 预约排班与时段容量；R2-④ 营销素材/文案库；R2-⑤ 短信通道接通",
+    "R3：团购真实支付回调/退款/对账分账；企微 ISV；便民信息模块归属待拍板",
+    "演示库无 pet 业态门店，宠物分支待造 pet 店后 HTTP 复验；mp-member 本步未改、未跑 uni-app 构建"
+  ]
+}

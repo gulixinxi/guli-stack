@@ -1,0 +1,1 @@
+{"task_id":"GULI-BRIDGE-002","supply":{"label":"","home_default":"","entries":[],"feed_tabs":[],"publish_types":[],"mine":[],"cards":[],"notes":[]},"demand":{"label":"","home_default":"","entries":[],"feed_tabs":[],"publish_types":[],"mine":[],"cards":[],"notes":[]},"open_questions":["缺少明确的 projectId，无法接单；请由粒长在对应项目群补充 projectId 后派单。"]}

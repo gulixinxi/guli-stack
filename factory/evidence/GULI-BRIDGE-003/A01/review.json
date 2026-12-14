@@ -1,0 +1,51 @@
+{
+  "task_id": "GULI-BRIDGE-003",
+  "attempt_id": "A01",
+  "reviewer": "谷粒·复审-DS",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "REJECT",
+  "reasons": [
+    "机器核验已判 FAIL：文件存在 result_from_executor.json，按判定规则第 4 条直接 REJECT，不另算。",
+    "（补充，仅记录不改变结论）交付 JSON 中 supply.publish_types 的 activity 项 name 为「发分货」，与 brief 第 4 节供货方定义「发分货」一致，可溯源；demand 视角仅含 demand-post，未越界。",
+    "（补充）行情卡 contact 固定 none、无电话字段，符合红线 2；全稿未见支付/成团/购买/钱包入口，符合红线 1。",
+    "（补充）cards 中 region/meta 多处为 null，符合「拿不准填 null」；未发现表外字段编造。"
+  ],
+  "checked": [
+    "机器核验结论（FAIL 文件存在 result_from_executor.json）",
+    "顶层字段 task_id/supply/demand/open_questions 齐备",
+    "仅 supply/demand 两视角，无代办视角",
+    "行情卡不可拨号、无电话",
+    "无支付/成团/购买/钱包入口",
+    "字段是否对齐 brief 真实表",
+    "是否存在表外编造字段"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "84ea95cb-55f5-4f82-869d-2e5166cb657d",
+  "finish_reason": "stop",
+  "prompt_sha256": "C9ADAC16DEAFA646611F95F721CBAF6A73F052C10B9956EEB59446308611774D",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BRIDGE-003\\A01\\work\\result_from_executor.json",
+      "name": "result_from_executor.json",
+      "bytes": 8300,
+      "sha256": "38F3C13A1CAE1043F7D3C7DAED9393126B3A75129B3068948A9AF5F75F756122",
+      "mtime": "2026-12-01T02:24:56+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BRIDGE-003\\A01\\work\\raw_reply.txt",
+      "name": "raw_reply.txt",
+      "bytes": 7631,
+      "sha256": "B923C140EE590060DF01017E8F3FAC082DA4B5CE9E5A438412F2CCE5A46CDF3D",
+      "mtime": "2026-12-01T02:24:56+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BRIDGE-003\\A01\\work\\prompt.txt",
+      "name": "prompt.txt",
+      "bytes": 7394,
+      "sha256": "9D6F5E5D1CB1DC4A8A28DAA954E696271FFB3EA69BCFC7929AEA777D4CD7842A",
+      "mtime": "2026-12-01T02:21:58+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-01T02:25:38+08:00"
+}

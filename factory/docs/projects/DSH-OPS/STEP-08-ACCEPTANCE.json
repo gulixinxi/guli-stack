@@ -1,0 +1,34 @@
+{
+  "status": "STEP08_ACCEPTED",
+  "review_id": "STEP08-MERGE-20261127",
+  "pre_owner_counts": {
+    "accept": 14,
+    "reject": 2,
+    "needs-owner": 10
+  },
+  "final_counts": {
+    "accept": 23,
+    "reject": 3
+  },
+  "owner_decision_groups": 7,
+  "conflicts": [
+    "ACCEPTANCE-001",
+    "BOUNDARY-004",
+    "BOUNDARY-007",
+    "DEMAND-001"
+  ],
+  "checks": 57,
+  "passed": 57,
+  "failed": [],
+  "generated_at": "2026-11-26T22:28:40.572Z",
+  "evidence": {
+    "merge": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\STEP08-MERGE.json",
+    "verify": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\STEP08-REVIEW-VERIFY.md",
+    "arch": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\STEP08-REVIEW-ARCH.md",
+    "decisions": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\STEP08-OWNER-DECISIONS.json",
+    "resolved": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\STEP08-RESOLVED.json",
+    "prd": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\PRD-PILOT-01.md",
+    "decision_log": "C:\\Users\\Administrator\\Doubao\\chats\\2026-11-24\\new-chat-1\\DECISION_LOG.md",
+    "ledger": "C:\\Users\\Administrator\\.dsh\\bot\\ledger\\group-session-668cef35-cde8-4d65-b64f-641ed8f3090b.jsonl"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A08",
+  "before_at": "2026-12-13T18:32:40+08:00",
+  "after_at": "2026-12-13T18:32:41+08:00",
+  "scope": [
+    "docs",
+    "data",
+    "sites",
+    "scripts"
+  ],
+  "added": [],
+  "removed": [],
+  "modified": [],
+  "note": "只归位题库，未建库、未改 PRD 与派单表",
+  "counts": {
+    "before": 346,
+    "after": 346
+  },
+  "db": {
+    "before_sha256": "521F625B77E7DD1256DFD49FC53870D7B10424C160D79B3EE8E30A5CF181F2B5",
+    "after_sha256": "5DA9C2FF2300F819C200A55F305F8A01B2B9CFC4EBDC4665D99EA0F2AC28693A",
+    "added_objects": [],
+    "removed_objects": [],
+    "changed_objects": []
+  }
+}

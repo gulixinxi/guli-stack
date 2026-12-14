@@ -1,0 +1,722 @@
+【工单】GULI-SEC-003 / A01
+任务：独立复审MiniMax的安全评估结论并给出必须修复项
+验收标准：
+- 核对每条结论是否有证据支撑
+- 指出遗漏与误判
+- 给出必须修复项与可通过项
+数据（内联，勿读其他文件、勿访问网络、勿调用任何工具）：
+[2026-12-06-安全体检-证据包.md]
+# gl123.vip 安全体检 — 证据包（供模型审计）
+
+采集时间：2026-12-06 09:20–09:30（CST）
+采集位置：服务器本机 110.41.14.119 + 外网域名
+采集方式：只读侦查，不含破坏性测试；敏感值为实际内容（内网留档，勿外发）
+
+## 1. 目标资产
+
+| 项 | 值 |
+| --- | --- |
+| 生产站 | https://gl123.vip |
+| 测试站 | https://test.gl123.vip（另有 http://110.41.14.119:8082 同源暴露） |
+| 后端 | Fresns 3.8.1 / Laravel 12 / PHP 8.4.28 |
+| 前端 | 微信小程序 wxe171ae4b8a8da774 |
+| 服务器 | 华为云 Ubuntu 24.04，1Panel v1.10.34-lts |
+| 容器 | OpenResty / MySQL / PHP8 / Redis / frps / Adminer / phpMyAdmin |
+
+## 2. HTTP 响应头（生产站实测）
+
+```
+HTTP/2 200
+server: openresty
+content-type: text/html; charset=utf-8
+cache-control: no-cache, private
+strict-transport-security: max-age=31536000
+set-cookie: XSRF-TOKEN=...; secure; samesite=lax        <- 无 HttpOnly（正常，XSRF 需 JS 读）
+set-cookie: fresns_session=...; secure; httponly; samesite=lax
+```
+
+**缺失的头**：`X-Frame-Options`、`X-Content-Type-Options`、`Referrer-Policy`、`Content-Security-Policy`。
+无 `X-Powered-By`（PHP 版本未泄露，正确）。
+
+## 3. TLS
+
+- 证书：CN=gl123.vip，Let's Encrypt，有效期 2026-11-29 → 2027-02-27（自动续期 cron 每日 4 次）
+- TLSv1.2 可协商（ECDHE-RSA-AES256-GCM-SHA384）
+- **TLSv1.0 / TLSv1.1 握手失败（已正确禁用）**
+
+## 4. 对外监听端口（ss -lntp 实测）
+
+```
+0.0.0.0:443     openresty     <- 业务
+0.0.0.0:80      openresty     <- 业务
+0.0.0.0:22      sshd          <- SSH
+0.0.0.0:18992   1Panel        <- 管理面板
+0.0.0.0:8080    frps          <- 内网穿透 vhost
+*:7000          frps          <- 内网穿透 bind
+*:7500          frps          <- 内网穿透 dashboard
+0.0.0.0:8082    openresty     <- 测试站明文入口（详见 5.3）
+127.0.0.1:3306  MySQL（仅本地，正确）
+127.0.0.1:6379  Redis（仅本地，未设密码，正确可接受）
+127.0.0.1:8081  openresty（面板反代，本地）
+127.0.0.1:9000  php-fpm（本地，正确）
+127.0.0.1:8089 / 9853  Adminer / phpMyAdmin（仅本地，正确）
+```
+
+### 防火墙状态
+
+```
+ufw: inactive
+iptables INPUT policy: ACCEPT，无任何规则
+```
+
+**结论：主机层无任何访问控制，全部依赖华为云安全组。**
+
+## 5. 具体问题
+
+### 5.1 1Panel 面板（P1）
+
+```
+ServerPort        18992
+SecurityEntrance  已设置（10 位，非空）
+SSL               disable        <- 面板走 HTTP
+MFAStatus         disable
+IpWhiteList       (空)
+AllowIPs          (空)
+BindAddress       0.0.0.0
+ComplexityVerification enable
+```
+- 面板以明文 HTTP 暴露在公网端口 18992，登录口令与 Cookie 可被中间人截获
+- 未开 MFA，未设 IP 白名单
+- 有安全入口（部分缓解，但不能替代 TLS）
+
+### 5.2 frps 内网穿透（P1）
+
+```toml
+bindAddr = "0.0.0.0"
+bindPort = 7000
+vhostHTTPPort = 8080
+auth.method = "token"
+auth.token = "tokenTBrGT5"          <- 8 位、有规律、疑似弱口令
+webServer.addr = "0.0.0.0"
+webServer.port = 7500
+webServer.user = "admin"
+webServer.password = "admin_TBrGT5" <- 用户名/口令同一后缀，弱口令
+#transport.tls.force = true         <- 未强制 TLS
+```
+- dashboard 7500 绑 0.0.0.0，口令可猜
+- token 与面板用户名同源（`TBrGT5`），一旦泄露可横向
+- 穿透通道未强制 TLS
+
+### 5.3 测试站有明文 HTTP 旁路（P1）
+
+`conf.d/gl123-test.conf`：
+```
+listen 8082;
+server_name gl123.test 110.41.14.119;
+root /www/sites/gl123-test/index/public;
+```
+- 通过 `http://110.41.14.119:8082` 可直连测试站，**绕过 test.gl123.vip 的域名限制、robots 与未来的 IP 白名单**
+- 且为明文 HTTP，登录态可被嗅探
+
+### 5.4 信息泄露（P3）
+
+- `https://gl123.vip/status.json` 返回 200，内容含 `"name":"Fresns","version":"3.x"` → 版本指纹
+- 其余敏感路径全部 404，无泄露：`.env`、`.git/config`、`storage/logs/*.log`、`fresns.json`、`composer.json`、`composer.lock`、`database/`、`install.lock`、`phpinfo.php`
+- `APP_ENV=production`、`APP_DEBUG=false`（正确，报错不吐堆栈）
+
+### 5.5 接口层
+
+- `GET /api/fresns/v1/post/list`、`/user/list`、`/api/marketquote/categories`、`/api/farm/farms` 均返回 200 且**无需签名头**
+  - 这是 Fresns "公开站点可匿名读" 的设计，符合站点定位（public）
+  - 但**未见任何限流**，nginx 无 `limit_req`，Laravel 侧仅登录/注册有节流
+- `/fresns/login` 返回 200（后台登录页可达，属正常）
+- `/fresns`、`/panel`、`/admin` 均 404
+
+### 5.6 应用层代码（自研插件，需人工/模型复核）
+
+`plugins/Recycle/app/Http/Controllers/RecycleController.php`：
+
+```php
+public function clearall(Request $request){
+    $type = $request->type === 'comment' ? 2 : 1;
+    $items = $type === 1 ? Post::onlyTrashed()->get() : Comment::onlyTrashed()->get();
+    $count = 0;
+    foreach ($items as $item) { /* physicalDeletionContent 逐条物理删除 */ $count++; }
+    return response()->json(['code'=>0,'message'=>'已彻底清除 '.$count.' 条']);
+}
+```
+
+- 路由中间件：仅 `web` + `App\Fresns\Panel\Http\Middleware\Authenticate`（后台登录用户）
+- **无归属过滤**：任何能进后台的账号调用该接口会清空**全站**回收站
+- 无 `type` 白名单校验以外的二次确认，无 CSRF 之外的防误触
+
+`app/Utilities/IpRegionLocation.php`、`app/Fresns/Words/Content/Content.php`（IP 记录）、
+`app/Fresns/Api/Http/Controllers/EditorController.php`：本轮已在测试站验证写入正常，
+但**未做安全审计**（重点是 IP 字段是否被用户可控参数污染、是否有 SQL 拼接）。
+
+### 5.7 小程序侧（已采集）
+
+`common/globalMethod.js` 第 48–56 行：
+
+```js
+app.config.globalProperties.$_appKey = () => {
+    return {
+        "appID": "vvl32lv3",
+        "appSecret": "HyY4ZtApCDDvWw7VPXfK3SHoPvz7lshG",   // 明文硬编码在客户端
+        "platform": 4,
+        "contentFormat": "html"
+    }
+};
+```
+
+签名逻辑：`X-Fresns-App-Id + Platform-Id + Version + Timestamp + AppKey=<appSecret>` → SHA256。
+即 **appSecret 参与签名且在客户端明文存在**，反编译小程序包即可拿到。
+
+- 这是 Fresns 小程序方案的固有设计（签名必须在端上算），但意味着该密钥**不能视为机密**
+- 后果：任何人可伪造合法签名直接调 API，绕过"只有小程序能调"的假设
+- 缓解手段应落在服务端：Key 权限最小化（只读/角色范围）、频次限制、敏感接口二次校验
+- `fs_session_keys` 中该 key：`id=2, app_id=vvl32lv3, is_read_only=0`（**非只读**）
+- 明文 `http://` 请求：仅出现在第三方库注释（HTML5Parser），业务代码无明文请求
+- 业务接口全部走 `https://gl123.vip`
+- Token 存储：`uni.setStorageSync('accountAuthToken')`，属小程序标准做法（沙箱内），未做额外加密
+
+## 6. 已确认的安全基线（正面结论）
+
+- TLS 1.0/1.1 已禁用，HSTS 已开（1 年）
+- Session Cookie 具备 `Secure` + `HttpOnly` + `SameSite=Lax`
+- 生产 `APP_DEBUG=false`，无异常堆栈外泄
+- 数据库、Redis、Adminer、phpMyAdmin 均仅监听 127.0.0.1
+- 无 `.env` / `.git` / 日志 / 备份文件泄露
+- 后台按钮操作全部经 `Authenticate` 中间件
+- App 存储使用 S3，未直连本地磁盘
+
+## 7. 待审计问题清单（送模型）
+
+1. 5.1–5.3 三个暴露面的真实风险等级与修复优先级
+2. 5.5 匿名读接口无限流，对县域小站是否必须限流
+3. 5.6 `clearall` 无归属过滤，是否构成越权（同一后台多账号场景）
+4. 安全响应头缺失的实际可利用性（点击劫持对 Fresns 面板）
+5. 是否需要引入 WAF / fail2ban / 端口收敛，以及最小代价方案
+[result_from_executor.json]
+{
+  "task_id": "GULI-SEC-001",
+  "findings": [
+    {
+      "id": "F01",
+      "title": "1Panel 管理面公网明文暴露且缺少 MFA 与 IP 白名单",
+      "priority": "P1",
+      "status": "已确认",
+      "affected_asset": "服务器 110.41.14.119 的 1Panel 管理端口",
+      "evidence": [
+        "管理端口绑定 0.0.0.0 并对公网监听",
+        "面板使用明文 HTTP",
+        "MFA 已关闭，IP 白名单为空",
+        "已设置非空安全入口，但安全入口不能替代加密、身份验证和访问控制"
+      ],
+      "exploitability": {
+        "rating": "中高",
+        "confidence": "高",
+        "preconditions": [
+          "攻击者能够从公网到达管理端口",
+          "接管仍需口令猜测、凭据复用、钓鱼或中间人劫持等至少一个条件"
+        ],
+        "attack_path": "公网探测管理端口，获取安全入口或在 HTTP 链路中截获登录信息，登录面板后取得服务器管理权限。",
+        "impact": "可能进一步读取站点密钥、修改站点配置、执行主机操作或控制数据库连接。",
+        "limitations": "证据未提供面板口令强度，也未证明面板已被入侵。"
+      },
+      "remediation": {
+        "immediate": [
+          "通过云安全组将管理面限制到受控来源；无法固定来源时暂停公网访问，改经 VPN、堡垒机或受控 SSH 隧道访问",
+          "为管理面启用 HTTPS，并禁止通过明文 HTTP 登录"
+        ],
+        "permanent": [
+          "启用 MFA、IP 白名单和独立强随机口令",
+          "配置管理会话超时、异常登录告警和管理操作审计",
+          "定期核对云安全组与实际管理入口，避免管理面漂移为公网开放"
+        ],
+        "validation": [
+          "从非授权网络访问管理端口应失败",
+          "授权访问必须经过 HTTPS，并在登录前要求 MFA",
+          "HTTP 管理入口不再接受登录"
+        ]
+      },
+      "residual_risk": "完成访问收敛和 MFA 后为低至中等；保留公网可达时维持高风险。"
+    },
+    {
+      "id": "F02",
+      "title": "frps 管理面与穿透凭据弱且未强制 TLS",
+      "priority": "P1",
+      "status": "已确认",
+      "affected_asset": "frps bind、vhost 与 dashboard 服务",
+      "evidence": [
+        "frps bind、HTTP vhost 和 dashboard 均绑定公网地址",
+        "dashboard 使用可猜的弱口令",
+        "穿透认证 token 长度短、规律明显，并与 dashboard 凭据存在关联",
+        "传输 TLS 未设为强制"
+      ],
+      "exploitability": {
+        "rating": "高",
+        "confidence": "高",
+        "preconditions": [
+          "攻击者能够访问公网 dashboard 或 frps 端口",
+          "利用弱凭据或链路窃取获得有效认证信息"
+        ],
+        "attack_path": "访问公网 dashboard 并猜测弱口令，或在未加密链路中截取弱 token，随后尝试登录管理面或注册伪造穿透客户端。",
+        "impact": "可能导致穿透流量被劫持、伪造客户端接入、路由或代理配置被篡改，以及受保护服务暴露。",
+        "limitations": "证据未证明弱凭据已被外部利用，也未确认 frps 版本存在可直接远程执行代码的问题。"
+      },
+      "remediation": {
+        "immediate": [
+          "关闭 dashboard 的公网访问，或将其限制到管理内网、VPN 和堡垒机",
+          "立即轮换 dashboard 口令与认证 token，按已泄露凭据处理旧值",
+          "按实际客户端来源限制 bind 和 vhost 端口；无业务依赖时直接关闭"
+        ],
+        "permanent": [
+          "为 dashboard 和客户端认证启用并强制 TLS",
+          "使用高熵、相互独立且不复用的随机凭据",
+          "将管理面与业务转发面分离，并审计客户端、隧道和配置变更记录"
+        ],
+        "validation": [
+          "非授权网络不能访问 dashboard",
+          "旧口令与旧 token 必须认证失败",
+          "未启用 TLS 的 frps 客户端连接必须失败"
+        ]
+      },
+      "residual_risk": "管理面私网化、凭据轮换和 TLS 强制完成后为低至中等。"
+    },
+    {
+      "id": "F03",
+      "title": "测试站存在公网明文 IP 旁路并可绕过域名限制",
+      "priority": "P1",
+      "status": "已确认",
+      "affected_asset": "test.gl123.vip 及 110.41.14.119:8082",
+      "evidence": [
+        "测试站配置直接监听公网 8082 端口",
+        "可通过 IP 地址的明文 HTTP 入口访问测试站",
+        "该入口绕过域名限制，并可绕过依赖域名实施的 robots 或未来 IP 白名单",
+        "测试环境已验证可正常写入"
+      ],
+      "exploitability": {
+        "rating": "中高",
+        "confidence": "高",
+        "preconditions": [
+          "攻击者能够访问公网 8082 端口",
+          "会话窃取或凭据拦截还需要中间人链路条件"
+        ],
+        "attack_path": "直接访问 IP 明文入口，绕过域名层控制；若处于可监听链路上，还可截获登录信息、会话或敏感响应。",
+        "impact": "可能泄露测试数据、测试账号或会话，并利用测试环境写入能力修改内容；若测试环境与生产共享资源，可能扩大为生产风险。",
+        "limitations": "证据未确认测试站与生产共用数据库、存储或密钥，因此生产影响尚不能直接成立。"
+      },
+      "remediation": {
+        "immediate": [
+          "关闭公网 8082 监听并在云安全组中拒绝该端口",
+          "撤销或失效测试站现有会话，排查异常写入和管理操作",
+          "测试站仅允许通过受控来源访问"
+        ],
+        "permanent": [
+          "如需保留测试环境，仅提供 HTTPS 测试域名并叠加来源白名单、VPN 或零信任访问",
+          "将测试环境的数据库、对象存储、密钥、应用账号和第三方凭据与生产完全隔离",
+          "将域名限制作为纵深控制，不作为唯一访问控制"
+        ],
+        "validation": [
+          "公网直接访问 IP:8082 必须失败",
+          "测试域名仅返回 HTTPS，未授权来源不可达",
+          "测试写入不能影响任何生产数据或配置"
+        ]
+      },
+      "residual_risk": "彻底关闭明文旁路并完成环境隔离后为低。"
+    },
+    {
+      "id": "F04",
+      "title": "回收站彻底清除接口缺少角色、归属和租户范围校验",
+      "priority": "P1",
+      "status": "已确认",
+      "affected_asset": "Recycle 插件 clearall 接口",
+      "evidence": [
+        "接口仅使用 web 与后台登录认证中间件",
+        "任何能进入后台的账号均可调用",
+        "接口按全站范围查询并逐条物理删除帖子或评论",
+        "不存在可证明的角色、归属或租户范围过滤"
+      ],
+      "exploitability": {
+        "rating": "中",
+        "confidence": "高",
+        "preconditions": [
+          "攻击者拥有任意可登录后台的有效账号",
+          "存在低权限编辑、运营或被接管的账号时风险显著提高"
+        ],
+        "attack_path": "低权限后台账号提交清除请求，接口在全站范围检索回收站内容并执行物理删除。",
+        "impact": "可造成全站帖子或评论不可逆丢失，并形成后台账号间的功能级越权。",
+        "limitations": "证据未确认系统存在低权限后台角色，也未发现该接口已被未授权调用；单管理员场景主要是误操作和内部威胁。"
+      },
+      "remediation": {
+        "immediate": [
+          "在修复完成前停用该接口或仅允许明确的超级管理员角色调用",
+          "检查历史管理日志、清理记录和备份，确认是否发生过异常调用"
+        ],
+        "permanent": [
+          "增加专用权限，并同时校验角色、租户、数据归属和对象范围",
+          "将全站物理删除拆分为受控的批量操作，要求二次确认并返回待删除数量",
+          "优先采用软删除、隔离区或可恢复备份，并为每次操作记录操作者、范围和结果"
+        ],
+        "validation": [
+          "普通后台账号调用必须被拒绝",
+          "跨租户或跨归属数据不得进入删除集合",
+          "超级管理员操作必须产生完整审计记录且可恢复"
+        ]
+      },
+      "residual_risk": "角色与归属校验、审计和可恢复机制完成后为低至中等。"
+    },
+    {
+      "id": "F05",
+      "title": "客户端签名密钥可提取且服务端存在信任边界错误风险",
+      "priority": "P1",
+      "status": "已确认设计缺陷，影响范围待接口复核",
+      "affected_asset": "微信小程序客户端密钥及 fs_session_keys 写权限密钥",
+      "evidence": [
+        "appSecret 明文存在于可反编译的小程序包中并参与请求签名",
+        "攻击者可获取全部签名字段并生成格式正确的签名",
+        "对应密钥记录不是只读密钥",
+        "证据表明签名本身不能证明请求来自官方小程序"
+      ],
+      "exploitability": {
+        "rating": "高",
+        "confidence": "中高",
+        "preconditions": [
+          "攻击者能够下载并反编译小程序包",
+          "具体业务影响取决于服务端哪些写操作仅依赖该签名而未校验用户身份和权限"
+        ],
+        "attack_path": "提取客户端 secret，生成当前有效签名并直接调用接口，绕过只有官方小程序才能发起请求的假设。",
+        "impact": "若服务端把签名当作授权依据，攻击者可能伪造读写请求；非只读密钥会扩大潜在写操作影响。",
+        "limitations": "尚未逐接口证明存在仅凭签名即可完成的敏感写操作，因此不能直接认定已造成数据篡改。"
+      },
+      "remediation": {
+        "immediate": [
+          "轮换现有客户端密钥并检查签名异常、越权调用和异常写入记录",
+          "将现有密钥降为最小只读权限；敏感写操作必须增加用户级身份与权限校验"
+        ],
+        "permanent": [
+          "服务端将客户端 key 视为公开标识，不将其视为秘密或授权凭据",
+          "按角色和资源范围实施服务端授权，写接口使用短时用户令牌、细粒度权限和必要的二次确认",
+          "校验签名时间窗并实施 nonce 或等效重放防护，同时对签名接口限流",
+          "为不同用途拆分独立密钥，避免一个客户端密钥同时拥有全部读写能力"
+        ],
+        "validation": [
+          "提取或伪造客户端签名本身不得获得任何额外权限",
+          "被撤销密钥不能继续通过服务端校验",
+          "无合法用户授权的伪造签名写请求必须被拒绝并告警"
+        ]
+      },
+      "residual_risk": "签名不可保密是固有事实；完成服务端授权和最小权限后为中等。"
+    },
+    {
+      "id": "F06",
+      "title": "匿名公开读接口缺少速率限制和资源保护",
+      "priority": "P2",
+      "status": "已确认配置缺口",
+      "affected_asset": "Fresns 公开列表及业务 API",
+      "evidence": [
+        "帖子列表、用户列表、市场分类和农场列表无需签名即可访问",
+        "公开读取符合站点定位，本身不构成越权",
+        "OpenResty 未配置请求限流，证据中仅登录和注册存在应用侧节流"
+      ],
+      "exploitability": {
+        "rating": "高",
+        "confidence": "高",
+        "preconditions": [
+          "攻击者能够直接访问公开 API"
+        ],
+        "attack_path": "持续并发请求公开接口，造成批量抓取、枚举、资源耗尽或下游服务放大。",
+        "impact": "可能影响站点可用性、增加带宽和计算资源消耗，并扩大用户列表等公开数据的批量采集风险。",
+        "limitations": "证据未显示接口返回敏感字段，也未证明已经发生拒绝服务；公开读取不是漏洞，缺少限流才是风险放大因素。"
+      },
+      "remediation": {
+        "immediate": [
+          "在 OpenResty 对匿名列表接口增加来源维度的请求速率限制和全局并发保护",
+          "对异常高频来源触发临时封禁或挑战，并保留告警"
+        ],
+        "permanent": [
+          "核查用户列表等响应字段的数据最小化，移除不需要的个人信息",
+          "对可缓存公共数据启用缓存，限制单次分页规模并设置合理的最大查询成本",
+          "对登录、注册、签名和写接口实施更严格的分层限流",
+          "定期基于正常峰值调整阈值，避免误伤县域小站用户"
+        ],
+        "validation": [
+          "正常高峰访问不受明显影响",
+          "超限请求返回受控错误而不是持续占用后端",
+          "压测时数据库、Redis 和应用进程资源保持稳定"
+        ]
+      },
+      "residual_risk": "完成边缘和应用侧分层限流后为低。"
+    },
+    {
+      "id": "F07",
+      "title": "缺少点击劫持与内容嗅探防护响应头",
+      "priority": "P2",
+      "status": "已确认配置缺陷",
+      "affected_asset": "生产站、测试站及后台页面",
+      "evidence": [
+        "缺少 X-Frame-Options",
+        "缺少 Content-Security-Policy",
+        "缺少 X-Content-Type-Options",
+        "缺少 Referrer-Policy"
+      ],
+      "exploitability": {
+        "rating": "中低",
+        "confidence": "中高",
+        "preconditions": [
+          "受害者需要访问攻击者控制的页面",
+          "后台必须存在可被诱导点击或观察的敏感交互"
+        ],
+        "attack_path": "攻击者将目标后台嵌入透明或诱导性页面，诱导已登录管理员点击。",
+        "impact": "可能诱导后台操作、泄露页面信息或配合其他缺陷扩大影响。",
+        "limitations": "SameSite=Lax 会限制部分跨站请求携带 Cookie，证据也未证明后台存在可被点击劫持触达的敏感 GET 操作，因此不应定为 P1。"
+      },
+      "remediation": {
+        "immediate": [
+          "统一配置 X-Frame-Options: DENY 或 SAMEORIGIN",
+          "配置 Content-Security-Policy 的 frame-ancestors 指令，后台优先使用 none",
+          "配置 X-Content-Type-Options: nosniff 和明确的 Referrer-Policy"
+        ],
+        "permanent": [
+          "在 OpenResty 统一注入响应头并纳入配置版本管理",
+          "如业务确需嵌入页面，仅对明确允许的来源配置 frame-ancestors，避免全站放宽"
+        ],
+        "validation": [
+          "后台和敏感页面不能被非同源页面嵌入",
+          "响应头在生产、测试和错误页面均生效",
+          "小程序与前台核心业务不受 CSP 误拦截"
+        ]
+      },
+      "residual_risk": "完成统一响应头配置后为低。"
+    },
+    {
+      "id": "F08",
+      "title": "主机防火墙未启用且所有端口依赖云安全组",
+      "priority": "P2",
+      "status": "已确认纵深防御缺口",
+      "affected_asset": "服务器主机网络边界",
+      "evidence": [
+        "ufw 未启用",
+        "iptables INPUT 策略为 ACCEPT 且无显式规则",
+        "多个管理、穿透和测试服务绑定 0.0.0.0",
+        "数据库、Redis 和数据库管理工具仅监听本地地址"
+      ],
+      "exploitability": {
+        "rating": "中低",
+        "confidence": "中",
+        "preconditions": [
+          "云安全组配置错误、规则漂移或被绕过",
+          "攻击者能够直接到达主机公网接口"
+        ],
+        "attack_path": "利用云侧访问控制缺失或漂移，绕过预期的仅管理网可达假设。",
+        "impact": "可能同时暴露管理面、穿透面和测试站，放大其他已确认漏洞。",
+        "limitations": "证据不能证明云安全组配置错误，也不能证明存在绕过云安全组的路径。"
+      },
+      "remediation": {
+        "immediate": [
+          "导出并逐条核对云安全组规则，关闭所有非必要公网入口",
+          "将管理、穿透和测试入口限制到明确来源，保留的 SSH 必须限制来源"
+        ],
+        "permanent": [
+          "在确认 SSH 白名单后启用主机防火墙默认拒绝，并仅放行业务必需端口",
+          "使云安全组和主机防火墙采用一致的白名单策略",
+          "为端口变更建立审批、监控和定期复核机制"
+        ],
+        "validation": [
+          "主机外仅必要业务端口可达",
+          "管理、dashboard、测试旁路和未使用的穿透端口不可达",
+          "数据库、Redis、Adminer 和 phpMyAdmin 继续仅本地可达"
+        ]
+      },
+      "residual_risk": "云安全组与主机规则一致后为低。"
+    },
+    {
+      "id": "F09",
+      "title": "自研 IP 处理、记录与编辑接口尚未完成安全审计",
+      "priority": "P2",
+      "status": "待验证审计缺口，不计作已确认漏洞",
+      "affected_asset": "IpRegionLocation、IP 记录逻辑及 EditorController",
+      "evidence": [
+        "相关代码路径未在本轮完成安全审计",
+        "尚不能确认 IP 字段是否可被请求参数污染",
+        "尚不能确认是否存在 SQL 拼接、越权编辑或危险内容处理"
+      ],
+      "exploitability": {
+        "rating": "未知",
+        "confidence": "低",
+        "preconditions": [
+          "取决于实际代码实现和可触达参数"
+        ],
+        "attack_path": "可能通过伪造 IP 字段污染日志或定位结果，也可能通过未参数化查询或编辑接口越权实现注入或篡改；这些路径均尚未验证。",
+        "impact": "若存在缺陷，可能影响日志可信度、数据完整性或数据库安全。",
+        "limitations": "证据包没有提供足够代码和运行结果，不能据此认定存在 SQL 注入或其他可利用漏洞。"
+      },
+      "remediation": {
+        "immediate": [
+          "将上述代码路径纳入人工安全复核，优先检查信任代理 IP 提取、参数来源和 SQL 构造",
+          "在复核前限制相关写入接口的调用范围并开启异常日志"
+        ],
+        "permanent": [
+          "所有数据库访问使用参数化查询，禁止拼接用户可控 IP 或其他输入",
+          "仅从可信代理链解析真实客户端地址，对用户提交的 IP 字段采用明确白名单语义",
+          "对 EditorController 实施对象级授权、字段白名单、内容净化和审计",
+          "增加 SQL 注入、越权、伪造 IP 与日志注入测试"
+        ],
+        "validation": [
+          "代码复核确认不存在用户输入到 SQL 结构的拼接",
+          "伪造客户端 IP 不改变服务端授权或审计结论",
+          "普通账号不能编辑其授权范围外的内容"
+        ]
+      },
+      "residual_risk": "完成代码审计和针对性测试前保持中低，结论置信度有限。"
+    },
+    {
+      "id": "F10",
+      "title": "公开状态接口泄露框架名称与粗粒度版本",
+      "priority": "P3",
+      "status": "已确认",
+      "affected_asset": "生产站 status.json",
+      "evidence": [
+        "状态接口返回框架名称",
+        "响应包含 3.x 版本标识"
+      ],
+      "exploitability": {
+        "rating": "低",
+        "confidence": "高",
+        "preconditions": [
+          "攻击者能够访问公开接口"
+        ],
+        "attack_path": "收集框架指纹并与其他漏洞情报关联，缩小后续侦察范围。",
+        "impact": "主要影响隐蔽性和侦察效率，当前信息不足以直接导致入侵。",
+        "limitations": "仅泄露粗粒度版本，未泄露精确补丁版本、密钥或堆栈。"
+      },
+      "remediation": {
+        "immediate": [
+          "确认该接口是否由业务实际依赖"
+        ],
+        "permanent": [
+          "无依赖时关闭接口或返回不含框架名称与版本的通用状态",
+          "有依赖时仅保留必要状态字段，并通过访问控制限制返回内容"
+        ],
+        "validation": [
+          "响应不再包含框架名称和版本标识",
+          "依赖状态监控的客户端仍能正常工作"
+        ]
+      },
+      "residual_risk": "移除后为低。"
+    }
+  ],
+  "verdict": {
+    "overall_risk": "高",
+    "overall_priority": "P1",
+    "summary": "证据包中的三个公网暴露面均维持 P1。当前最危险的问题不是公开内容接口本身，而是管理面、穿透面和测试站同时公网可达，其中存在明文传输、弱凭据、缺少 MFA、缺少来源限制和可绕过的 IP 旁路。应用侧还存在后台全站物理删除接口的授权缺陷，以及把客户端可提取 secret 当作信任依据的设计问题。证据不足以认定已经发生入侵或数据泄露，但在完成收敛前不应继续扩大管理账号、客户端密钥权限或公网端口。",
+    "p0_assessment": {
+      "present": false,
+      "reason": "未确认存在无需认证即可接管生产、获取生产数据库或执行远程代码的利用链，也无证据表明攻击正在发生。frps 或 1Panel 一旦被接管可能升级，但当前属于高风险条件而非已确认 P0。"
+    },
+    "assessed_item_counts": {
+      "P0": 0.0,
+      "P1": 5.0,
+      "P2": 4.0,
+      "P3": 1.0,
+      "total": 10.0
+    },
+    "confirmed_vulnerability_counts": {
+      "P0": 0.0,
+      "P1": 5.0,
+      "P2": 3.0,
+      "P3": 1.0,
+      "total": 9.0
+    },
+    "pending_audit_item_counts": {
+      "P2": 1.0,
+      "total": 1.0
+    },
+    "key_conclusions": [
+      "1Panel、frps 和测试站明文旁路均属于真实 P1，而不是仅凭配置推断；它们具有明确公网可达性和可行的进一步利用路径。",
+      "clearall 构成后台功能级授权缺陷。其利用需要有效后台账号，但影响为全站物理删除，因此在存在低权限账号时维持 P1。",
+      "小程序 appSecret 无法通过客户端存储实现保密。根因是服务端授权边界错误，而不是 secret 被看到；轮换密钥不能单独解决问题。",
+      "匿名读接口符合公开站点定位，不应按越权处理；但完全无限流会放大抓取、资源耗尽和数据枚举风险，县域小站也应实施低成本基线限流。",
+      "缺少安全响应头对后台存在点击劫持风险，但 SameSite=Lax 和缺少敏感 GET 副作用证据使其低于 P1，按 P2 修复。",
+      "状态接口版本泄露属于低风险侦察信息，不应占用 P1 或 P2 修复资源。"
+    ],
+    "control_decisions": {
+      "port_convergence": "必须执行，优先级高。先关闭测试旁路和公网管理面，再将保留的 SSH、管理和穿透端口限制到明确来源。",
+      "waf": "不是当前首要控制。先完成端口收敛、TLS、凭据轮换和服务端授权；WAF 可用于补充统一限流、规则防护和告警，不能替代访问控制。",
+      "fail2ban": "可选补充措施，可在日志格式稳定后用于 SSH 或登录暴力破解抑制，但需设置白名单、自动解锁和防锁死机制。",
+      "rate_limiting": "需要。优先在 OpenResty 边缘实施，成本低且不会改变公开接口的产品定位。",
+      "clickjacking": "需要修复，按 P2 处理；后台优先禁止非同源嵌入。"
+    },
+    "confirmed_positive_controls": [
+      "TLS 1.0 和 TLS 1.1 已禁用，HSTS 已启用",
+      "会话 Cookie 具备 Secure、HttpOnly 和 SameSite 属性",
+      "生产环境关闭调试，未发现异常堆栈泄露",
+      "MySQL、Redis、Adminer 和 phpMyAdmin 仅监听本地地址",
+      "未发现 .env、Git、日志、备份或数据库路径泄露",
+      "后台按钮操作已有登录认证中间件",
+      "小程序业务请求未发现使用明文 HTTP"
+    ],
+    "scope_limitations": [
+      "证据来自单次只读侦查，未进行破坏性验证，不能据此排除其他漏洞。",
+      "未提供后台角色模型、frps 具体版本功能边界和逐接口签名授权逻辑，相关影响判断采用条件性结论。",
+      "自研 IP 处理和 EditorController 路径尚未完成审计，已作为 P2 审计缺口单列而非认定漏洞。",
+      "用户列表等公开接口的具体字段未提供，无法判断是否存在超出公开定位的数据暴露。"
+    ]
+  },
+  "top_actions": [
+    {
+      "rank": 1.0,
+      "action": "立即收敛全部公网暴露面",
+      "urgency": "立即",
+      "actions": [
+        "关闭公网测试站 8082 入口，禁止仅做重定向而继续监听明文端口",
+        "关闭或限制 frps dashboard 7500，并限制 bind 与 vhost 端口到必要客户端来源",
+        "将 1Panel 18992 限制到受控来源，无法固定来源时暂停公网访问",
+        "SSH 保留时同步限制来源，并在启用主机防火墙前确认不会失联"
+      ],
+      "acceptance": [
+        "非授权网络无法访问 8082、7500 和 18992",
+        "7000 与 8080 仅对必要来源可达或已关闭",
+        "公网扫描只暴露明确批准的业务端口"
+      ]
+    },
+    {
+      "rank": 2.0,
+      "action": "轮换全部管理凭据并强制加密管理链路",
+      "urgency": "立即",
+      "actions": [
+        "轮换 1Panel 口令、frps dashboard 口令与认证 token，旧值按已暴露处理",
+        "为 1Panel 启用 HTTPS、MFA 和 IP 白名单",
+        "为 frps 强制 TLS，使用高熵且互不复用的随机凭据",
+        "检查管理、穿透和应用登录日志是否存在异常使用"
+      ],
+      "acceptance": [
+        "旧凭据全部认证失败",
+        "1Panel 不再提供明文登录路径且登录强制 MFA",
+        "frps 未启用 TLS 的连接失败，dashboard 不对公网开放"
+      ]
+    },
+    {
+      "rank": 3.0,
+      "action": "修复应用授权边界并暂停高影响操作",
+      "urgency": "下一修复版本发布前",
+      "actions": [
+        "临时停用 clearall 接口，完成角色、租户和归属校验后再恢复",
+        "将客户端签名 key 调整为只读并轮换，服务端不再把客户端 secret 视为授权凭据",
+        "敏感写操作增加用户身份、对象权限、范围校验和审计",
+        "对匿名及签名接口补充限流、异常调用告警和重放防护"
+      ],
+      "acceptance": [
+        "普通后台账号无法清空全站回收站",
+        "仅持有提取自客户端包的签名不能执行敏感写操作",
+        "旧客户端 key 被撤销后无法通过服务端校验",
+        "异常清除、伪造签名和超频调用均产生审计记录"
+      ]
+    }
+  ]
+}
+输出要求：
+1) 只输出一个 JSON 对象，不要代码块标记，不要解释，不要寒暄。
+2) JSON 必须包含字段：task_id、verdict、issues、must_fix。
+4) 数值必须从数据真实计算，保留两位小数；算不出来就写 null，不要编造。

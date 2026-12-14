@@ -1,0 +1,66 @@
+{
+  "task_id": "GULI-AUTOLOOP-003",
+  "attempt_id": "A01",
+  "project_id": "AUTOLOOP",
+  "title": "页脚交付单元：门店名/地址/备案位占位（mock 演示）",
+  "executor": "mock",
+  "agent": "谷粒·执行",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "产出 work/summary.json，含 task_id、attempt_id、executor、qty_grand_total、summaries 五个字段",
+    "summary.json 的 qty_grand_total=7.0（输入 docs/demo/m3_orders.csv 的 qty 求和）",
+    "回执 result.json 的 executor=mock、source=executor-emitted、exit_code=0",
+    "前置单 GULI-AUTOLOOP-002 未 VERIFIED 前不得开跑"
+  ],
+  "checks": [
+    {
+      "file": "work/summary.json",
+      "keys": [
+        "task_id",
+        "attempt_id",
+        "executor",
+        "qty_grand_total",
+        "summaries"
+      ],
+      "type": "json_has_keys"
+    },
+    {
+      "field": "qty_grand_total",
+      "file": "work/summary.json",
+      "type": "json_equals",
+      "value": 7.0
+    },
+    {
+      "file": "work/run.log",
+      "type": "file_exists"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-AUTOLOOP-003\\A01\\work\\summary.json",
+      "bytes": 272,
+      "sha256": "B6B924E3F33EE8A9400F3C203212C5B6F3D8BA109259E1FBF8501BA8F88A6347",
+      "declared_sha256": "b6b924e3f33ee8a9400f3c203212c5b6f3d8ba109259e1fbf8501ba8f88a6347",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-AUTOLOOP-003\\A01\\work\\run.log",
+      "bytes": 120,
+      "sha256": "9147AE0B4A197DC39E618C9FDC7B22BCCC67D776E0D2FF03C6E02E7C085E4A08",
+      "declared_sha256": "9147ae0b4a197dc39e618c9fdc7b22bccc67d776e0d2ff03c6e02e7c085e4a08",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": null,
+    "by": null,
+    "at": null
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:57:59+08:00",
+  "note": "Owner 在工作台批量签收（批B/C/D）",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "a75c4876b5750f4ef98ba6e0fbdcea0e373ea93d1ed45bcc555d11bed40f6c80"
+}

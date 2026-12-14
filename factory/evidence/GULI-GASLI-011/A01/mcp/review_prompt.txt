@@ -1,0 +1,1746 @@
+【本机直连复审】GULI-GASLI-011 / A01
+你只做复审：不执行任务、不改写产物、不调用其他工具。你无法访问文件系统，判定只依据下面内联的原文。
+
+原始目标：R2-⑤ 短信通道接通：可插拔通知短信服务、提醒短信分支与发送日志（骨架预留，none 降级）
+验收标准：
+- 通道层复用：把 SmsCodeService 内 aliyun/kaixintong 签名与 HTTP 调用抽成可复用通道客户端，验证码入口与通知入口共用 driver 判定/签名/超时/错误码记录；SmsCodeService 改为复用，发码与校验行为不变；providerReady 口径统一覆盖验证码与通知模板
+- 新增 NotifySmsService：入参 customer/kind/bizKey/body/params；kind 仅 due 到期 / service 服务通知，promo 营销召回不开放入口；通道未就绪(none/配置不全)返回 skipped，不抛 503、不阻断提醒登记；发送结果写 sms_notify_logs，失败只记服务商错误码与截断返回体，不落明文手机号以外敏感信息、不打印验证码
+- 新表 sms_notify_logs：id/tenant_id/store_id/customer_id/phone_hash(沿用 Phone::hash)/kind/biz_key/channel/body/result(sent/failed/skipped)/provider_code/error/sent_at/timestamps；不改 member_verify_codes、member_push_logs、reminder_rules/logs 既有结构
+- 提醒分支接通：DueController::send()/batchSend() 登记 reminder_logs 后，对 channel 含 sms 的事项调 NotifySmsService；按真实结果回写 reminder_logs.result(sent/failed/skipped)；失败不阻断批量循环，逐条记录继续；去重沿用 reminder_logs 唯一键；批量单次仍上限 50、人工触发，不做后台定时自动群发
+- 通道状态只读展示当前 SMS_DRIVER 与就绪(已配置/未配置)，不回显密钥；config/member.php sms 段补通知模板 code 与通知参数，.env.example 补占位注释；生产 .env 本步不填真实密钥
+- 合规边界：单会员单周期短信条数设上限(建议≤3)；发送时段 09:00-20:00 Asia/Shanghai 不凌晨发；号码缺失不占额度提示补录，停机记失败不重试同档，换号以最新号为准，已续费终止后续，停用不发；正文禁 最优惠/绝对/保证 等违规广告用语
+- 不动 MemberPushService 订阅消息链路(本步维持现状)；不动积分/卡券/优惠券/项目目录/预约时段/团购活动与订单/结算/退款/对账/分账；不新增分销/拉人头/佣金；不动信息线 Fresns，两线无互推互通；小程序/会员端本步不做；企微 ISV、便民模块不动
+明确不做的事：（按验收标准边界）
+
+事实源（原文内联，逐字核对用）：
+--- R2-05-短信通道接通-设计稿.md ｜ 13790 字节 ｜ sha256 656953D5A81FB77644532FA7540EEFA3F51A1DD5ECF98BFAF739FC58BBFD39E3 ---
+# R2-⑤ 短信通道接通 · 设计稿（待 Owner 拍板）
+
+> 项目：GULI-GASLI（经营线 / gasli-server）｜基线 `dadfd13`（main，R2-④ 010 已签收 OWNER_APPROVED）
+> 状态：**现状摸底完成，方案与待拍板项列出；未改业务代码**。口径拍板后据此建单执行。
+> 依据清单：`docs/handover/店掌柜-汽修宠物模板-功能清单与二期顺序.md` §七 行 98（短信通道 🟡）、§十 R2 第五条（行 132：短信通道接通，driver 从 none 切到真实服务商）。
+> 上游依赖：GULI-GASLI-010（R2-④ 素材库，已签收）；本步与素材库弱关联（通知文案可复用素材模板文本）。
+> 下游：R3 团购交易链路、企微 ISV、便民模块；营销召回短信群发与退订合规留后续。
+
+## 一、要解决什么
+
+到期提醒、服务通知目前**只在后台登记一条日志**，顾客手机收不到任何东西；登录/换绑/注销验证码虽有通道抽象，但 `SMS_DRIVER=none` 时生产直接不可用。本步要把短信通道从「空占位」补成「可插拔、可降级、有日志可查」的通知能力。
+
+1. **只有验证码通道，没有通知短信通道**：`SmsCodeService` 只发 6 位验证码（login / change_phone / delete）；到期、保险年检、套餐到期等**正文通知短信**没有发送服务。
+2. **提醒登记不下发**：`DueController` 单条/批量提醒只 `insertOrIgnore` 进 `reminder_logs`，既没调订阅消息，也没发短信；`subscribe+sms` 里的 sms 分支是空的。
+3. **通道状态与发送结果不可见**：后台看不到短信通道是否就绪；通知短信也没有独立发送日志（成功/失败/跳过、服务商错误码）。
+
+本步补一套**通用通知短信通道**：与验证码通道共用 driver 抽象，给到期/服务通知发正文短信；通道未配置时降级为「登记日志 + 人工回访」，不报错阻断；发送结果落库可查。验证码、订阅消息、提醒去重与频控口径全部沿用现状。
+
+## 二、现状盘点（证据：基线 dadfd13，vm 工位仓直连）
+
+### 2.1 验证码短信 `SmsCodeService`（已有抽象，可复用）
+
+- 位置 `app/Services/SmsCodeService.php`；driver 取值 `none / aliyun / kaixintong`（config 注释另列 tencent/dev，未实现）。
+- `providerReady()`：按 driver 判配置是否齐全——aliyun 需 key/secret/sign_name/template_login；kaixintong 需 endpoint/user/pass；`none` 返回 false。
+- 频控：同号 60 秒重发、每小时手机上限 `max_per_hour_phone`（默认 5）、IP 每小时上限 `max_per_hour_ip`（env `MEMBER_SMS_IP_HOUR`，演示库 200）；验证码只存 hash、不落明文、日志不打印验证码；一次性消费、最多试 5 次。
+- 通道实现：`sendAliyun()` 手写 HMAC-SHA1 签名（dysmsapi 2017-05-25，不引 SDK）；`sendKaixintong()` HTTP GET，纯文本 `success / 0 / 数字消息 id` 判成功；失败只记服务商错误码，抛 `RuntimeException`。
+- 调用点：`MemberAppController` login / change_phone / delete 三个 scene；其余业务未调用。
+
+### 2.2 订阅消息 `MemberPushService`（独立线，不混用）
+
+- `app/Services/MemberPushService.php`：微信一次性订阅消息，kind `due / appointment / group_formed / group_refund`；未配 AppID/Secret 或模板、未绑 openid、授权次数用完时**静默跳过并记日志**，不重试、不群发、一次授权发一条。
+- 日志 `member_push_logs`：customer_id / kind / biz_key / result / error / sent_at。
+- `.env`：`WX_MEMBER_APPID` 已填，`WX_MEMBER_SECRET` 为空；订阅消息当前同样未真正通。本步**不动订阅消息链路**，只把短信分支补齐。
+
+### 2.3 到期提醒与渠道判定
+
+- `DueService`：`STAGES` 各业务提前天数档位（maintain 7；inspect 45/30/7；insure 60/30/7；vaccine/wash/deworm 30；card 15）；`SMS_AT_7 = ['inspect','insure']`，这两类在第 7 天档 `channelOf()` 返回 `subscribe+sms`，其余返回 `subscribe`，未进档返回 `none`。
+- `reminder_rules`：`biz_type / advance_days / channel(subscribe/sms/manual) / enabled`。
+- `reminder_logs`：`tenant_id, customer_id, biz_type, channel, biz_key(客户+业务+到期日去重), content, result(默认 sent), sent_at, timestamps`；唯一键 `tenant_id+customer_id+biz_type+biz_key`。
+- `DueController::send()` 单条、`batchSend()` 批量（单次切片上限 50）：均只写 `reminder_logs` + 审计 `reminder.send / reminder.batch`，**未调用任何下发通道**；批量登记口径是「去重登记」，不是群发。
+
+### 2.4 配置与环境
+
+- `config/member.php` → `sms` 段：`driver, sign_name, template_login, template_other, aliyun{key,secret,region,endpoint}, kaixintong{endpoint,user,pass,sign,content}, code_ttl, resend_seconds, max_per_hour_phone/ip, max_attempts`。
+- `.env`：`SMS_DRIVER=none`；`MEMBER_DEV_LOGIN=1`（本地演示把验证码回前端）；**无任何短信服务商密钥/签名/模板 code**。
+
+### 2.5 既有合规与边界口径（沿用）
+
+- 第一阶段以 PC SCRM 为主；会员端/小程序自助取用留第二阶段。
+- 角色 owner/mgr 可触发提醒，staff 只读；沿用既有 `ctx/stores/resolveStore/audit` 与门店隔离口径。
+- 主体为个体工商户，未办增值电信经营许可；短信服务商开户需营业执照做签名报备、短信模板审核、预充值账户，当前均未办理。
+
+## 三、方案（推荐默认口径：先做可插拔骨架 + 降级预留）
+
+### 3.1 通道层复用：验证码与通知共用 driver 抽象
+
+- 把 `SmsCodeService` 里 aliyun / kaixintong 的签名与 HTTP 调用抽成可复用的通道客户端（独立 `SmsChannel` 服务或等价结构），验证码入口与通知入口共用同一套 driver 判定、签名、超时与错误码记录；不重复造两套签名逻辑。
+- driver 与 `providerReady()` 口径统一：`none` 或配置不全 = 通道未就绪；就绪判定同时覆盖验证码模板与通知模板。
+
+### 3.2 新增通知短信服务 `NotifySmsService`
+
+- 入口：`send($customer, string $kind, string $bizKey, string $body, ?array $params): array`。
+  - `kind`：`due`（到期提醒）/ `service`（服务通知）；营销召回类 `promo` 本期**不开放入口**，留后续合规化后再加。
+  - 正文：到期/服务通知文本（可由素材库模板回填后的成品文本带入）；参数做简单占位替换，不做规则引擎。
+- 通道未就绪（none/配置不全）：返回 `skipped`，**不抛 503、不阻断提醒登记**；记一条「未配置」日志，门店可转人工电话回访。
+- 发送结果落独立日志表 `sms_notify_logs`（见 3.4）；失败记服务商错误码与截断返回体，不记完整手机号明文以外的敏感信息，不打印验证码。
+
+### 3.3 提醒链路接通短信分支
+
+- `DueController::send()` / `batchSend()`：登记 `reminder_logs` 后，对 `channel` 含 `sms` 的事项调 `NotifySmsService`；订阅消息分支维持现状（本步不接 `MemberPushService` 自动下发，避免一次铺两条未就绪通道）。
+- 发送结果回写：成功/失败/跳过记入 `sms_notify_logs`，并把 `reminder_logs.result` 标为 `sent / failed / skipped`（现状默认 sent，本步按真实结果落）；失败不阻断批量循环，逐条记录后继续。
+- 去重与频控沿用 `reminder_logs` 唯一键；同一事项当天不重复发短信；批量仍单次 ≤50，由门店人工逐条/逐批触发，**不做后台定时自动群发**。
+- 沿用历史提醒边界口径（GULI-MEMBER-001 A03）：单会员单到期周期短信条数设上限（建议 ≤3 条）；发送时段窗口 09:00–20:00（Asia/Shanghai），不凌晨发送；号码缺失标记不可发送、不占额度并提示补录；停机记失败、不重试同档位、次数仍计入；换号以档案最新手机号为准；已续费终止后续提醒；卡/套餐停用不发送。
+- 正文合规：不得出现「最优惠」「绝对」「保证」等违规广告用语（沿用历史口径）。
+
+### 3.4 通知短信日志表（新表 `sms_notify_logs`）
+
+| 列 | 口径 |
+|---|---|
+| `id` | 主键 |
+| `tenant_id` | 租户隔离 |
+| `store_id` | 门店归属，可空 |
+| `customer_id` | 会员/客户，可空（通知可能面向非建档号码） |
+| `phone_hash` | 手机号 hash，不落明文（沿用 `Phone::hash`） |
+| `kind` | `due` 到期 / `service` 服务通知；`promo` 预留不填 |
+| `biz_key` | 去重键，对齐 `reminder_logs.biz_key` |
+| `channel` | 实际走的 driver（aliyun/kaixintong/none） |
+| `body` | 通知正文（落库长度上限内） |
+| `result` | `sent / failed / skipped` |
+| `provider_code` | 服务商返回码，可空 |
+| `error` | 失败原因截断，可空 |
+| `sent_at` | 成功发送时间，可空 |
+| `timestamps` | 创建/更新时间 |
+
+### 3.5 通道状态可见（后台只读）
+
+- 到期看板或门店设置角落，只读展示当前 `SMS_DRIVER` 与就绪状态（已配置 / 未配置）；**不回显任何密钥、签名原文以外的敏感配置**。
+- 配置项在 `config/member.php` sms 段补通知模板 code、通知签名复用位；`.env` 留占位注释，密钥到位后填写即生效，不改代码。
+
+### 3.6 不改动的链路
+
+- 验证码发码/校验、频控、hash 存储与一次性消费语义不变；只把底层通道实现抽出复用。
+- 订阅消息 `MemberPushService` 语义、授权次数、日志口径不变。
+- 积分/卡券/优惠券/项目目录/预约时段/团购活动与订单/结算/退款/对账/分账链路不改。
+
+## 四、待 Owner 拍板口径
+
+> 下列三项定了再建单；推荐默认口径见括号，若无异议按推荐走。
+
+1. **服务商接入深度（关键）**
+   - **A（推荐）**：本期只做可插拔骨架 + 两家适配预留（aliyun/kaixintong 通道客户端），`SMS_DRIVER=none` 行为不变；等服务商开户、签名与模板审核通过、密钥到位后填 `.env` 即通，不改代码。
+   - B：Owner 本期就提供某一家（阿里云 / 腾讯云 / 凯信通）的开户信息、AccessKey 或账号密码、已报备签名、已审核模板 code 与预充值，本步直接接通真实发送并跑通一条实测短信。
+   - 现实约束：当前主体为个体工商户、无短信服务商开户与密钥；走 B 需要 Owner 先把资质/账户/模板备齐。
+
+2. **通知短信范围（推荐本期收窄）**
+   - **（推荐）**：本期只接**到期提醒 / 服务通知**类事务短信；营销促销、召回群发短信留后续，待补退订方式、模板审核与频控合规后再开放 `promo` 入口。
+   - 若要求本期一并接营销召回，需另定退订口径与发送频次上限。
+
+3. **通道降级策略（推荐）**
+   - **（推荐）**：通道未配置或发送失败时，提醒仍登记 `reminder_logs`（标 skipped/failed），不报错阻断页面、不丢记录；门店可转人工电话回访。
+   - 不做「短信没发出去就回滚整条提醒」的强一致；发送结果以 `sms_notify_logs` 为准可查。
+
+## 五、工程改动面（拍板后据此建单）
+
+### 迁移（database/migrations）
+
+- 新建 `sms_notify_logs` 表（字段见 3.4）；不动 `member_verify_codes`、`member_push_logs`、`reminder_rules/logs` 既有结构。
+
+### 服务（app/Services）
+
+- 抽通道客户端（aliyun/kaixintong 签名 + HTTP 复用）；新增 `NotifySmsService`（就绪判定、占位替换、降级跳过、写 `sms_notify_logs`）；`SmsCodeService` 改为复用通道客户端，行为不变。
+
+### Web 控制器（app/Http/Controllers/Web）
+
+- `DueController::send()/batchSend()` 接通短信分支，按真实结果回写日志；审计动作沿用 `reminder.send / reminder.batch`，新增通知短信发送审计（如 `notify.sms`），对齐既有 `material.* / slot.*` 命名惯例。
+- 通道状态只读展示接入到期看板或门店设置页。
+
+### 配置（config/member.php、.env.example）
+
+- sms 段补通知模板 code 与通知类参数；`.env.example` 补占位与注释；生产 `.env` 本步不填真实密钥。
+
+### 视图与路由
+
+- 复用到期看板/门店设置既有页面加状态标识；不新增独立短信管理页、不做群发入口。
+- 路由沿用既有后台中间件与 `role` 口径，不开放 staff 触发发送。
+
+## 六、本期不做（边界）
+
+- 不做一键群发、批量自动推送、后台定时任务主动发短信；批量入口仍单次 ≤50、人工触发、逐条去重。
+- 不接营销促销/召回群发短信；不做退订回复、营销频控合规（留后续 `promo` 入口时一并定）。
+- 不接在线支付、不做短信条数计费墙；短信作为店掌柜基础能力，条数增值包计费口径后续再定。
+- 不动订阅消息自动下发（`MemberPushService` 本步维持现状）；不接企微 ISV、不做便民模块。
+- 不动积分/卡券/优惠券/团购交易/退款/对账/结算；不新增分销、拉人头、佣金代码。
+- 不动信息线 Fresns；两线无内容互推、无账号互通。
+- 会员端/小程序短信自助触发留第二阶段；本步只做 PC 后台链路。
+
+## 七、依赖与顺序
+
+- 上游：GULI-GASLI-010（已 OWNER_APPROVED）；通知正文可复用素材库成品文本。
+- 下游：R3 团购交易链路、企微 ISV、便民模块；营销召回短信群发与退订合规。
+- 建议顺序：Owner 拍板 §四 三项 → 建单 → 通道客户端抽取 + 通知服务 + 日志表 → 提醒分支接通与状态展示 → 自测补档走复审/核验/签收。
+- 若选 §四.1-A：真实短信实测推迟到密钥到位后；本步自测以 `none/dev` 降级路径与日志落库为准。
+
+
+--- 店掌柜-汽修宠物模板-功能清单与二期顺序.md ｜ 9610 字节 ｜ sha256 E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81 ---
+# 店掌柜 · 汽修/宠物模板功能清单与二期顺序
+
+> 状态：只读评估后落档（2026-12-12）。本文只做现状核对与排期，未改业务代码、未动线上配置。
+> 模式定案：系统商，多租户 SaaS，一套系统服务多家纯线下门店，门店轻维护；不做个人团长。
+> 收费：按店月付起步、年付优惠档，不买断；基础店费 + 席位加价；**团购模块单独做增值包**；短信条数、营销素材为其他增值包。
+> 首批行业：**汽修（含洗车、精修）、宠物**。
+
+## 一、现状核对依据
+
+- 后端：`D:\guli\projects\gasli-server\gasli-server\`（Laravel）
+- 前端：`D:\guli\projects\gasli-server\mp-member\`（uni-app Vue3）
+- 核心迁移：
+  - `2026_11_19_000001_create_core_tables.php`：租户、门店、账号、会员、车辆、工单、卡、券、提醒、活动等底座表
+  - `2026_11_19_000002_add_features_to_stores.php`：门店功能开关 `features`
+  - `2026_11_26_000001_create_member_app_tables.php`：会员端登录凭据、宠物档案、预约、服务包
+  - `2026_11_26_000004/000005`：积分表、积分兑换规则
+  - `2026_11_28_100001_group_buy_core.php`：团购一套表（增值包，本期冻结）
+
+图例：✅ 已有　🟡 占位/半成品　⬜ 待建
+
+## 二、底座（多租户与账号）
+
+| 能力 | 状态 | 表 / 接口 / 说明 |
+|---|---|---|
+| 租户 | ✅ | `tenants`：`plan`（basic/standard/flagship）、`status` |
+| 门店 | ✅ | `stores`：`name`、`code`（一店一码）、`biz_type`、`address`、`phone`、`pay_mch_id`（门店商户号预留）、`features`（功能开关 JSON） |
+| 门店员工账号 | ✅ | `users`：`role`（owner 店主 / mgr 店长 / staff 店员 / farmer / buyer），`api_tokens` 登录凭据 |
+| 数据域隔离 | ✅ | 业务表带 `tenant_id`（租户）+ `store_id`（门店）；`staff` 只见本人名下客户（`owner_user_id`） |
+| 平台运营方角色 | ⬜ | 现有 `users` 角色体系里没有平台管理员/审核/财务角色 |
+| 席位计数与套餐开通 | ⬜ | 无按员工席位数统计、无套餐开通/到期台账（收费要用到） |
+
+## 三、会员档案（通用，两行业共用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 客户档案 | ✅ | `customers`：称呼、手机、`level`（high/potential/sleep/lost/new）、`tags`、`source`、`last_visit_at`、归属店员、`openid`、`phone_hash`（脱敏） |
+| 会员端登录 | ✅ | `member_tokens`，与门店后台 token 完全分开，带过期校验 |
+| 等级/标签规则 | 🟡 | 字段已有，分级规则、标签字典未配置 |
+| 会员自助编辑档案 | ⬜ | 现档案由门店后台建档，会员端只读 |
+
+## 四、汽修模板（repair 维修 / wash 洗车 / fine 精修）
+
+### 4.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 车辆档案 | ✅ | `vehicles`：`plate_no`（车牌）、`brand`/`model`（品牌车型）、`mileage`（里程）、`last_service_at`（上次到店）、`inspect_due`（年检到期）、`insure_due`（保险到期） |
+| 到店工单 | ✅ | `service_orders`：`vehicle_id`、`items_json`（项目明细 JSON）、`amount`、`status`（draft 草稿 / done 完成 / void 作废）、`created_by` |
+| 到期提醒规则 | ✅ | `reminder_rules`：`maintain` 保养、`inspect` 年检、`insure` 保险；含 `advance_days`（提前天数）、`channel`（subscribe 订阅消息 / sms 短信 / manual 手动） |
+| 到期清单 | ✅ | 会员端 `dueList`：车年检、保险 60 天内到期项 |
+| 业态文案 | ✅ | 前端映射：repair 汽车维修、wash 洗车养护、fine 精修 |
+
+### 4.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 行业项目字典 | ⬜ | 工单 `items_json` 是自由文本，没有保养/维修/钣喷/美容/洗车的项目模板与定价目录 |
+| 车型扩展字段 | ⬜ | 缺排量、发动机、颜色、购车年份等可选属性 |
+| 洗车/精修/维修区分模板 | 🟡 | 三个 `biz_type` 已区分，但项目、提醒、卡种模板未分别带出 |
+| 历史回看 | 🟡 | 有工单流水，但无里程曲线、上次项目/用料的连贯回看 |
+| 多车管理 | ✅ | 一个客户可挂多辆车（`vehicles.customer_id`），未做数量限制 |
+
+## 五、宠物模板（pet）
+
+### 5.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 宠物档案 | ✅ | `pets`：`name`、`breed`（品种）、`birthday`（生日）、`vaccine_due`（疫苗到期）、`wash_due`（洗澡/美容套餐到期）、`remark` |
+| 到期提醒 | ✅ | 疫苗到期、套餐到期进入会员端 60 天清单 |
+
+### 5.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 宠物扩展字段 | ⬜ | 缺性别、体重、绝育、驱虫日期、宠物体型等 |
+| 驱虫/美容提醒 | ⬜ | 现仅疫苗、套餐两项；驱虫提醒、美容洗护次数未纳入 |
+| 品种字典 | ⬜ | `breed` 自由填写，无品种字典与常用品种下拉 |
+| 套餐次数挂钩 | 🟡 | 次卡走通用 `cards`，宠物专属洗护套餐次数未与档案绑定 |
+| 前端混排文案 | 🟡 | 页面标题写死"我的车与宠物"，需按业态只显示对应卡片 |
+
+## 六、卡券、储值、积分（通用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 次卡/储值卡 | ✅ | `cards`：`type`（times 次卡 / balance 储值）、`total_times`/`used_times`、`balance`、`expire_at`、`status`；有卡流水台账 |
+| 优惠券 | ✅ | `coupons`：`template_name`、`face_value`、`status`（issued/used/expired）、`expire_at` |
+| 积分 | ✅ | 积分表 + 兑换规则表；`MemberPointService` |
+| 门店端配卡/发券 | 🟡 | Web 后台有 `CardsController`、`CouponController`，模板与规则配置待补齐 |
+| 营销素材/文案库 | ⬜ | `campaigns` 有活动名/受众/渠道/计划时间/状态，但无素材内容模板、文案库 |
+
+## 七、预约与消息触达
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 到店预约 | ✅ | `member_appointments`：手机、车牌/宠物名、期望日期、时段（上午/下午/全天）、项目备注、状态、店员备注；线上只登记、门店回电确认、不收款 |
+| 订阅消息推送 | ✅ | `MemberPushService`：模板 id、授权回报、频控、发送日志；`reminder_logs` 去重 |
+| 短信通道 | 🟡 | `SmsCodeService` 有 provider 抽象；`SMS_DRIVER=none` 时 503，营销/提醒短信未接通 |
+| 企业微信对接 | 🟡 | 仅有 `WeComBotController`（机器人回调）、`WeComKfController`（企微客服）；**未做 ISV 第三方授权流程**（`suite_id` 应用编号、`suite_ticket` 票据、`permanent_code` 永久授权码、可见范围同步） |
+| 预约排班/时段容量 | ⬜ | 无门店排班、时段可约数量控制 |
+
+## 八、团购（增值包，本期冻结占位）
+
+- 表骨架：`group_products`、`group_campaigns`、`group_orders`、`group_payments`、`group_refunds`、`group_settlements`、`group_store_activities`。
+- 现状：下单为 demo 支付（直接记已付，`out_trade_no`/`transaction_id` 为空）；退款写流水非原路真退；无支付回调、退款审核、对账分账打款。
+- 定性：团购作为**单独增值包**，真实交易链路等公司主体、商户号、资质到位后再接，本期不改。
+
+## 九、待建：行业模板配置化（本期改造核心）
+
+现状问题：车辆、宠物字段和文案写死在 `vehicles`/`pets` 表与前端页面里，新增行业要改代码。改造方向：
+
+1. **行业字典表**：`biz_type` 编码、行业名、图标、默认档案字段集、默认提醒项、默认项目模板、默认 `features`、排序。
+2. **档案属性可扩展**：通用扩展属性（JSON 或扩展表），新车/宠物之外的行业不用改主表结构。
+3. **前端按业态渲染**：根据门店 `biz_type` 渲染对应档案卡片与提醒项，去掉"车与宠物"写死文案。
+4. **提醒规则按模板带出**：新门店建档时，按行业模板写入默认提前天数与渠道。
+
+## 十、二期迭代顺序建议
+
+### R1 基础通用层（先把地基和两行业补齐）
+- 平台运营方角色与权限；
+- 席位数统计、套餐开通/到期台账（支撑月付/年付计费）；
+- 行业字典与模板配置化（第九节 1–4）；
+- 汽修：车辆扩展字段、工单项目字典初稿；
+- 宠物：扩展字段、驱虫/美容提醒项、品种字典；
+- 前端业态文案泛化，档案卡片按行业渲染。
+
+### R2 门店经营层
+- 门店端卡/券/积分模板配置；
+- 工单项目模板与定价目录、历史回看；
+- 预约排班与时段容量；
+- 营销素材/文案库；
+- 短信通道接通（driver 从 none 切换到真实服务商）。
+
+### R3 增值包与对外接入
+- 团购增值包：真实支付回调、退款审核原路退、对账分账打款；
+- 企微 ISV 第三方应用：扫码授权安装、通讯录同步、应用上架（需公司主体 + 商户号）；
+- 便民信息模块（常用电话/服务网点/本地新闻）——归属经营线还是信息线待拍板。
+
+## 十一、待拍板事项
+
+1. 基础版含几个店员席位（建议 2–3 席，超出加价）；
+2. 月费/年费/团购增值包具体金额（需先核算服务器分摊、企微接口许可费、短信、运维成本再加毛利）；
+3. 首批目标门店是否已在用企业微信（决定先走企微入口还是自有小程序/H5）；
+4. 便民信息模块归属哪条线；
+5. 团购增值包的功能边界（门店自用卖次卡套餐，还是平台统一运营）。
+
+
+交付物（原文内联）：
+--- .env.example ｜ 3265 字节 ｜ sha256 885F567607AA18E88A5CEA60634BD4F757C38675BDAD3BDA8CC2FF654BE0CA4D ---
+APP_NAME=Laravel
+APP_ENV=local
+APP_KEY=
+APP_DEBUG=true
+APP_URL=http://localhost
+
+LOG_CHANNEL=stack
+LOG_DEPRECATIONS_CHANNEL=null
+LOG_LEVEL=debug
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=laravel
+DB_USERNAME=root
+DB_PASSWORD=
+
+BROADCAST_DRIVER=log
+CACHE_DRIVER=file
+FILESYSTEM_DISK=local
+QUEUE_CONNECTION=sync
+SESSION_DRIVER=file
+SESSION_LIFETIME=120
+
+MEMCACHED_HOST=127.0.0.1
+
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=null
+REDIS_PORT=6379
+
+MAIL_MAILER=smtp
+MAIL_HOST=mailpit
+MAIL_PORT=1025
+MAIL_USERNAME=null
+MAIL_PASSWORD=null
+MAIL_ENCRYPTION=null
+MAIL_FROM_ADDRESS="hello@example.com"
+MAIL_FROM_NAME="${APP_NAME}"
+
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_DEFAULT_REGION=us-east-1
+AWS_BUCKET=
+AWS_USE_PATH_STYLE_ENDPOINT=false
+
+PUSHER_APP_ID=
+PUSHER_APP_KEY=
+PUSHER_APP_SECRET=
+PUSHER_HOST=
+PUSHER_PORT=443
+PUSHER_SCHEME=https
+PUSHER_APP_CLUSTER=mt1
+
+VITE_APP_NAME="${APP_NAME}"
+VITE_PUSHER_APP_KEY="${PUSHER_APP_KEY}"
+VITE_PUSHER_HOST="${PUSHER_HOST}"
+VITE_PUSHER_PORT="${PUSHER_PORT}"
+VITE_PUSHER_SCHEME="${PUSHER_SCHEME}"
+VITE_PUSHER_APP_CLUSTER="${PUSHER_APP_CLUSTER}"
+
+# 小程序登录（会员小程序与店掌柜是两个 AppID，别混用）
+WX_APPID=
+WX_SECRET=
+WX_MEMBER_APPID=
+WX_MEMBER_SECRET=
+
+# 代发机器人入口共享 token（不填则 /api/bot/intake 返回 503）
+BOT_INTAKE_TOKEN=
+
+# 微信客服（村干部/社区代发，走官方回调时必填）
+WECOM_CORP_ID=
+WECOM_KF_TOKEN=
+WECOM_KF_AES_KEY=
+WECOM_KF_SECRET=
+
+# 智能机器人（内部人）URL 回调
+WECOM_BOT_TOKEN=
+WECOM_BOT_AES_KEY=
+WECOM_BOT_AGENT_NAME=平台员工
+
+PUBLIC_BASE_URL=
+
+# —— 会员端上线安全项 ——
+# 接口基址（仅文档/回调用；前端用 mp-member 自己的 VITE_API_BASE）
+MEMBER_API_BASE=https://api.gl123.vip/api
+
+# 短信验证码通道：none=生产不可登录（发码返回 503）；aliyun/tencent 需配签名与模板
+SMS_DRIVER=none
+SMS_SIGN_NAME=
+SMS_TPL_LOGIN=
+# 阿里云短信：AccessKey + 签名 + 模板（Control 台申请，勿提交真实值）
+SMS_ACCESS_KEY_ID=
+SMS_ACCESS_KEY_SECRET=
+SMS_REGION=cn-hangzhou
+SMS_ALIYUN_ENDPOINT=https://dysmsapi.aliyuncs.com
+SMS_TPL_OTHER=
+# 到期/服务通知模板（阿里云）；凯信通走纯文本正文，不需要模板 code
+SMS_TPL_NOTIFY=
+
+# 凯信通短信（按服务商接口文档填；接口字段不同就改 SmsChannel::sendKaixintong）
+KXT_ENDPOINT=
+KXT_USER=
+KXT_PASS=
+KXT_SIGN=
+KXT_CONTENT=您的验证码是{code}，5分钟内有效，请勿告诉他人。
+
+# 通知短信：允许发送时段(小时)与单会员单周期条数上限；营销召回 promo 本期不开放
+SMS_NOTIFY_START=9
+SMS_NOTIFY_END=20
+SMS_NOTIFY_MAX_CYCLE=3
+
+# 本地演示验证码开关：默认 false。只有 APP_ENV=local/testing 且=1 时接口才返回 dev_code
+MEMBER_DEV_LOGIN=0
+
+# 会话：不活跃 30 天失效，最长 90 天
+MEMBER_TOKEN_IDLE_DAYS=30
+MEMBER_TOKEN_MAX_DAYS=90
+
+# 手机号明文列：迁移核对完成前保持 true，核对后再执行会员手机号清理并置 false
+MEMBER_KEEP_PLAIN_PHONE=true
+
+# 接口限流（每 IP 每分钟）
+MEMBER_THROTTLE_CODE=60
+MEMBER_THROTTLE_LOGIN=60
+MEMBER_THROTTLE_SENSITIVE=10
+
+# 短信频控：单号每小时 5 条，单 IP 每小时 60 条
+MEMBER_SMS_PHONE_HOUR=5
+MEMBER_SMS_IP_HOUR=60
+
+
+--- 2026_12_13_000007_create_sms_notify_logs.php ｜ 2140 字节 ｜ sha256 C86EECD0619F92251DF765196FBBDE53D487930A93B49DADDD95D15FA1559929 ---
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * R2-⑤ 通知短信发送日志。
+ *
+ * - sms_notify_logs：到期提醒 / 服务通知类短信的发送记录（与验证码 member_verify_codes、
+ *   订阅消息 member_push_logs 分表）。
+ *   kind=due 到期提醒 / service 服务通知；promo 营销召回本期不开放入口。
+ *   result=sent 成功 / failed 失败 / skipped 未配置或不满足发送条件(号码缺失/时段外/无授权)。
+ *   手机号只落 phone_hash（沿用 Phone::hash），不落明文；失败记服务商错误码与截断原因。
+ * - 不改动 member_verify_codes、member_push_logs、reminder_rules、reminder_logs 既有结构。
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('sms_notify_logs', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('tenant_id')->index();
+            $t->foreignId('store_id')->nullable()->index();
+            $t->foreignId('customer_id')->nullable()->index();
+            $t->string('phone_hash', 64)->nullable();          // Phone::hash，不可逆
+            $t->string('kind', 10)->default('due');             // due / service（promo 预留不填）
+            $t->string('biz_key')->nullable();                  // 去重键，对齐 reminder_logs.biz_key
+            $t->string('channel', 10)->default('none');         // 实际 driver：aliyun/kaixintong/none
+            $t->text('body')->nullable();                       // 通知正文
+            $t->string('result', 10)->default('skipped');       // sent / failed / skipped
+            $t->string('provider_code')->nullable();            // 服务商返回码
+            $t->string('error')->nullable();                    // 失败原因截断
+            $t->timestamp('sent_at')->nullable();
+            $t->timestamps();
+
+            $t->index(['tenant_id', 'customer_id', 'kind', 'biz_key']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('sms_notify_logs');
+    }
+};
+
+
+--- config__member.php ｜ 2836 字节 ｜ sha256 DDADF504BDCC5B3D251DCC81871C4D9FAFCA8AFBB049B65115B4594B9E45A987 ---
+<?php
+
+return [
+    // 会员端接口基址（生产示例）：仅用于文档/回调拼装，前端用自己的 VITE_API_BASE
+    'api_base' => env('MEMBER_API_BASE', 'https://api.gl123.vip/api'),
+
+    // 会话：30 天不活跃失效，最长 90 天
+    'token' => [
+        'idle_days' => (int) env('MEMBER_TOKEN_IDLE_DAYS', 30),
+        'max_days' => (int) env('MEMBER_TOKEN_MAX_DAYS', 90),
+    ],
+
+    // 短信验证码通道：none = 生产不可登录；dev = 仅本地返回验证码
+    'sms' => [
+        'driver' => env('SMS_DRIVER', 'none'),   // none / aliyun / tencent / dev
+        'sign_name' => env('SMS_SIGN_NAME', ''),
+        'template_login' => env('SMS_TPL_LOGIN', ''),
+        'template_other' => env('SMS_TPL_OTHER', ''),
+        'template_notify' => env('SMS_TPL_NOTIFY', ''),   // 到期/服务通知模板（阿里云），凯信通走纯文本
+        'aliyun' => [
+            'key' => env('SMS_ACCESS_KEY_ID', ''),
+            'secret' => env('SMS_ACCESS_KEY_SECRET', ''),
+            'region' => env('SMS_REGION', 'cn-hangzhou'),
+            'endpoint' => env('SMS_ALIYUN_ENDPOINT', 'https://dysmsapi.aliyuncs.com'),
+        ],
+        'kaixintong' => [
+            'endpoint' => env('KXT_ENDPOINT', ''),      // 服务商给的接口地址
+            'user' => env('KXT_USER', ''),
+            'pass' => env('KXT_PASS', ''),
+            'sign' => env('KXT_SIGN', ''),              // 签名，按服务商要求
+            'content' => env('KXT_CONTENT', '您的验证码是{code}，5分钟内有效，请勿告诉他人。'),
+        ],
+        'code_ttl' => 300,
+        'resend_seconds' => 60,
+        'max_per_hour_phone' => (int) env('MEMBER_SMS_PHONE_HOUR', 5),
+        'max_per_hour_ip' => (int) env('MEMBER_SMS_IP_HOUR', 60),
+        'max_attempts' => 5,
+        // 通知短信（到期/服务）：时段窗口与单周期条数上限；营销召回 promo 本期不开放
+        'notify' => [
+            'window_start' => (int) env('SMS_NOTIFY_START', 9),
+            'window_end' => (int) env('SMS_NOTIFY_END', 20),
+            'max_per_cycle' => (int) env('SMS_NOTIFY_MAX_CYCLE', 3),
+        ],
+    ],
+
+    // 接口限流（每 IP 每分钟）：登录/发码放宽到 20，敏感操作 5
+    'throttle' => [
+        'code' => (int) env('MEMBER_THROTTLE_CODE', 60),
+        'login' => (int) env('MEMBER_THROTTLE_LOGIN', 60),
+        'sensitive' => (int) env('MEMBER_THROTTLE_SENSITIVE', 10),
+    ],
+
+    // 仅本地/测试环境可用：把验证码直接返回给前端，方便演示；生产必须为 false
+    'dev_login' => filter_var(env('MEMBER_DEV_LOGIN', false), FILTER_VALIDATE_BOOLEAN),
+
+    // 明文手机号列：迁移核对后再执行 member:phone-purge 清空
+    'keep_plain_phone' => filter_var(env('MEMBER_KEEP_PLAIN_PHONE', true), FILTER_VALIDATE_BOOLEAN),
+];
+
+
+--- due__index.blade.php ｜ 6557 字节 ｜ sha256 33DE16EE7FFC132F377AA1861B99E8306E6801A16C996ADB9B2D613313A543A3 ---
+@extends('layouts.app')
+
+@section('title', '到期看板 · 谷粒店掌柜')
+
+@section('content')
+<div class="topbar">
+  <div>
+    <h1>到期看板</h1>
+    <div class="sub">{{ $today }} · 近 60 天到期事项，到期前按档提醒</div>
+  </div>
+  <div class="who">
+    <b>{{ $user->name }}</b>
+    {{ ['owner' => '老板', 'mgr' => '店长', 'staff' => '店员'][$user->role] ?? $user->role }}
+    <a href="/logout">退出</a>
+  </div>
+</div>
+
+@if (session('flash'))
+  <div class="flash {{ session('flash.ok') ? 'ok' : 'bad' }}">{{ session('flash.msg') }}</div>
+@endif
+
+<div style="margin-top:10px;font-size:13px;color:#666">
+  短信通道：{{ $smsStatus['label'] }}
+  <span style="color:#999">（{{ $smsStatus['driver'] === 'none' ? '未启用' : $smsStatus['driver'] }}）</span>
+</div>
+
+@if ($user->role === 'owner')
+  <div class="storetabs" style="margin-top:14px">
+    @foreach ($stores as $s)
+      <a class="st {{ (int)$s->id === $storeId ? 'on' : '' }}"
+         href="{{ request()->fullUrlWithQuery(['store' => $s->id, 'status' => 'all']) }}">{{ $s->name }}</a>
+    @endforeach
+  </div>
+@endif
+
+<div class="kpis">
+  <div class="kpi">
+    <div class="lab">窗口内待办</div>
+    <div class="num">{{ $stats['total'] }}<small>条</small></div>
+  </div>
+  <div class="kpi danger">
+    <div class="lab">已过期未处理</div>
+    <div class="num">{{ $stats['overdue'] }}<small>条</small></div>
+  </div>
+  <div class="kpi warn">
+    <div class="lab">7 天内到期</div>
+    <div class="num">{{ $stats['within7'] }}<small>条</small></div>
+  </div>
+  <div class="kpi ok">
+    <div class="lab">今天已记提醒</div>
+    <div class="num">{{ $stats['sent'] }}<small>条</small></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="toolbar">
+    <div class="chips">
+      @foreach (['all' => '全部', 'maintain' => '保养', 'inspect' => '年检', 'insure' => '保险', 'vaccine' => '疫苗', 'wash' => '美容', 'deworm' => '驱虫', 'card' => '次卡'] as $k => $lab)
+        <a class="chip {{ $type === $k ? 'on' : '' }}"
+           href="{{ request()->fullUrlWithQuery(['type' => $k, 'status' => 'all']) }}">{{ $lab }}
+          @if (isset($stats['by_type'][$k])) <span style="opacity:.7">{{ $stats['by_type'][$k] }}</span> @endif
+        </a>
+      @endforeach
+    </div>
+    <div class="chips" style="margin-left:6px">
+      @foreach ([7 => '7 天', 30 => '30 天', 60 => '60 天'] as $d => $lab)
+        <a class="chip {{ $window === $d ? 'on' : '' }}"
+           href="{{ request()->fullUrlWithQuery(['window' => $d]) }}">{{ $lab }}</a>
+      @endforeach
+      <a class="chip {{ $status === 'unsent' ? 'on' : '' }}"
+         href="{{ request()->fullUrlWithQuery(['status' => 'unsent']) }}">只看未发</a>
+    </div>
+    <div class="right">
+      <a class="btn ghost" href="/due/export?{{ http_build_query(request()->only(['type','window','status','store'])) }}">导出 CSV</a>
+      <form class="inline" method="post" action="/due/batch-send">
+        @csrf
+        <input type="hidden" name="type" value="{{ $type }}">
+        <input type="hidden" name="window" value="{{ $window }}">
+        <input type="hidden" name="store" value="{{ $storeId }}">
+        <button class="btn primary" type="submit">一键提醒未发（≤50）</button>
+      </form>
+    </div>
+  </div>
+
+  @if (count($items) === 0)
+    <div class="empty">
+      <b>这个筛选下没有要到期的客户</b>
+      换个大一点的时间窗口，或者切到“全部”类型看看。
+    </div>
+  @else
+    <table>
+      <thead>
+      <tr>
+        @php $dueCol = $profileKind === 'pet' ? '宠物名' : ($profileKind === 'vehicle' ? '车牌' : '车辆/宠物'); @endphp
+        <th>客户</th><th>{{ $dueCol }}</th><th>事项</th><th>到期日</th><th>剩余</th><th>渠道</th><th>今日</th><th>操作</th>
+      </tr>
+      </thead>
+      <tbody>
+      @foreach ($items as $it)
+        <tr>
+          <td class="cust"><b>{{ $it['customer'] }}</b><span>{{ $it['phone'] }}</span></td>
+          <td>@if ($it['plate'])<span class="plate">{{ $it['plate'] }}</span>@else<span style="color:#9ca3af">—</span>@endif</td>
+          <td>
+            <span class="badge b-{{ $it['type'] }}">{{ ['maintain'=>'保养','inspect'=>'年检','insure'=>'保险','vaccine'=>'疫苗','wash'=>'美容','deworm'=>'驱虫','card'=>'次卡'][$it['type']] ?? $it['type'] }}</span>
+            <span style="color:#4b5563;font-size:12.5px;margin-left:6px">{{ $it['title'] }}</span>
+          </td>
+          <td class="duecell">{{ !empty($it['nodue']) ? '—' : $it['due'] }}</td>
+          <td class="days {{ $it['days_left'] < 0 ? 'od' : ($it['days_left'] <= 7 ? 'soon' : 'ok') }}">
+            @if (!empty($it['nodue']))
+              <span style="color:#4b5563;font-weight:600">次数不足</span>
+            @elseif ($it['days_left'] < 0)
+              逾期 {{ abs($it['days_left']) }} 天
+            @elseif ($it['days_left'] === 0)
+              今天
+            @else
+              {{ $it['days_left'] }} 天
+            @endif
+          </td>
+          <td style="font-size:12.5px;color:#4b5563">
+            {{ $it['channel'] === 'subscribe+sms' ? '订阅消息 + 短信' : '订阅消息' }}
+          </td>
+          <td>
+            @if ($it['sent_today'])
+              <span class="sent">已发</span>
+            @else
+              <span class="unsent">未发</span>
+            @endif
+          </td>
+          <td>
+            <form class="inline" method="post" action="/due/send">
+              @csrf
+              <input type="hidden" name="customer_id" value="{{ $it['customer_id'] }}">
+              <input type="hidden" name="type" value="{{ $it['type'] }}">
+              <input type="hidden" name="due" value="{{ $it['due'] }}">
+              <input type="hidden" name="channel" value="{{ $it['channel'] }}">
+              <input type="hidden" name="content" value="{{ $it['title'] }}">
+              <button class="btn" type="submit">{{ $it['sent_today'] ? '再记一次' : '发提醒' }}</button>
+            </form>
+          </td>
+        </tr>
+      @endforeach
+      </tbody>
+    </table>
+    <div class="foot">
+      <div>共 {{ count($items) }} 条，最多显示 {{ min(count($items), 200) }} 条</div>
+      <div>提醒规则：保养提前 7 天；年检 45/30/7；保险 60/30/7；次卡余 1 次或到期前 15 天</div>
+    </div>
+  @endif
+</div>
+
+<div class="sub" style="margin-top:12px">
+  同客户同业务同一天只推一次；到期类提醒不占营销频控额度。短信只在 7 天档发送。
+</div>
+@endsection
+
+
+--- DueController.php ｜ 12106 字节 ｜ sha256 4211090E818F0034F9FE6D29B521D47FCBE69EF06EAE7177B833F1E9293C49DB ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Services\BizTypeService;
+use App\Services\DueService;
+use App\Services\NotifySmsService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 到期看板（PC 后台）
+ * 角色口径：staff 只看自己名下客户；mgr 看本店；owner 可切店、可看全部。
+ */
+class DueController extends Controller
+{
+    public function __construct(private DueService $due, private BizTypeService $biz) {}
+
+    public function index(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+
+        $type   = (string) $request->input('type', 'all');
+        $window = (int) $request->input('window', 30);
+        $status = (string) $request->input('status', 'all');
+
+        $items = $this->filtered($tenantId, $storeId, $user, $window, $type, $status);
+
+        $store = collect($stores)->firstWhere('id', $storeId) ?: null;
+        $profileKind = $this->biz->profileKind((string) ($store->biz_type ?? ''));
+
+        $all = $this->due->dueItems($tenantId, $storeId, $window);
+        $all = $this->scopeForStaff($all, $tenantId, $user);
+
+        $stats = [
+            'total'    => count($all),
+            'overdue'  => count(array_filter($all, fn ($i) => $i['days_left'] < 0)),
+            'within7'  => count(array_filter($all, fn ($i) => $i['days_left'] >= 0 && $i['days_left'] <= 7)),
+            'sent'     => (int) DB::table('reminder_logs')
+                            ->where('tenant_id', $tenantId)
+                            ->where('sent_at', '>=', now()->startOfDay())
+                            ->count(),
+            'by_type'  => collect($all)->groupBy('type')->map->count()->all(),
+        ];
+
+        return view('due.index', [
+            'user'     => $user,
+            'stores'   => $stores,
+            'storeId'  => $storeId,
+            'store'    => $store,
+            'profileKind' => $profileKind,
+            'items'    => $items,
+            'stats'    => $stats,
+            'type'     => $type,
+            'window'   => $window,
+            'status'   => $status,
+            'today'    => now()->toDateString(),
+            'smsStatus' => app(NotifySmsService::class)->status(),
+        ]);
+    }
+
+    public function send(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $customerId = (int) $request->input('customer_id');
+        $bizType    = (string) $request->input('type');
+        $dueDate    = (string) $request->input('due');
+        $channel    = (string) $request->input('channel', 'subscribe');
+        $content    = (string) $request->input('content', '到期提醒');
+
+        if (!$customerId || !$bizType) {
+            return back()->with('flash', ['ok' => false, 'msg' => '参数不完整']);
+        }
+
+        $inserted = DB::table('reminder_logs')->insertOrIgnore([
+            'tenant_id'   => $tenantId,
+            'customer_id' => $customerId,
+            'biz_type'    => $bizType,
+            'channel'     => $channel,
+            'biz_key'     => $dueDate,
+            'content'     => $content,
+            'result'      => 'sent',
+            'sent_at'     => now(),
+            'created_at'  => now(),
+            'updated_at'  => now(),
+        ]);
+
+        // 短信分支：仅对 channel 含 sms 的事项调通知短信；订阅分支本步维持登记，不自动推送
+        $sms = null;
+        if ($inserted && str_contains($channel, 'sms')) {
+            $sms = $this->dispatchSms($customerId, $tenantId, $bizType, $dueDate, $content, $user, $request->ip());
+        }
+
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $user->id,
+            'action' => 'reminder.send', 'object' => "customer:{$customerId}/{$bizType}",
+            'ip' => $request->ip(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        if (!$inserted) {
+            $msg = '今天已经发过这一条，跳过';
+        } elseif ($sms && $sms['result'] === 'failed') {
+            $msg = '提醒已登记，但短信发送失败：' . ($sms['msg'] ?: '请稍后重试或电话回访');
+        } elseif ($sms && $sms['result'] === 'skipped') {
+            $msg = '提醒已登记（短信未发出：' . ($sms['msg'] ?: '通道未配置') . '），可转人工回访';
+        } else {
+            $msg = '已记一条提醒，明天不会再重复推同一条';
+        }
+
+        return back()->with('flash', ['ok' => $inserted, 'msg' => $msg]);
+    }
+
+    public function batchSend(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+
+        $items = $this->filtered(
+            $tenantId,
+            $this->resolveStore($request, $user, $this->stores($user, $tenantId)),
+            $user,
+            (int) $request->input('window', 30),
+            (string) $request->input('type', 'all'),
+            'unsent'
+        );
+
+        $sent = 0;
+        $smsFailed = 0;
+        foreach (array_slice($items, 0, 50) as $it) {
+            $ins = DB::table('reminder_logs')->insertOrIgnore([
+                'tenant_id' => $tenantId, 'customer_id' => $it['customer_id'],
+                'biz_type' => $it['type'], 'channel' => $it['channel'],
+                'biz_key' => $it['due'], 'content' => $it['title'],
+                'result' => 'sent', 'sent_at' => now(),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $sent += $ins ? 1 : 0;
+
+            if ($ins && str_contains((string) $it['channel'], 'sms')) {
+                $sms = $this->dispatchSms($it['customer_id'], $tenantId, $it['type'], $it['due'], $it['title'], $user, $request->ip());
+                if ($sms['result'] === 'failed') {
+                    $smsFailed++;
+                }
+            }
+        }
+
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $user->id,
+            'action' => 'reminder.batch', 'object' => 'count:' . $sent,
+            'ip' => $request->ip(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $msg = "已批量登记 {$sent} 条提醒（单次上限 50 条）";
+        if ($smsFailed > 0) {
+            $msg .= "；其中 {$smsFailed} 条短信发送失败，可转人工回访";
+        }
+
+        return back()->with('flash', ['ok' => true, 'msg' => $msg]);
+    }
+
+    public function export(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $storeId = $this->resolveStore($request, $user, $this->stores($user, $tenantId));
+
+        $items = $this->filtered($tenantId, $storeId, $user, (int) $request->input('window', 30),
+            (string) $request->input('type', 'all'), (string) $request->input('status', 'all'));
+
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $user->id,
+            'action' => 'due.export', 'object' => 'count:' . count($items),
+            'ip' => $request->ip(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $csv = "\xEF\xBB\xBF";
+        $csv .= "导出人,{$user->name},导出时间," . now()->toDateTimeString() . ",仅供门店内部使用\n";
+        $csv .= "客户,手机号,车辆/宠物,事项,到期日,剩余天数,渠道,今日是否已发\n";
+        foreach ($items as $it) {
+            $csv .= implode(',', [
+                $it['customer'], "\t" . $it['phone'], (string) $it['plate'], $it['title'],
+                $it['due'], $it['days_left'], $it['channel'], $it['sent_today'] ? '已发' : '未发',
+            ]) . "\n";
+        }
+
+        return response($csv, 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="due-' . now()->format('Ymd') . '.csv"',
+        ]);
+    }
+
+    // ---------- 内部 ----------
+
+    /** 对一条提醒调通知短信，并把结果回写 reminder_logs；失败不抛、不阻断批量 */
+    private function dispatchSms(int $customerId, int $tenantId, string $bizType, string $bizKey, string $content, object $user, ?string $ip): array
+    {
+        $customer = DB::table('customers')->where('id', $customerId)->where('tenant_id', $tenantId)->first();
+        if (!$customer) {
+            return ['result' => 'skipped', 'msg' => '客户不存在', 'provider_code' => ''];
+        }
+
+        $res = app(NotifySmsService::class)->send($customer, 'due', $bizKey, $content);
+
+        DB::table('reminder_logs')
+            ->where('tenant_id', $tenantId)
+            ->where('customer_id', $customerId)
+            ->where('biz_type', $bizType)
+            ->where('biz_key', $bizKey)
+            ->update([
+                'result' => $res['result'],
+                'sent_at' => $res['result'] === 'sent' ? now() : null,
+                'updated_at' => now(),
+            ]);
+
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $user->id,
+            'action' => 'notify.sms',
+            'object' => "customer:{$customerId}/{$bizType}:{$res['result']}",
+            'ip' => $ip, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return $res;
+    }
+
+    private function ctx(Request $request): array
+    {
+        $user = $request->attributes->get('user');
+        return [$user, (int) $user->tenant_id];
+    }
+
+    private function stores(object $user, int $tenantId): array
+    {
+        $q = DB::table('stores')->where('tenant_id', $tenantId);
+        if ($user->role !== 'owner') {
+            $q->where('id', $user->store_id);
+        }
+        return $q->get()->toArray();
+    }
+
+    private function resolveStore(Request $request, object $user, array $stores): ?int
+    {
+        if ($user->role !== 'owner') {
+            return (int) $user->store_id;
+        }
+        $sid = (int) $request->input('store', 0);
+        if (!$sid) {
+            return (int) ($stores[0]->id ?? 0);
+        }
+        foreach ($stores as $s) {
+            if ((int) $s->id === $sid) {
+                return $sid;
+            }
+        }
+        return (int) ($stores[0]->id ?? 0);
+    }
+
+    /** staff 只见自己名下客户 */
+    private function scopeForStaff(array $items, int $tenantId, object $user): array
+    {
+        if ($user->role !== 'staff') {
+            return $items;
+        }
+        $mine = DB::table('customers')->where('tenant_id', $tenantId)
+            ->where('owner_user_id', $user->id)->pluck('id')->all();
+        return array_values(array_filter($items, fn ($i) => in_array($i['customer_id'], $mine, true)));
+    }
+
+    /** 套用筛选并补“今日已发”标记 */
+    private function filtered(int $tenantId, ?int $storeId, object $user, int $window, string $type, string $status): array
+    {
+        $items = $this->scopeForStaff($this->due->dueItems($tenantId, $storeId, $window), $tenantId, $user);
+
+        if ($type !== 'all') {
+            $items = array_values(array_filter($items, fn ($i) => $i['type'] === $type));
+        }
+
+        $sentToday = DB::table('reminder_logs')
+            ->where('tenant_id', $tenantId)
+            ->where('sent_at', '>=', now()->startOfDay())
+            ->get(['customer_id', 'biz_type'])
+            ->map(fn ($r) => $r->customer_id . ':' . $r->biz_type)->all();
+
+        foreach ($items as &$it) {
+            $it['sent_today'] = in_array($it['customer_id'] . ':' . $it['type'], $sentToday, true);
+        }
+        unset($it);
+
+        if ($status === 'unsent') {
+            $items = array_values(array_filter($items, fn ($i) => !$i['sent_today']));
+        } elseif ($status === 'sent') {
+            $items = array_values(array_filter($items, fn ($i) => $i['sent_today']));
+        }
+
+        // 逾期排最前，其次按剩余天数
+        usort($items, function ($a, $b) {
+            $ao = $a['days_left'] < 0 ? 1 : 0;
+            $bo = $b['days_left'] < 0 ? 1 : 0;
+            return [$bo, $a['days_left']] <=> [$ao, $b['days_left']];
+        });
+
+        return $items;
+    }
+}
+
+
+--- NotifySmsService.php ｜ 7446 字节 ｜ sha256 C92766A8241B754E668C16D8582EFB7FB94394C2646354DE389DDD859717C74A ---
+<?php
+
+namespace App\Services;
+
+use App\Services\Sms\SmsChannel;
+use App\Support\Phone;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * 通知短信服务（到期提醒 / 服务通知）。
+ *
+ * 与验证码（SmsCodeService）分入口、分日志：本类只发正文通知短信。
+ *  - kind：due 到期提醒 / service 服务通知；promo 营销召回本期不开放入口。
+ *  - 通道未配置、号码缺失、时段外、超条数上限 → 记 skipped，不抛 503、不阻断提醒登记。
+ *  - 发送结果落 sms_notify_logs；失败只记服务商错误码与截断原因，不落明文手机号以外敏感信息。
+ *  - 不做群发、不做后台定时主动推送；由门店在后台逐条/逐批人工触发。
+ */
+class NotifySmsService
+{
+    private const KINDS = ['due', 'service'];
+
+    public function channel(): SmsChannel
+    {
+        return app(SmsChannel::class);
+    }
+
+    /** 通知通道是否配置齐全（后台只读状态用） */
+    public function ready(): bool
+    {
+        return $this->channel()->readyForNotify();
+    }
+
+    /** 后台只读通道状态：不回显任何密钥 */
+    public function status(): array
+    {
+        $driver = $this->channel()->driver();
+        $ready = $this->ready();
+
+        return [
+            'driver' => $driver,
+            'ready' => $ready,
+            'label' => $driver === 'none'
+                ? '未配置短信通道（提醒转人工回访）'
+                : ($ready ? '短信通道已配置' : '短信通道配置不完整'),
+        ];
+    }
+
+    /**
+     * 发一条通知短信。
+     *
+     * @param object|array|null $customer 客户行（含 id/tenant_id/store_id/name/phone）
+     * @param string $kind due / service
+     * @param string $bizKey 去重键，对齐 reminder_logs.biz_key
+     * @param string $body 通知正文（凯信通纯文本直用；阿里云走模板变量，正文仅兜底留档）
+     * @param array<string,string> $params 阿里云模板变量
+     * @return array{result:string, msg:string, provider_code:string}
+     */
+    public function send($customer, string $kind, string $bizKey, string $body, array $params = []): array
+    {
+        $tenantId = (int) ($this->val($customer, 'tenant_id') ?? 0);
+        $storeId = $this->val($customer, 'store_id') !== null ? (int) $this->val($customer, 'store_id') : null;
+        $customerId = $this->val($customer, 'id') !== null ? (int) $this->val($customer, 'id') : null;
+        $phone = Phone::of($customer);
+
+        $base = [
+            'tenant_id' => $tenantId,
+            'store_id' => $storeId,
+            'customer_id' => $customerId,
+            'phone_hash' => $phone ? Phone::hash($phone) : null,
+            'kind' => in_array($kind, self::KINDS, true) ? $kind : 'service',
+            'biz_key' => $bizKey,
+            'channel' => $this->channel()->driver(),
+            'body' => mb_substr((string) $body, 0, 500),
+        ];
+
+        // 1) 场景白名单：promo 等未开放入口直接跳过
+        if (!in_array($kind, self::KINDS, true)) {
+            return $this->log($base, 'skipped', '未开放的通知类型', null);
+        }
+
+        // 2) 号码缺失：不占发送额度，记 skipped，提示门店补录
+        if (!Phone::valid($phone)) {
+            return $this->log($base, 'skipped', '手机号缺失或格式不对，请门店补录', null);
+        }
+
+        // 3) 发送时段窗口（默认 09:00–20:00，Asia/Shanghai），窗口外不发
+        if (!$this->inWindow()) {
+            return $this->log($base, 'skipped', '当前不在允许发送时段（09:00–20:00）', null);
+        }
+
+        // 4) 同客户同类型同去重键当天已成功发送过，不重复发
+        $already = DB::table('sms_notify_logs')
+            ->where('tenant_id', $tenantId)
+            ->where('customer_id', $customerId)
+            ->where('kind', $kind)
+            ->where('biz_key', $bizKey)
+            ->where('result', 'sent')
+            ->where('sent_at', '>=', now()->startOfDay())
+            ->exists();
+        if ($already) {
+            return $this->log($base, 'skipped', '今天已对该事项发送过短信', null);
+        }
+
+        // 4.1) 单会员单类型当天已成功发送条数达上限（默认 ≤3），不再发；非建档号码不占计数
+        if ($customerId !== null) {
+            $maxPerCycle = (int) config('member.sms.notify.max_per_cycle', 3);
+            $sentCount = DB::table('sms_notify_logs')
+                ->where('tenant_id', $tenantId)
+                ->where('customer_id', $customerId)
+                ->where('kind', $kind)
+                ->where('result', 'sent')
+                ->where('sent_at', '>=', now()->startOfDay())
+                ->count();
+            if ($maxPerCycle > 0 && $sentCount >= $maxPerCycle) {
+                return $this->log($base, 'skipped', "当日提醒短信已达上限（{$maxPerCycle} 条），可转人工回访", null);
+            }
+        }
+
+        // 5) 通道未就绪：降级 skipped，不阻断提醒登记
+        if (!$this->ready()) {
+            return $this->log($base, 'skipped', '短信通道未配置，提醒转人工回访', null);
+        }
+
+        // 6) 通道发送
+        $res = match ($this->channel()->driver()) {
+            'aliyun' => $this->channel()->sendAliyun(
+                $phone,
+                (string) config('member.sms.template_notify'),
+                $params ?: ['content' => mb_substr((string) $body, 0, 200)]
+            ),
+            'kaixintong' => $this->channel()->sendKaixintong($phone, (string) $body),
+            default => ['ok' => false, 'provider_code' => 'no_driver', 'error' => '通道未接入'],
+        };
+
+        if ($res['ok']) {
+            return $this->log($base, 'sent', '已发送', $res['provider_code']);
+        }
+
+        return $this->log($base, 'failed', $res['error'] ?: $res['provider_code'], $res['provider_code']);
+    }
+
+    /** 是否在允许发送时段内 */
+    private function inWindow(): bool
+    {
+        $start = (int) config('member.sms.notify.window_start', 9);
+        $end = (int) config('member.sms.notify.window_end', 20);
+        $hour = (int) now()->hour;
+
+        return $hour >= $start && $hour < $end;
+    }
+
+    /**
+     * 落一条发送日志。
+     * @return array{result:string, msg:string, provider_code:string}
+     */
+    private function log(array $base, string $result, string $error, ?string $code): array
+    {
+        DB::table('sms_notify_logs')->insert([
+            ...$base,
+            'result' => $result,
+            'provider_code' => $code,
+            'error' => mb_substr($error, 0, 120),
+            'sent_at' => $result === 'sent' ? now() : null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        if ($result === 'failed') {
+            Log::warning('notify sms failed', [
+                'kind' => $base['kind'], 'channel' => $base['channel'], 'code' => $code,
+            ]);
+        }
+
+        return ['result' => $result, 'msg' => $error, 'provider_code' => (string) ($code ?? '')];
+    }
+
+    /** 取对象/数组字段 */
+    private function val($customer, string $key): mixed
+    {
+        if ($customer === null) {
+            return null;
+        }
+        if (is_array($customer)) {
+            return $customer[$key] ?? null;
+        }
+
+        return $customer->{$key} ?? null;
+    }
+}
+
+
+--- routes__web.php ｜ 13297 字节 ｜ sha256 527D5FE71F886899CB48FC19A62B5EDA95FE509BA08BD163C93AB02A597E306B ---
+<?php
+
+use App\Http\Controllers\Web\CardsController;
+use App\Http\Controllers\Web\CouponController;
+use App\Http\Controllers\Web\CustomerController;
+use App\Http\Controllers\Web\DeletionController;
+use App\Http\Controllers\Web\DueController;
+use App\Http\Controllers\Web\FeedController;
+use App\Http\Controllers\Web\StoreController;
+use App\Http\Controllers\Web\SubscriptionController;
+use App\Http\Controllers\Web\GroupProductController;
+use App\Http\Controllers\Web\GroupCampaignController;
+use App\Http\Controllers\Web\GroupOrderController;
+use App\Http\Controllers\Web\GroupSettlementController;
+use App\Http\Controllers\Web\ItemController;
+use App\Http\Controllers\Web\LoginController;
+use App\Http\Controllers\Web\MaterialController;
+use App\Http\Controllers\Web\MemberServiceController;
+use App\Http\Controllers\Web\OfferController;
+use App\Http\Controllers\Web\OrderController;
+use App\Http\Controllers\Web\PointController;
+use App\Http\Controllers\Web\SlotController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| PC 后台（Blade）：到期看板 + 客户档案 + 工单
+*/
+
+Route::get('/login', [LoginController::class, 'form'])->name('login');
+Route::post('/login', [LoginController::class, 'login']);
+Route::get('/logout', [LoginController::class, 'logout']);
+
+Route::middleware('web_admin')->group(function () {
+    Route::get('/', [DueController::class, 'index']);
+    Route::get('/due', [DueController::class, 'index'])->name('due.index');
+    Route::post('/due/send', [DueController::class, 'send'])->name('due.send')->middleware('role:owner,mgr');
+    Route::post('/due/batch-send', [DueController::class, 'batchSend'])->name('due.batch')->middleware('role:owner,mgr');
+    Route::get('/due/export', [DueController::class, 'export'])->name('due.export');
+
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+    Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+    Route::get('/customers/export', [CustomerController::class, 'export'])->name('customers.export');
+    Route::get('/customers/{id}', [CustomerController::class, 'show'])->whereNumber('id')->name('customers.show');
+    Route::post('/customers/{id}/phone', [CustomerController::class, 'revealPhone'])->whereNumber('id');
+
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create');
+    Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+    Route::post('/orders/{id}/void', [OrderController::class, 'void'])->whereNumber('id')->name('orders.void');
+    Route::get('/orders/{id}', [OrderController::class, 'show'])->whereNumber('id')->name('orders.show');
+
+    Route::get('/items', [ItemController::class, 'index'])->name('items.index');
+    Route::post('/items', [ItemController::class, 'store'])->name('items.store')->middleware('role:owner,mgr');
+    Route::post('/items/{id}', [ItemController::class, 'update'])->whereNumber('id')->name('items.update')->middleware('role:owner,mgr');
+    Route::post('/items/{id}/toggle', [ItemController::class, 'toggle'])->whereNumber('id')->name('items.toggle')->middleware('role:owner,mgr');
+
+    Route::get('/slots', [SlotController::class, 'index'])->name('slots.index');
+    Route::post('/slots', [SlotController::class, 'store'])->name('slots.store')->middleware('role:owner,mgr');
+    Route::post('/slots/{id}', [SlotController::class, 'update'])->whereNumber('id')->name('slots.update')->middleware('role:owner,mgr');
+    Route::post('/slots/{id}/toggle', [SlotController::class, 'toggle'])->whereNumber('id')->name('slots.toggle')->middleware('role:owner,mgr');
+
+    // 营销素材/文案库：index 只读可达（staff 引用）；写操作限 owner/mgr
+    Route::get('/materials', [MaterialController::class, 'index'])->name('materials.index');
+    Route::post('/materials', [MaterialController::class, 'store'])->name('materials.store')->middleware('role:owner,mgr');
+    Route::post('/materials/{id}', [MaterialController::class, 'update'])->whereNumber('id')->name('materials.update')->middleware('role:owner,mgr');
+    Route::post('/materials/{id}/toggle', [MaterialController::class, 'toggle'])->whereNumber('id')->name('materials.toggle')->middleware('role:owner,mgr');
+    Route::post('/materials/{id}/copy', [MaterialController::class, 'copy'])->whereNumber('id')->name('materials.copy')->middleware('role:owner,mgr');
+
+    // 信息线遗留 Feed：仅门店角色 owner/mgr 可达，不挂平台 operator；控制器内部逻辑保留未改
+    Route::get('/feed', [FeedController::class, 'index'])->name('feed.index')->middleware('role:owner,mgr');
+    Route::get('/feed/farms', [FeedController::class, 'farms'])->name('feed.farms')->middleware('role:owner,mgr');
+    Route::post('/feed/farms/{id}/approve', [FeedController::class, 'farmApprove'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/farms/{id}/reject', [FeedController::class, 'farmReject'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/{id}/offline', [FeedController::class, 'offline'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/{id}/restore', [FeedController::class, 'restore'])->whereNumber('id')->middleware('role:owner,mgr');
+
+    Route::get('/members', [MemberServiceController::class, 'index'])->name('members.index');
+    Route::get('/member-deletions', [DeletionController::class, 'index'])->name('member-deletions.index');
+    Route::post('/member-deletions/{id}', [DeletionController::class, 'handle'])->whereNumber('id');
+    Route::get('/members/pets/create', [MemberServiceController::class, 'petCreate'])->name('members.pets.create');
+    Route::post('/members/pets', [MemberServiceController::class, 'petStore'])->name('members.pets.store');
+    Route::post('/members/appointments/{id}/status', [MemberServiceController::class, 'appointmentStatus'])->whereNumber('id');
+    Route::post('/members/applies/{id}/status', [MemberServiceController::class, 'applyStatus'])->whereNumber('id');
+
+    Route::get('/points', [PointController::class, 'index'])->name('points.index');
+    Route::post('/points/adjust', [PointController::class, 'adjust'])->name('points.adjust');
+    Route::post('/points/rule', [PointController::class, 'updateRule'])->name('points.rule');
+    Route::post('/points/levels', [PointController::class, 'levelStore'])->name('points.level.store');
+    Route::post('/points/levels/{id}', [PointController::class, 'levelUpdate'])->whereNumber('id')->name('points.level.update');
+    Route::post('/points/levels/{id}/toggle', [PointController::class, 'levelToggle'])->whereNumber('id')->name('points.level.toggle');
+
+    Route::get('/coupons', [CouponController::class, 'index'])->name('coupons.index');
+    Route::post('/coupons', [CouponController::class, 'store'])->name('coupons.store');
+    Route::post('/coupons/{id}/use', [CouponController::class, 'markUsed'])->whereNumber('id')->name('coupons.use');
+    Route::get('/coupons/templates', [CouponController::class, 'templates'])->name('coupons.templates');
+    Route::post('/coupons/templates', [CouponController::class, 'templateStore'])->name('coupons.templates.store');
+    Route::post('/coupons/templates/{id}', [CouponController::class, 'templateUpdate'])->whereNumber('id')->name('coupons.templates.update');
+    Route::post('/coupons/templates/{id}/toggle', [CouponController::class, 'templateToggle'])->whereNumber('id')->name('coupons.templates.toggle');
+
+    Route::get('/cards', [CardsController::class, 'index'])->name('cards.index');
+    Route::get('/cards/create', [CardsController::class, 'create'])->name('cards.create');
+    Route::get('/cards/templates', [CardsController::class, 'templates'])->name('cards.templates');
+    Route::post('/cards', [CardsController::class, 'store'])->name('cards.store');
+    Route::post('/cards/templates', [CardsController::class, 'templateStore'])->name('cards.templates.store');
+    Route::post('/cards/templates/{id}', [CardsController::class, 'templateUpdate'])->whereNumber('id')->name('cards.templates.update');
+    Route::post('/cards/templates/{id}/toggle', [CardsController::class, 'templateToggle'])->whereNumber('id')->name('cards.templates.toggle');
+    Route::post('/cards/{id}/use', [CardsController::class, 'useTimes'])->whereNumber('id');
+    Route::post('/cards/{id}/recharge', [CardsController::class, 'recharge'])->whereNumber('id');
+    Route::get('/cards/{id}', [CardsController::class, 'show'])->whereNumber('id')->name('cards.show');
+
+    Route::get('/offers', [OfferController::class, 'index'])->name('offers.index');
+    Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
+    Route::get('/offers/kf', [OfferController::class, 'kfIndex'])->name('offers.kf');
+    Route::post('/offers/kf', [OfferController::class, 'kfStore']);
+    Route::post('/offers/kf/contact', [OfferController::class, 'kfBindContact']);
+    Route::post('/offers/kf/link', [OfferController::class, 'kfLink']);
+    Route::post('/offers/kf/{id}/toggle', [OfferController::class, 'kfToggle'])->whereNumber('id');
+    Route::get('/offers/{id}/edit', [OfferController::class, 'edit'])->whereNumber('id')->name('offers.edit');
+    Route::post('/offers/{id}/update', [OfferController::class, 'update'])->whereNumber('id');
+    Route::post('/offers/{id}/publish', [OfferController::class, 'publish'])->whereNumber('id');
+    Route::post('/offers/{id}/reject', [OfferController::class, 'reject'])->whereNumber('id');
+    Route::post('/offers/{id}/close', [OfferController::class, 'close'])->whereNumber('id');
+
+    // 团购（谷粒团购）
+    Route::get('/group/products', [GroupProductController::class, 'index'])->name('group.products');
+    Route::post('/group/products', [GroupProductController::class, 'store']);
+    Route::post('/group/products/{id}/update', [GroupProductController::class, 'update'])->whereNumber('id');
+    Route::post('/group/products/{id}/toggle', [GroupProductController::class, 'toggle'])->whereNumber('id');
+    Route::post('/group/products/{id}/delete', [GroupProductController::class, 'destroy'])->whereNumber('id');
+
+    // 团购活动（平台发 + 门店自主开团审核）
+    Route::get('/group/campaigns', [GroupCampaignController::class, 'index'])->name('group.campaigns');
+    Route::post('/group/campaigns', [GroupCampaignController::class, 'store']);
+    Route::post('/group/campaigns/{id}/review', [GroupCampaignController::class, 'review'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/settle', [GroupCampaignController::class, 'settle'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/close', [GroupCampaignController::class, 'close'])->whereNumber('id')->middleware('role:operator');
+
+    // 团购订单 / 提货清单
+    Route::get('/group/orders', [GroupOrderController::class, 'index'])->name('group.orders');
+    Route::get('/group/orders/print', [GroupOrderController::class, 'printDelivery'])->name('group.orders.print');
+    Route::post('/group/orders/{id}/pickup', [GroupOrderController::class, 'pickup'])->whereNumber('id');
+    Route::post('/group/orders/{id}/refund', [GroupOrderController::class, 'refund'])->whereNumber('id')->middleware('role:operator');
+
+    // 佣金结算（推广服务费）
+    Route::get('/group/settlements', [GroupSettlementController::class, 'index'])->name('group.settlements');
+    Route::post('/group/settlements', [GroupSettlementController::class, 'generate'])->middleware('role:operator');
+    Route::post('/group/settlements/{id}/confirm', [GroupSettlementController::class, 'confirm'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/settlements/{id}/pay', [GroupSettlementController::class, 'pay'])->whereNumber('id')->middleware('role:operator');
+
+    Route::get('/stores', [StoreController::class, 'index'])->name('stores.index');
+    Route::post('/stores', [StoreController::class, 'store'])->middleware('role:operator');
+    Route::post('/stores/import', [StoreController::class, 'import'])->middleware('role:operator');
+    Route::post('/stores/{id}/group', [StoreController::class, 'groupSettings'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/stores/{id}/features', [StoreController::class, 'updateFeatures'])->whereNumber('id')->middleware('role:operator');
+
+    // 套餐与订阅台账（平台 operator 写；门店角色只读本店租户占用）
+    Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
+    Route::post('/subscriptions', [SubscriptionController::class, 'store'])->middleware('role:operator');
+    Route::post('/subscriptions/{id}/renew', [SubscriptionController::class, 'renew'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/subscriptions/{id}/pause', [SubscriptionController::class, 'pause'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/subscriptions/{id}/invoice', [SubscriptionController::class, 'invoice'])->whereNumber('id')->middleware('role:operator');
+});
+
+
+--- SmsChannel.php ｜ 6400 字节 ｜ sha256 79749BCCE5733BF599C1E3D6218E71F6F55912AF6B9B1AC6A46DC8C21ECFB0FD ---
+<?php
+
+namespace App\Services\Sms;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * 短信通道客户端（可插拔）。
+ *
+ * 验证码入口（SmsCodeService）与通知入口（NotifySmsService）共用同一套 driver 判定、
+ * 签名、超时与错误码记录；本类只负责「按 driver 把一条内容发出去」，不做频控、
+ * 去重、模板拼装与日志落库，那些由上层服务各自负责。
+ *
+ * driver：none / aliyun / kaixintong。
+ * 统一返回 ['ok' => bool, 'provider_code' => string, 'error' => string]，
+ * 不在本类抛异常；是否抛错由调用方按场景决定（验证码失败维持抛错旧行为）。
+ */
+class SmsChannel
+{
+    /** @var array<string, mixed> */
+    private array $cfg;
+
+    public function __construct()
+    {
+        $this->cfg = (array) config('member.sms', []);
+    }
+
+    public function driver(): string
+    {
+        return (string) ($this->cfg['driver'] ?? 'none');
+    }
+
+    /** 验证码通道是否配置齐全 */
+    public function readyForCode(): bool
+    {
+        return match ($this->driver()) {
+            'aliyun' => !empty($this->cfg['aliyun']['key']) && !empty($this->cfg['aliyun']['secret'])
+                && !empty($this->cfg['sign_name']) && !empty($this->cfg['template_login']),
+            'kaixintong' => !empty($this->cfg['kaixintong']['endpoint']) && !empty($this->cfg['kaixintong']['user'])
+                && !empty($this->cfg['kaixintong']['pass']),
+            default => false,
+        };
+    }
+
+    /** 通知短信通道是否配置齐全（通知模板位独立于验证码模板） */
+    public function readyForNotify(): bool
+    {
+        return match ($this->driver()) {
+            'aliyun' => !empty($this->cfg['aliyun']['key']) && !empty($this->cfg['aliyun']['secret'])
+                && !empty($this->cfg['sign_name']) && !empty($this->cfg['template_notify']),
+            'kaixintong' => !empty($this->cfg['kaixintong']['endpoint']) && !empty($this->cfg['kaixintong']['user'])
+                && !empty($this->cfg['kaixintong']['pass']),
+            default => false,
+        };
+    }
+
+    /**
+     * 发一条阿里云模板短信（验证码或通知通用）。
+     * @param array<string, string> $params 模板变量
+     * @return array{ok:bool, provider_code:string, error:string}
+     */
+    public function sendAliyun(string $phone, string $templateCode, array $params): array
+    {
+        $cfg = (array) ($this->cfg['aliyun'] ?? []);
+        $region = (string) ($cfg['region'] ?? 'cn-hangzhou');
+
+        $params = [
+            'AccessKeyId' => (string) ($cfg['key'] ?? ''),
+            'Action' => 'SendSms',
+            'Format' => 'JSON',
+            'PhoneNumbers' => $phone,
+            'RegionId' => $region,
+            'SignName' => (string) $this->cfg['sign_name'],
+            'SignatureMethod' => 'HMAC-SHA1',
+            'SignatureNonce' => bin2hex(random_bytes(16)),
+            'SignatureVersion' => '1.0',
+            'TemplateCode' => $templateCode,
+            'TemplateParam' => json_encode($params, JSON_UNESCAPED_UNICODE),
+            'Timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+            'Version' => '2017-05-25',
+        ];
+        ksort($params);
+
+        $canonical = [];
+        foreach ($params as $k => $v) {
+            $canonical[] = $this->percentEncode($k) . '=' . $this->percentEncode((string) $v);
+        }
+        $query = implode('&', $canonical);
+        $stringToSign = 'GET&%2F&' . $this->percentEncode($query);
+        $signature = base64_encode(hash_hmac('sha1', $stringToSign, (string) ($cfg['secret'] ?? '') . '&', true));
+        $url = rtrim((string) ($cfg['endpoint'] ?? 'https://dysmsapi.aliyuncs.com'), '/')
+            . '/?Signature=' . $this->percentEncode($signature) . '&' . $query;
+
+        try {
+            $res = Http::timeout(8)->get($url)->json();
+        } catch (\Throwable $e) {
+            Log::warning('sms aliyun http error', ['error' => mb_substr($e->getMessage(), 0, 120)]);
+
+            return ['ok' => false, 'provider_code' => 'http_error', 'error' => mb_substr($e->getMessage(), 0, 120)];
+        }
+
+        $code = (string) ($res['Code'] ?? 'no_code');
+        if ($code === 'OK') {
+            return ['ok' => true, 'provider_code' => 'OK', 'error' => ''];
+        }
+
+        $message = (string) ($res['Message'] ?? '未知错误');
+        Log::warning('sms aliyun failed', ['code' => $code, 'message' => mb_substr($message, 0, 80)]);
+
+        return ['ok' => false, 'provider_code' => $code, 'error' => mb_substr($message, 0, 120)];
+    }
+
+    /**
+     * 发一条凯信通纯文本短信（验证码或通知通用）。
+     * @return array{ok:bool, provider_code:string, error:string}
+     */
+    public function sendKaixintong(string $phone, string $text, ?string $sign = null): array
+    {
+        $cfg = (array) ($this->cfg['kaixintong'] ?? []);
+        $query = [
+            'user' => (string) ($cfg['user'] ?? ''),
+            'pass' => (string) ($cfg['pass'] ?? ''),
+            'mobile' => $phone,
+            'content' => $text,
+        ];
+        if ($sign !== null && $sign !== '') {
+            $query['sign'] = $sign;
+        } elseif (!empty($cfg['sign'])) {
+            $query['sign'] = (string) $cfg['sign'];
+        }
+        if (!empty($cfg['extra']) && is_array($cfg['extra'])) {
+            $query += $cfg['extra'];
+        }
+
+        try {
+            $body = Http::timeout(8)->get((string) $cfg['endpoint'], $query)->body();
+        } catch (\Throwable $e) {
+            Log::warning('sms kaixintong http error', ['error' => mb_substr($e->getMessage(), 0, 120)]);
+
+            return ['ok' => false, 'provider_code' => 'http_error', 'error' => mb_substr($e->getMessage(), 0, 120)];
+        }
+
+        $trim = strtolower(trim($body));
+        $ok = $trim === 'success' || $trim === '0' || ctype_digit($trim);
+        if (!$ok) {
+            Log::warning('sms kaixintong failed', ['body' => mb_substr($trim, 0, 40)]);
+        }
+
+        return $ok
+            ? ['ok' => true, 'provider_code' => $trim === '' ? 'success' : $trim, 'error' => '']
+            : ['ok' => false, 'provider_code' => 'non_success', 'error' => mb_substr($trim, 0, 120)];
+    }
+
+    private function percentEncode(string $s): string
+    {
+        $s = rawurlencode($s);
+
+        return str_replace(['+', '*', '%7E'], ['%20', '%2A', '~'], $s);
+    }
+}
+
+
+--- SmsCodeService.php ｜ 6969 字节 ｜ sha256 EAE6122ECAF1A0AC6E5C16AFBE586968CB26A02932347AF9B37548EFB776235F ---
+<?php
+
+namespace App\Services;
+
+use App\Services\Sms\SmsChannel;
+use App\Support\Phone;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * 会员验证码
+ * 口径：
+ *  - 6 位随机，5 分钟有效，一次性使用，最多试 5 次
+ *  - 同一手机号 60 秒内不能重复发，每小时最多 5 条；同一 IP 每小时最多 20 条
+ *  - 只存 hash，不落明文；日志永不打印验证码
+ *  - 生产没有短信通道时 send() 直接抛异常 → 接口返回 503，绝不回退固定码
+ *  - 通道签名/HTTP 实现复用 SmsChannel；本类只管验证码频控、落库与校验
+ *  - 本地演示：APP_ENV=local/testing 且 MEMBER_DEV_LOGIN=1 时把验证码回给前端
+ */
+class SmsCodeService
+{
+    public function devMode(): bool
+    {
+        return in_array(app()->environment(), ['local', 'testing'], true)
+            && (bool) config('member.dev_login');
+    }
+
+    public function providerReady(): bool
+    {
+        return app(SmsChannel::class)->readyForCode();
+    }
+
+    /**
+     * 发一条验证码
+     * @return array{ok:bool,msg:string,dev_code:?string}
+     */
+    public function send(string $phone, string $scene, ?string $ip = null): array
+    {
+        $phone = Phone::normalize($phone);
+        if (!Phone::valid($phone)) {
+            return ['ok' => false, 'msg' => '手机号格式不对', 'dev_code' => null];
+        }
+        if ($this->devMode()) {
+            // 演示模式：不依赖外部通道
+        } elseif (!$this->providerReady()) {
+            Log::warning('sms provider not configured', ['scene' => $scene]);
+
+            return ['ok' => false, 'msg' => '短信通道未配置，暂时无法发送验证码，请联系门店', 'dev_code' => null];
+        }
+
+        $cfg = config('member.sms');
+        $phoneHash = Phone::hash($phone);
+
+        // 60 秒重发限制
+        $last = DB::table('member_verify_codes')->where('phone_hash', $phoneHash)
+            ->where('scene', $scene)->orderByDesc('id')->first();
+        if ($last && now()->diffInSeconds($last->created_at) < (int) $cfg['resend_seconds']) {
+            $wait = (int) $cfg['resend_seconds'] - (int) now()->diffInSeconds($last->created_at);
+
+            return ['ok' => false, 'msg' => '发得太快了，' . max(1, $wait) . ' 秒后再试', 'dev_code' => null];
+        }
+
+        $hourAgo = now()->subHour();
+        $phoneCount = DB::table('member_verify_codes')->where('phone_hash', $phoneHash)
+            ->where('created_at', '>=', $hourAgo)->count();
+        if ($phoneCount >= (int) $cfg['max_per_hour_phone']) {
+            return ['ok' => false, 'msg' => '这个号码今天收得太多了，一小时后再试', 'dev_code' => null];
+        }
+        if ($ip) {
+            $ipCount = DB::table('member_verify_codes')->where('ip', $ip)
+                ->where('created_at', '>=', $hourAgo)->count();
+            if ($ipCount >= (int) $cfg['max_per_hour_ip']) {
+                return ['ok' => false, 'msg' => '当前网络请求太频繁，稍后再试', 'dev_code' => null];
+            }
+        }
+
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+
+        DB::table('member_verify_codes')->insert([
+            'phone_hash' => $phoneHash,
+            'scene' => $scene,
+            'code_hash' => $this->sign($phone, $code),
+            'attempts' => 0,
+            'expires_at' => now()->addSeconds((int) $cfg['code_ttl']),
+            'ip' => $ip,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        if (!$this->devMode()) {
+            $this->deliver($phone, $code, $scene);
+        }
+
+        return [
+            'ok' => true,
+            'msg' => '验证码已发送，5 分钟内有效',
+            'dev_code' => $this->devMode() ? $code : null,
+        ];
+    }
+
+    /** 校验并消费验证码（一次性） */
+    public function verify(string $phone, string $code, string $scene): array
+    {
+        $phone = Phone::normalize($phone);
+        if (!Phone::valid($phone) || !preg_match('/^\d{6}$/', $code)) {
+            return ['ok' => false, 'msg' => '验证码格式不对'];
+        }
+
+        $phoneHash = Phone::hash($phone);
+        $row = DB::table('member_verify_codes')->where('phone_hash', $phoneHash)
+            ->where('scene', $scene)->whereNull('used_at')->orderByDesc('id')->first();
+
+        if (!$row) {
+            return ['ok' => false, 'msg' => '请先获取验证码'];
+        }
+        if (now()->greaterThan($row->expires_at)) {
+            return ['ok' => false, 'msg' => '验证码已过期，重新获取'];
+        }
+        if ((int) $row->attempts >= (int) config('member.sms.max_attempts')) {
+            DB::table('member_verify_codes')->where('id', $row->id)->update(['used_at' => now(), 'updated_at' => now()]);
+
+            return ['ok' => false, 'msg' => '试错太多次，重新获取验证码'];
+        }
+
+        if (!hash_equals($row->code_hash, $this->sign($phone, $code))) {
+            DB::table('member_verify_codes')->where('id', $row->id)->update([
+                'attempts' => (int) $row->attempts + 1, 'updated_at' => now(),
+            ]);
+
+            return ['ok' => false, 'msg' => '验证码不对'];
+        }
+
+        // 一次性消费：条件更新防止并发重复使用
+        $affected = DB::table('member_verify_codes')->where('id', $row->id)->whereNull('used_at')
+            ->update(['used_at' => now(), 'updated_at' => now()]);
+        if ($affected === 0) {
+            return ['ok' => false, 'msg' => '验证码已被使用'];
+        }
+
+        return ['ok' => true, 'msg' => 'ok'];
+    }
+
+    private function sign(string $phone, string $code): string
+    {
+        return hash_hmac('sha256', $phone . '|' . $code . '|' . config('member.sms.driver'), (string) config('app.key'));
+    }
+
+    /** 真实发送：按 driver 选通道；失败维持抛错旧行为（上层接口转 503） */
+    private function deliver(string $phone, string $code, string $scene): void
+    {
+        $channel = app(SmsChannel::class);
+        $cfg = (array) config('member.sms');
+
+        $res = match ($channel->driver()) {
+            'aliyun' => $channel->sendAliyun(
+                $phone,
+                $scene === 'login'
+                    ? (string) $cfg['template_login']
+                    : (string) ($cfg['template_other'] ?: $cfg['template_login']),
+                ['code' => $code]
+            ),
+            'kaixintong' => $channel->sendKaixintong(
+                $phone,
+                str_replace('{code}', $code, (string) ($cfg['kaixintong']['content'] ?? '您的验证码是{code}，5分钟内有效，请勿告诉他人。'))
+            ),
+            default => throw new \RuntimeException('短信通道 ' . $channel->driver() . ' 未接入'),
+        };
+
+        if (!$res['ok']) {
+            throw new \RuntimeException('短信发送失败：' . ($res['error'] ?: $res['provider_code']));
+        }
+    }
+}
+
+
+机器核验结果（taskctl 直接读文件计算，已入证据。这部分不是给你复算的）：
+（本单未配置机器核验项）
+
+判定规则：
+1) 字数、条数、标签数、地址/电话/商品名是否逐字出现、有没有价格数字——一律以上面的机器核验结果为准。不得自行复算字数，不得以字数超限/不足驳回，也不得推翻机器已判过的项。
+2) 你只判机器判不了的三类：a) 某句能否在事实源里找到依据；b) 主观承诺或夸大（如「不费事」「更稳妥」「最好」）；c) 与事实源直接矛盾。
+3) 同一批事实同一套标准，不临时加严或放宽；新增判据必须写明对应验收标准的哪一条。
+4) 机器核验已判 FAIL 的项，直接 REJECT 并引用机器结论，不要另算。
+
+只输出一行 JSON，不要解释、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

@@ -1,0 +1,70 @@
+{
+  "task_id": "GULI-GASLI-009",
+  "project_id": "GULI-GASLI",
+  "task_type": "code",
+  "title": "R2-③ 预约排班与时段容量：门店时段模板、每槽容量占位校验、后台排班日程视图",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R2-03-预约排班与时段容量-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R2-03-预约排班与时段容量-设计稿.md": "42458E4769CEDACA2D961B546ED9C942661C324CFB997208763F721BB505E93D",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "新建 appointment_slots 表：tenant_id/store_id/slot_key/slot_label/weekday(0=每天通用)/capacity/status(active/off)/sort/timestamps；门店级；owner/mgr 可新增编辑停用，staff 只读；被引用项停用不物理删除",
+    "预约占位校验：同店同日同 slot_key，pending+confirmed 计数达到 capacity 即不可约，满员明确提示不落库；done/cancel 不计入；member_appointments 补可空 slot_key 关联模板，want_slot 文本保留兼容、历史单不回填",
+    "时段粒度本步用粗槽(上午/下午/晚上)与每天通用模板；不做按星期区分、30/60 分钟时分槽、员工/工位排班、满员候补队列",
+    "后台排班视图：时段模板配置页(列表/新建/编辑/启停)；预约按日期+时段分组，每槽显示已约 x/上限 y，满员标红；既有状态流转(确认/完成/取消)、店员备注、订阅消息推送、member:sweep 逾期兜底沿用现状",
+    "权限与审计：时段模板写操作在路由层挂 role:owner,mgr 中间件，index 保留 staff 只读；审计动作为 slot.create/slot.update/slot.toggle(启停双向同动作，状态落对象描述，对齐 007/008 惯例)",
+    "API：appointmentIndex 返回可选时段与余量；appointmentStore 校验槽位 active、容量未满、日期非过去、提前 14 天上限；不接在线定金/支付",
+    "边界：积分抵扣/结算得积分/作废退积分链路不动；不做员工工位排班、跨店预约、顾客自助改约流、节假日临时关店日历、周/月复杂日历视图；不接通短信(R2-⑤)；不动信息线 Fresns，两线无互推互通；小程序端本步仅 API/表单最小适配选槽，完整顾客自助排班留二阶段；团购交易、企微 ISV、便民模块不动"
+  ],
+  "checks": [
+    {
+      "type": "json_has_keys",
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "slot_template",
+        "capacity_guard",
+        "schedule_view",
+        "permissions",
+        "boundary_respected"
+      ]
+    }
+  ],
+  "depends_on": [
+    "GULI-GASLI-008"
+  ],
+  "weight": "heavy",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-13T16:04:59+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

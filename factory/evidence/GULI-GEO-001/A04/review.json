@@ -1,0 +1,46 @@
+{
+  "task_id": "GULI-GEO-001",
+  "attempt_id": "A04",
+  "reviewer": "GPT",
+  "reviewer_model": "gpt-6.1-terra",
+  "verdict": "REJECT",
+  "reasons": [
+    "交付指纹表中的 result_from_executor.json 第 3 行为 \"hash\": null，未提供验收要求的 sha256；raw_reply.txt 同样为 null。",
+    "目标 data/geo/questions.json 虽存在且有可复算的哈希，但不在本次交付物指纹表中，无法据此确认其为 A04 交付版本；账本及交付关联证据未核实，按证据不足处理。"
+  ],
+  "checked": [
+    "2026-12-13 17:59:28 +08:00，Get-FileHash：result_from_executor.json 12613 bytes、487 行、5C7F24B64811F327A4530C9599086ABA6838BD2E01BED3C706356B063E5D348D；raw_reply.txt 8722 bytes、1 行、414922591D136CB439840401AEB3E14851945690BE18EAB1DB22ADC5A784E39B；prompt.txt 15372 bytes、217 行、88B9D3BAC0933561BEB1C5346D956FF57A6881A139F3CB12BAB0770615961995；均与派单指纹一致。",
+    "独立解析 JSON 并与 prompt.txt 草案逐条比较：三份题目均为 80 个唯一编号，四类 24/24/20/12，等级 73/3/2/2；题干、类别、等级及必填字段无差异。",
+    "目标文件 12489 bytes、493 行，文件 SHA256 为 33B0191A544E83BF5D7D0DE2A82A9B74D18483BD860290AFD38FD918C7AFEBE0；按其声明的题目规范化口径复算哈希为 2cca2d557229fa768ff11bbeb8f95bd2c954c580475be96620655a64d17dd974，与其 hash 一致。",
+    "NOT_RUN：账本完整性、目标文件与本次交付的关联、采样逻辑及其他文件是否被改动；缺少对应账本及改前基线证据。",
+    "上次 A03 因单聊位置未做实质核验而 REJECT；本次在项目群且提供 projectId，故实际核验后仍因上述证据缺口 REJECT，未改变题库判据。"
+  ],
+  "raw_reply": "{\"verdict\":\"REJECT\",\"reasons\":[\"交付指纹表中的 result_from_executor.json 第 3 行为 \\\"hash\\\": null，未提供验收要求的 sha256；raw_reply.txt 同样为 null。\",\"目标 data/geo/questions.json 虽存在且有可复算的哈希，但不在本次交付物指纹表中，无法据此确认其为 A04 交付版本；账本及交付关联证据未核实，按证据不足处理。\"],\"checked\":[\"2026-12-13 17:59:28 +08:00，Get-FileHash：result_from_executor.json 12613 bytes、487 行、5C7F24B64811F327A4530C9599086ABA6838BD2E01BED3C706356B063E5D348D；raw_reply.txt 8722 bytes、1 行、414922591D136CB439840401AEB3E14851945690BE18EAB1DB22ADC5A784E39B；prompt.txt 15372 bytes、217 行、88B9D3BAC0933561BEB1C5346D956FF57A6881A139F3CB12BAB0770615961995；均与派单指纹一致。\",\"独立解析 JSON 并与 prompt.txt 草案逐条比较：三份题目均为 80 个唯一编号，四类 24/24/20/12，等级 73/3/2/2；题干、类别、等级及必填字段无差异。\",\"目标文件 12489 bytes、493 行，文件 SHA256 为 33B0191A544E83BF5D7D0DE2A82A9B74D18483BD860290AFD38FD918C7AFEBE0；按其声明的题目规范化口径复算哈希为 2cca2d557229fa768ff11bbeb8f95bd2c954c580475be96620655a64d17dd974，与其 hash 一致。\",\"NOT_RUN：账本完整性、目标文件与本次交付的关联、采样逻辑及其他文件是否被改动；缺少对应账本及改前基线证据。\",\"上次 A03 因单聊位置未做实质核验而 REJECT；本次在项目群且提供 projectId，故实际核验后仍因上述证据缺口 REJECT，未改变题库判据。\"]}",
+  "reply_at": "2026-12-13T18:00:12+08:00",
+  "channel": "mcp-group-harvest",
+  "group": "谷粒-GEO运营",
+  "prompt_sha256": "AB905F94D0EB71FC6072988571CBEE86F70A847A1686740F2B69BF5299AE9A78",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A04\\work\\result_from_executor.json",
+      "name": "result_from_executor.json",
+      "bytes": 12613,
+      "sha256": "5C7F24B64811F327A4530C9599086ABA6838BD2E01BED3C706356B063E5D348D",
+      "mtime": "2026-12-13T17:42:07+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A04\\work\\raw_reply.txt",
+      "name": "raw_reply.txt",
+      "bytes": 8722,
+      "sha256": "414922591D136CB439840401AEB3E14851945690BE18EAB1DB22ADC5A784E39B",
+      "mtime": "2026-12-13T17:42:07+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A04\\work\\prompt.txt",
+      "name": "prompt.txt",
+      "bytes": 15372,
+      "sha256": "88B9D3BAC0933561BEB1C5346D956FF57A6881A139F3CB12BAB0770615961995",
+      "mtime": "2026-12-13T17:41:04+08:00"
+    }
+  ]
+}

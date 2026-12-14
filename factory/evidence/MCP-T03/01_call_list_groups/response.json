@@ -1,0 +1,25 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"groups\":[{\"id\":\"session-2a98d924-0841-40a0-9c68-0c1c6668be95\",\"name\":\"GULI-PILOT-001 隔离试点\",\"members\":[\"试点协调\",\"试点开发\",\"试点审查\"]}]}"
+      }
+    ],
+    "structuredContent": {
+      "groups": [
+        {
+          "id": "session-2a98d924-0841-40a0-9c68-0c1c6668be95",
+          "name": "GULI-PILOT-001 隔离试点",
+          "members": [
+            "试点协调",
+            "试点开发",
+            "试点审查"
+          ]
+        }
+      ]
+    }
+  }
+}

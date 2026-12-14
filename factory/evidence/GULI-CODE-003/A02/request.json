@@ -1,0 +1,17 @@
+{
+  "task_id": "GULI-CODE-003",
+  "attempt_id": "A02",
+  "group": "GULI-PILOT-001 隔离试点",
+  "executor": "dsh-agent",
+  "agent": "谷粒·执行01",
+  "title": "DSH Bot 只读验收 guli-calc",
+  "acceptance_criteria": [
+    "python -m unittest -v 3 项全 OK",
+    "exit code 为 0",
+    "git status 无新增改动"
+  ],
+  "checks": [],
+  "prompt": "【工单】GULI-CODE-003 / A02\n@谷粒·执行01 本工单只由你执行，其他 Bot 请不要回复、不要抢答。\n执行器：dsh-agent（谷粒·执行01）\n任务：DSH Bot 只读验收 guli-calc\n\n执行要求（逐条遵守）：\n- python -m unittest -v 3 项全 OK\n- exit code 为 0\n- git status 无新增改动\n- 仓库根：D:\\guli\\projects\\guli-factory\\code-lab\\guli-calc\n- 只改验收标准允许的文件；不得改测试来迎合结果；不得 commit、不得安装依赖、不得越界。\n- 必须交出：测试命令、完整测试输出、退出码、git status --short、git diff。\n\n输出要求：\n1) 只输出一个 JSON，不要代码块标记，不要任何解释文字。\n2) JSON 必须包含这些字段：\n{\"task_id\": \"string\", \"status\": \"PASS|FAIL\", \"changed_files\": [\"string\"], \"test_command\": \"string\", \"test_exit_code\": 0, \"diff\": \"string\", \"notes\": \"string\"}\n3) 允许在仓库根 D:\\guli\\projects\\guli-factory\\code-lab\\guli-calc 内读取文件、修改允许的文件并运行命令；不要越界、不要调用其他 Bot、不要扩散到别的话题。\n\n完成后直接给出上述 JSON 作为回复。",
+  "issued_at": "2026-11-26T01:01:09+08:00",
+  "issued_by": "qingchun"
+}

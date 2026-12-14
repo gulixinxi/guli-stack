@@ -1,0 +1,13 @@
+{
+  "task_id": "GULI-BRIDGE-001",
+  "attempt_id": "A01",
+  "group": null,
+  "bot": "session-dc40a8a2-f41f-4049-aa92-2c9b5d1d894a",
+  "sent_at": "2026-12-01T02:19:57+08:00",
+  "reply_at": "2026-12-01T02:20:07+08:00",
+  "reply_from": "session-dc40a8a2-f41f-4049-aa92-2c9b5d1d894a",
+  "reply_text": "{\"task_id\":\"GULI-BRIDGE-001\",\"supply\":{\"label\":\"\",\"home_default\":\"\",\"entries\":[],\"feed_tabs\":[],\"publish_types\":[],\"mine\":[],\"cards\":[],\"notes\":[]},\"demand\":{\"label\":\"\",\"home_default\":\"\",\"entries\":[],\"feed_tabs\":[],\"publish_types\":[],\"mine\":[],\"cards\":[],\"notes\":[]},\"open_questions\":[\"缺少明确的 projectId。\",\"要求先读取事实源，同时禁止读取文件系统；请提供事实源第 2、5、6 节原文。\"]}",
+  "after": 1796062797994,
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "20eeb77e903bc052"
+}

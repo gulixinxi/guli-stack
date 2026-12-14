@@ -1,0 +1,176 @@
+{
+  "stage": "P1.0",
+  "generatedAt": "2026-11-27T12:05:00+08:00",
+  "verdict": "pass_with_scope_notes",
+  "host": {
+    "dshVersion": "0.2.2-rc.5",
+    "profile": "C:/Users/Administrator/.dsh/profiles/guli-p10",
+    "webUrl": "http://127.0.0.1:14999"
+  },
+  "base": {
+    "upstream": "Fei-Craft/DS-Bot v0.3.10",
+    "commit": "d104d9ca18d69a35460f14e15dff4d553181433a",
+    "license": "Apache-2.0",
+    "guliSourceLine": "0.3.10-guli.1",
+    "hostFiles": ["persona.js", "collab.js", "role-personas.js", "prompt.js", "roster.js", "tools.js"],
+    "hostFilesMatchWorkLine": true
+  },
+  "plugin": {
+    "name": "guli-bot",
+    "version": "0.3.10-guli.2",
+    "tarball": "D:/guli/projects/guli-bot/package/guli-bot-0.3.10-guli.2.tgz",
+    "size": 1004700,
+    "sha256": "10051E893D45B828EB67B8B3D4E73B09CF0EFAFA7BD9959D38B15D964B4B0155",
+    "clientJsBytes": 56326,
+    "activeHost": "src/guli/host.js only; upstream index.js not imported"
+  },
+  "state": {
+    "path": "C:/Users/Administrator/.dsh/bot/state.json",
+    "size": 100123,
+    "mtime": "2026-11-27T06:19:47.3564619+08:00",
+    "revision": 1064,
+    "sha256": "6d59e1eebd3d8870398108a0e2494166b540cf72bfa756a91afb6354224155bf",
+    "rooms": 2,
+    "bots": 10,
+    "lock": {
+      "exists": true,
+      "holderPid": 48344,
+      "holder": "DeepSeek Harness desktop",
+      "pluginClaimed": false
+    }
+  },
+  "counts": {
+    "projects": 2,
+    "pending": 3,
+    "questions": 0,
+    "approvals": 3,
+    "decisions": 0,
+    "evidence": 1,
+    "gatesPass": 5,
+    "gatesTotal": 24,
+    "missingEvidence": 19
+  },
+  "checks": [
+    {
+      "id": "A1",
+      "name": "UI 基线",
+      "status": "pass",
+      "evidence": [
+        "D:/guli/projects/guli-bot/build/dsh-web-guli.png",
+        "C:/Users/Administrator/Doubao/chats/2026-11-24/new-chat-1/GULI-P1-live-1600.png"
+      ],
+      "note": "真实 DSH 面板内为 P1-simple 三栏结构"
+    },
+    {
+      "id": "A2",
+      "name": "品牌",
+      "status": "pass",
+      "evidence": ["D:/guli/projects/guli-bot/build/check-brand.cjs"],
+      "note": "插件页文本扫描 dsBot=false fishBot=false guliBot=true；DSH 外层侧栏仍保留既有工作区名 DS Bot，不属于插件 UI，未改动"
+    },
+    {
+      "id": "A3",
+      "name": "真实数据",
+      "status": "pass",
+      "evidence": [
+        "D:/guli/projects/guli-bot/package/src/guli/snapshot.js",
+        "D:/guli/projects/guli-bot/build/P1-live.html",
+        "GET /api/guli-bot/snapshot"
+      ],
+      "note": "模板 DATA 为 __GULI_SNAPSHOT__ 占位；demo 文本扫描 0；API 返回 revision 1064"
+    },
+    {
+      "id": "A4",
+      "name": "项目/群",
+      "status": "pass",
+      "evidence": ["state.json rooms=2 bots=10", "snapshot projects=2"],
+      "note": "GULI-SITE / LIBRETAIL；Owner 显示为 Owner"
+    },
+    {
+      "id": "A5",
+      "name": "卡片",
+      "status": "pass",
+      "evidence": ["snapshot items=3", "state LIBRETAIL reported=3 pending=11"],
+      "note": "只映射 reported 的 t1/t2/t3；11 条 pending 不生成卡片"
+    },
+    {
+      "id": "A6",
+      "name": "自检条",
+      "status": "pass",
+      "evidence": [
+        "live 2/3/0/3/0/1/5/24/19",
+        "fixture 1/1/0/1/0/0/2/8/0"
+      ],
+      "note": "改独立 fixture 后自检数字同步变化"
+    },
+    {
+      "id": "A7",
+      "name": "闸门",
+      "status": "pass",
+      "evidence": ["snapshot 每卡 8 个闸门；总计 24", "D:/guli/projects/guli-bot/build/GULI-P1-live-1600.png"],
+      "note": "第一张卡 3/8，其余两张 1/8；总计 5/24"
+    },
+    {
+      "id": "A8",
+      "name": "证据",
+      "status": "pass",
+      "evidence": ["evidence/LIB-G0-01/A01/g0-facts.md", "sha256 3d86fd8a4a51e68d5ade62295f7548c242e8a9a37ec591129505ce6b36f5bfe0"],
+      "note": "文件存在 3563 bytes；页面显示前 12 位；后两张卡明确标缺证据"
+    },
+    {
+      "id": "A9",
+      "name": "只读",
+      "status": "pass",
+      "evidence": ["POST/PUT/PATCH 404", "forms=0 submits=0", "state SHA 前后一致"],
+      "note": "刷新与面板加载前后 state sha256 均为 6d59e1ee...55bf；无写请求"
+    },
+    {
+      "id": "A10",
+      "name": "错误态",
+      "status": "pass",
+      "evidence": [
+        "SNAPSHOT_STATE_MISSING",
+        "SNAPSHOT_STATE_INVALID",
+        "D:/guli/projects/guli-bot/build/dsh-web-error.png"
+      ],
+      "note": "适配层负例直接返回明确 code；面板 500 注入显示“真实状态读不出来”，不显示假卡片"
+    },
+    {
+      "id": "A11",
+      "name": "手机",
+      "status": "pass",
+      "evidence": ["D:/guli/projects/guli-bot/build/GULI-P1-live-390.png", "D:/guli/projects/guli-bot/build/GULI-P1-detail-390.png"],
+      "note": "390×844 scrollWidth=clientWidth=390；点卡片 detailOpen=true，详情全屏"
+    },
+    {
+      "id": "A12",
+      "name": "性能",
+      "status": "pass",
+      "evidence": ["点击到 iframe 可交互：293ms / 343ms / 416ms"],
+      "note": "3 次中位数 343ms，低于 2s"
+    },
+    {
+      "id": "A13",
+      "name": "不回写",
+      "status": "pass",
+      "evidence": ["state mtime 06:19:47", "rooms=2 bots=10 revision=1064"],
+      "note": "state.lock 由桌面 DSH PID 48344 持有，插件未 claim；插件运行后 mtime 与 SHA 未变"
+    },
+    {
+      "id": "A14",
+      "name": "升级契约",
+      "status": "pass",
+      "evidence": ["D:/guli/projects/guli-bot/build/check-snapshot-errors.mjs", "0.3.10-guli.1 6 个 host 文件哈希全部一致"],
+      "note": "独立 fixture 1 项目/1 卡/0 证据/2-8 闸门；原版 base host 未在 P1.0 激活，完整团队运行时留 P1.1"
+    }
+  ],
+  "scopeNotes": [
+    "A2：DSH 外层侧栏的工作区名 DS Bot 属于现有状态数据，不是插件页面文本；P1.0 未改名、未写状态",
+    "A10：错误态为 500 注入 + 适配层真实负例，没有删除或破坏真实 state.json",
+    "A14：P1.0 只激活 Guli 只读 host；原版 index.js 与 0.3.10-guli.1 团队运行时保留在包内，待 P1.1 接回"
+  ],
+  "rollback": {
+    "drill": "将 guli-bot 从 bundles 与 node_modules 移出后启动 Web，侧栏无 Guli Bot；恢复后 API 200、revision 1064、侧栏入口回归",
+    "evidence": ["D:/guli/projects/guli-bot/build/dsh-web-rollback.png"]
+  }
+}

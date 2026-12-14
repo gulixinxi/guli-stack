@@ -1,0 +1,4 @@
+{"actor": "orchestrator", "data": {"from": "FAILED", "note": "retry from A01", "to": "ASSIGNED"}, "event": "status", "seq": 1, "ts": "2026-11-26T01:01:04+08:00"}
+{"actor": "orchestrator", "data": {"from": "ASSIGNED", "note": "", "to": "ACCEPTED"}, "event": "status", "seq": 2, "ts": "2026-11-26T01:01:09+08:00"}
+{"actor": "executor:dsh-agent", "data": {"from": "ACCEPTED", "note": "mcp dispatch", "to": "RUNNING"}, "event": "status", "seq": 3, "ts": "2026-11-26T01:01:10+08:00"}
+{"actor": "orchestrator", "data": {"from": "RUNNING", "note": "MCP 等待超时未收到回执", "to": "FAILED"}, "event": "status", "seq": 4, "ts": "2026-11-26T01:02:10+08:00"}

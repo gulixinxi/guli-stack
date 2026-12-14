@@ -1,0 +1,45 @@
+{
+  "task_id": "GULI-BOT-003",
+  "attempt_id": "A01",
+  "project_id": "LOCAL",
+  "title": "洗车年卡卡面条款与售卖口径草案（缺依据处留空）",
+  "executor": "dsh-agent",
+  "agent": "谷粒MiniMax",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "只输出单条 JSON"
+  ],
+  "checks": [
+    {
+      "file": "result_from_executor.json",
+      "keys": [
+        "task_id",
+        "card_fields",
+        "open_questions",
+        "talk_tracks"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BOT-003\\A01\\result_from_executor.json",
+      "bytes": 1931,
+      "sha256": "688DAC67F1A80BB7DC1064484A37F5BD158FE991BD8663EF6096807BC4A69EA7",
+      "declared_sha256": "688dac67f1a80bb7dc1064484a37f5bd158fe991bd8663ef6096807bc4a69ea7",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": "PASS",
+    "by": "谷粒 DeepSeek",
+    "at": "2026-11-25T14:15:54+08:00"
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:51:20+08:00",
+  "note": "工作台签收",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "163d5d186a17ddd186682c1057b6e6490da2e5a997b5a93cdbcd4c9eb6b40ee7"
+}

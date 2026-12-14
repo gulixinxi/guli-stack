@@ -1,0 +1,66 @@
+{
+  "task_id": "GULI-DIRECT-001",
+  "attempt_id": "A01",
+  "executor": "deepseek-api",
+  "exit_code": 0,
+  "started_at": "2026-11-25T09:15:06+08:00",
+  "finished_at": "2026-11-25T09:15:07+08:00",
+  "outputs": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-DIRECT-001\\A01\\work\\result_from_executor.json",
+      "bytes": 124,
+      "sha256": "DA6BC62F4DFF8C5FC209B7F06C59FE34AA15650D5F354C45414CDEC69CA22617"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-DIRECT-001\\A01\\work\\raw_reply.txt",
+      "bytes": 97,
+      "sha256": "956C853DA95EFBB9CEBC2D77FCBBC56B6E96CEE95ACD381E0D69F78C6ADA7004"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-DIRECT-001\\A01\\work\\prompt.txt",
+      "bytes": 769,
+      "sha256": "7A75DBE6A163335022CDF359C801ACBA39E103458D3B66A4FFA0A42D2764E49D"
+    }
+  ],
+  "source": "executor-emitted",
+  "observed_identity": {
+    "pid": 8576,
+    "ppid": 27704,
+    "machine_fp": "e911561fdc68425d",
+    "host_fp": "f3e3da1688a66876",
+    "user_fp": "4a6b4f39dfb2b7ca",
+    "python_version": "3.13.18",
+    "cwd": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-DIRECT-001\\A01\\work",
+    "model_provider": "api.deepseek.com",
+    "model_identity_unverified": false,
+    "executor_declared": "deepseek-api",
+    "collected_at": "2026-11-25T09:15:06+08:00",
+    "extra": {
+      "response_model": "deepseek-flash",
+      "response_id": "bf2df051-ab35-43b5-9b2e-e6663fcce769",
+      "elapsed_s": 0.928,
+      "usage": {
+        "prompt_tokens": 286,
+        "completion_tokens": 120,
+        "total_tokens": 406,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 82
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 286
+      },
+      "note": "模型身份来自响应回显，不是执行器自报"
+    }
+  },
+  "claimed_identity": {
+    "agent": "deepseek-direct",
+    "model": "deepseek-flash",
+    "endpoint": "https://api.deepseek.com/v1/chat/completions",
+    "declared_executor": "deepseek-api"
+  },
+  "stdout_sha256": null,
+  "stderr_sha256": null
+}

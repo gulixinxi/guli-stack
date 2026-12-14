@@ -1,0 +1,82 @@
+{
+  "project": "AUTOLOOP",
+  "budget": {
+    "max_tasks": 6,
+    "max_rounds": 4,
+    "max_concurrency": 2
+  },
+  "stages": [
+    {
+      "name": "链路演示：PRD→合同→队伍→mock 执行→回执→核验",
+      "acceptance": "taskctl list --project AUTOLOOP 显示 GULI-AUTOLOOP-001/002/003 三个工单 execution_status=VERIFIED；各自 evidence/GULI-AUTOLOOP-00X/A01/result.json 的 executor=mock、source=executor-emitted、exit_code=0；evidence/GULI-AUTOLOOP-00X/A01/work/summary.json 的 qty_grand_total=7.0",
+      "tasks": ["GULI-AUTOLOOP-001", "GULI-AUTOLOOP-002", "GULI-AUTOLOOP-003"]
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "GULI-AUTOLOOP-001",
+      "type": "content",
+      "title": "首屏交付单元：门店照片位/主营项目/价格区间/一键拨号（mock 演示）",
+      "agent": "谷粒·执行",
+      "executor": "mock",
+      "inputs": ["docs/demo/m3_orders.csv"],
+      "criteria": [
+        "产出 work/summary.json，含 task_id、attempt_id、executor、qty_grand_total、summaries 五个字段",
+        "summary.json 的 qty_grand_total=7.0（输入 docs/demo/m3_orders.csv 的 qty 求和）",
+        "回执 result.json 的 executor=mock、source=executor-emitted、exit_code=0",
+        "全程本机本地执行：不发对外请求、不花钱、不碰真实业务数据"
+      ],
+      "checks": [
+        {"type": "json_has_keys", "file": "work/summary.json",
+         "keys": ["task_id", "attempt_id", "executor", "qty_grand_total", "summaries"]},
+        {"type": "json_equals", "file": "work/summary.json",
+         "field": "qty_grand_total", "value": 7.0},
+        {"type": "file_exists", "file": "work/run.log"}
+      ]
+    },
+    {
+      "task_id": "GULI-AUTOLOOP-002",
+      "type": "content",
+      "title": "第二屏交付单元：位置地图链接/营业时间/常见问题三条（mock 演示）",
+      "agent": "谷粒·执行",
+      "executor": "mock",
+      "inputs": ["docs/demo/m3_orders.csv"],
+      "depends_on": ["GULI-AUTOLOOP-001"],
+      "criteria": [
+        "产出 work/summary.json，含 task_id、attempt_id、executor、qty_grand_total、summaries 五个字段",
+        "summary.json 的 qty_grand_total=7.0（输入 docs/demo/m3_orders.csv 的 qty 求和）",
+        "回执 result.json 的 executor=mock、source=executor-emitted、exit_code=0",
+        "前置单 GULI-AUTOLOOP-001 未 VERIFIED 前不得开跑"
+      ],
+      "checks": [
+        {"type": "json_has_keys", "file": "work/summary.json",
+         "keys": ["task_id", "attempt_id", "executor", "qty_grand_total", "summaries"]},
+        {"type": "json_equals", "file": "work/summary.json",
+         "field": "qty_grand_total", "value": 7.0},
+        {"type": "file_exists", "file": "work/run.log"}
+      ]
+    },
+    {
+      "task_id": "GULI-AUTOLOOP-003",
+      "type": "content",
+      "title": "页脚交付单元：门店名/地址/备案位占位（mock 演示）",
+      "agent": "谷粒·执行",
+      "executor": "mock",
+      "inputs": ["docs/demo/m3_orders.csv"],
+      "depends_on": ["GULI-AUTOLOOP-002"],
+      "criteria": [
+        "产出 work/summary.json，含 task_id、attempt_id、executor、qty_grand_total、summaries 五个字段",
+        "summary.json 的 qty_grand_total=7.0（输入 docs/demo/m3_orders.csv 的 qty 求和）",
+        "回执 result.json 的 executor=mock、source=executor-emitted、exit_code=0",
+        "前置单 GULI-AUTOLOOP-002 未 VERIFIED 前不得开跑"
+      ],
+      "checks": [
+        {"type": "json_has_keys", "file": "work/summary.json",
+         "keys": ["task_id", "attempt_id", "executor", "qty_grand_total", "summaries"]},
+        {"type": "json_equals", "file": "work/summary.json",
+         "field": "qty_grand_total", "value": 7.0},
+        {"type": "file_exists", "file": "work/run.log"}
+      ]
+    }
+  ]
+}

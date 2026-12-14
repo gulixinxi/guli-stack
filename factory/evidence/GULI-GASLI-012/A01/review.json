@@ -1,0 +1,84 @@
+{
+  "task_id": "GULI-GASLI-012",
+  "attempt_id": "A01",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "迁移 insertOrIgnore 补 tobacco/flower 且 generic fields_json 骨架、items_json 留空、vehicle/pet 不动",
+    "MaterialController 去硬编码改读 BizTypeService::codes() 并保留 generic 兜底",
+    "MemberAppController 标签读字典（原文截断，未见硬编码 biz_text 残留证据）",
+    "CustomerController::store() generic 按 fields_json 白名单收 extra、空值不落、date/number/select 校验、调 ProfileExtraService::remember(...,'generic',...)",
+    "customers/create generic 段按 fields_json 渲染 extra[<key>]",
+    "customers/show generic 段按 fields_json 回显 profile_extra、未存显示 —",
+    "customers/index 档案名列读字典标签",
+    "字典外编码经 resolve() 回落 market",
+    "vehicle/pet 既有表单与主表写入路径保持不变",
+    "边界：未建行业专属主表、未改 vehicles/pets 列、未动团购/支付/积分/卡券/预约/短信/企微 ISV/Fresns/分销"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "1a74a6ff-75bf-462d-903a-d54b2b90d72e",
+  "finish_reason": "stop",
+  "prompt_sha256": "D15B33E9CB619768E24DDD48955F560C9F59239707DF424DB9F9E340C77A0B80",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\2026_12_13_000008_biz_generic_extend.php",
+      "name": "2026_12_13_000008_biz_generic_extend.php",
+      "bytes": 2899,
+      "sha256": "10C006CF8FB4F193712FE8E86D263ADFFA56751471A6AD86646FCE4195D103CF",
+      "mtime": "2026-12-13T19:49:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\customers__create.blade.php",
+      "name": "customers__create.blade.php",
+      "bytes": 7439,
+      "sha256": "DB9BA6739D0A6B8B8C4646949253AF21882C6C5F096D004E7CA392723D9917BA",
+      "mtime": "2026-12-13T19:49:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\customers__index.blade.php",
+      "name": "customers__index.blade.php",
+      "bytes": 6336,
+      "sha256": "9CA7C70A0011DF9CC559E8AE0A57B8056EE2E335502F64935AAC03895B2F98B0",
+      "mtime": "2026-12-13T19:49:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\customers__show.blade.php",
+      "name": "customers__show.blade.php",
+      "bytes": 12479,
+      "sha256": "1712EDEF92D394A9104570A025B34DC8FB2C00E50F8B2DFEC66D21353893CF44",
+      "mtime": "2026-12-13T19:49:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\materials__index.blade.php",
+      "name": "materials__index.blade.php",
+      "bytes": 10511,
+      "sha256": "5ADD90271CE9227765FC07913CA8903A005F0D88AB7FCD0ACB61964A40562100",
+      "mtime": "2026-12-13T19:49:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\MemberAppController.php",
+      "name": "MemberAppController.php",
+      "bytes": 38841,
+      "sha256": "F61335B012A6993C2C8CCB8A7E4BECEFDCC936AA74140DF47C1B4476176A0C07",
+      "mtime": "2026-12-13T19:49:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\Web__CustomerController.php",
+      "name": "Web__CustomerController.php",
+      "bytes": 17406,
+      "sha256": "3851C5AE1508488B6A5EE9D9987E1A0EBED6E3F5E79689FB1B9BEF6CF9594EA1",
+      "mtime": "2026-12-13T19:49:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-012\\A01\\out\\Web__MaterialController.php",
+      "name": "Web__MaterialController.php",
+      "bytes": 11792,
+      "sha256": "557A714C65E70950E5187F0440EE00FF90E836F9A7709DBCA9E4734764C29547",
+      "mtime": "2026-12-13T19:49:47+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-13T19:49:57+08:00"
+}

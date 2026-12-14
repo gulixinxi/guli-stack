@@ -1,0 +1,64 @@
+{
+  "task_id": "GULI-LOCAL-008",
+  "attempt_id": "A03",
+  "project_id": "LOCAL",
+  "title": "昌乐县鸿源便利店 B 端推广素材包",
+  "executor": "minimax-api",
+  "agent": "谷粒·执行01-MMX",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "必须写",
+    "试点门店，不得写成已有成功案例",
+    "输出必须精简：只交三个渠道的文案正文（抖音口播+封面、小红书封面+6格、朋友圈九宫格+1条文案），不要分镜表、不要重复的合规说明，整份 JSON 不超过 1200 字",
+    "讲述视角必须是谷粒（工厂）在向门店老板介绍工具；鸿源便利店只作为“试点门店”被提到一次，禁止写成店主向其他老板推荐",
+    "open_questions 只列真正卡发布的 3 条（地址、电话、主推项目），其余并入 notes 一句话"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "douyin",
+        "xiaohongshu",
+        "moments",
+        "open_questions"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-008\\A03\\work\\result_from_executor.json",
+      "bytes": 1583,
+      "sha256": "BE431A9DDEAC311B773F87ABFF7EB0C4AF00C9D7B66D7B992410890F8AB33153",
+      "declared_sha256": "be431a9ddeac311b773f87abff7eb0c4af00c9d7b66d7b992410890f8ab33153",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-008\\A03\\work\\raw_reply.txt",
+      "bytes": 1583,
+      "sha256": "BE431A9DDEAC311B773F87ABFF7EB0C4AF00C9D7B66D7B992410890F8AB33153",
+      "declared_sha256": "be431a9ddeac311b773f87abff7eb0c4af00c9d7b66d7b992410890f8ab33153",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-008\\A03\\work\\prompt.txt",
+      "bytes": 5352,
+      "sha256": "043CA93A93F79A0FCF76659E99C08BEEF3ABFE070DAE0D213EE350C674ECE3A3",
+      "declared_sha256": "043ca93a93f79a0fcf76659e99c08beef3abfe070dae0d213ee350c674ece3a3",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": "PASS",
+    "by": "谷粒·复审01-DS",
+    "at": "2026-11-25T16:43:07+08:00"
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:43:54+08:00",
+  "note": "工作台签收",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "0e6852906bad31fc39b15e04aeaaf85b00e7b98480804eb528a340de561f6e76"
+}

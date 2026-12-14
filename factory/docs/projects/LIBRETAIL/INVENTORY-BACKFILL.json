@@ -1,0 +1,12 @@
+{
+  "status": "INVENTORY_BACKFILL_PASS",
+  "orgCode": "ORG-LIB-001",
+  "bookCount": 2,
+  "createdPools": 2,
+  "createdMovements": 2,
+  "skipped": 0,
+  "bookStockTotal": 9,
+  "poolBalanceTotal": 9,
+  "difference": 0,
+  "checkedAt": "2026-11-27T00:52:30.390Z"
+}

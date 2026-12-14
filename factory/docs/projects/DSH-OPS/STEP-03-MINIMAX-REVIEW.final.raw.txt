@@ -1,0 +1,50 @@
+<think>We need judge. Need inspect claims mismatch. Three fixes.
+
+1 project filtering: agg projectStats state. group current. evidence count project dedupe. But projectStats decisions includes all decisions regardless status? only one active. Fine. Project sidebar cards still all projects, intentional perhaps. Queue overview filtered. GATE pending 2, missing: item gate1 6 missing? Critical pass Fetch missing Thinking pass other 5 missing =>6. gate2: Fetch, Meta, Verification, Evolution =4. total10. ALL adds demo item 6 =16. evidence GATE items refs union 4. yes.
+
+Potential subtle filtered selection: renderDetail uses allRecords find selectedId first, not filteredRecords! If selected id remains from other project when filter changes? setProject adjusts selection based filtered, yes. setFilter adjusts. But tab changes adjusts. Yet filters kind/weight/gate via setFilter all do. good. However when state tab pending and selected item? fine.
+
+2 Fetch all missing. Data only 3 cards yes. CSS unknown not in input. Class gate-row missing presumably red. Can't visually verify CSS. Code logic state missing. Card missing count. “Fetch only capabilityRef” exactly.
+
+3 timing. Created 11/24 17. contract captured same. plan 17:30. result next day. question/approval timestamps in UTC: created 13:59Z = 21:59 CST; approval 14:01Z = 22:01 CST. depends question. But AS_OF 14:10Z = 22:10. Fine. However wording "项目 2026-11-24 17:00" is createdAt. Contract at 17. Gate plan ref PLAN-GATE-002. All coherent.
+
+Could be new code-level blockers: project evidence count only references, not validates actual DATA.evidence existence. For DEMO ev refs exist. GATE exists. ALL union 6. Fine.
+
+projectStats decisions includes all decisions not only active though UI says active decisions. Existing data only active. Maybe code-level general but scope? Could be new obvious blocker? no.
+
+Data decisionRecord Object.assign order: Object.assign({id...}, d, { kind ...}) overrides d values; projectId retained. good.
+
+KIND_LABEL decision.
+
+all tab count DATA.items.concat(DATA.decisions), filtered project. fine.
+
+Kind counts in pending state ignore status! question and approval counts include closed items, but all current open. no issue now. Gate filter filter status
+project.
+
+"3 cards Fetch state missing" indeed. Detail note HTML injection? g.note is trusted local.
+
+Could challenge approval gate status running but approval made? status open, awaiting answer. timing okay.
+
+"口径问题确认后再批准" but default option B 暂缓. Approval isn't yet approved. Fine.
+
+No HTML/CSS provided, cannot verify red visual, overflow. User explicitly says screenshot unavailable and owner not confirmed. Asked only code-level review and new obvious code-level blocker. Verdict PASS with evidence limits mention visual not verified. Need only JSON. blocking empty. suggestions perhaps none. checked list specific. Evidence limits note no CSS/HTML, no screenshots/P0, Owner not done, machine acceptance relied upon, 360 not checked. Could there be discrepancy machine acceptance says GATE evidence 4 and project evidence count correct.
+
+Wait stated "evidence count按项目去重" function does. But projectStats missing count counts gate missing per item, not unique evidence. Label "缺证据阶段" okay. Agg sidebar says 缺证据 but means stage count. User old issue "缺证据数漏算" likely Fetch count. Fine.
+
+Could potentially flag fetch's capability ref appears in refs section, but red stage. desired no evidence red. yes.
+
+Check "3张卡 Fetch 均 missing": pi-demo, gate001, gate002. yes.
+
+Temporal question: GATE project created at 17:00 and contract evidence at same exact time, execution later. Plan 17:30. Fine.
+
+Could project created before contract by 0 min accepted. Contract signing.
+
+No new blocker.
+
+Output valid JSON Chinese. "suggestions" maybe [] since only blockers? They request no generic suggestions. checked comprehensive. evidence_limits. Ensure no claim visual.
+
+One issue: machine record table "手机视口 ... 卡片数3" no overflow asserted. User fact says no overflow. But no screenshot. We can only say not independently visually verified.
+
+JSON only.</think>
+
+{"verdict":"PASS","blocking":[],"suggestions":[],"checked":["项目过滤已落实：aggLine、顶部概览、缺证据阶段数和证据数均使用 state.project；groupRows 在单项目下只渲染该项目。","证据计数按项目去重：DEMO 为 2、GATE 为 4、ALL 为 6；projectEvidenceCount 未计入不存在的证据记录。","三张待处理卡的 Fetch 均为 state=missing，且带“能力引用存在，但没有落盘证据”说明；Fetch 已计入缺证据阶段，ALL 缺证据为 16、GATE 为 10。","GATE 时序成立：项目/合同为 2026-11-24 17:00，计划为 17:30，执行与复审为 2026-11-25 10:03–10:04，口径问题与审批为 2026-11-26 21:59–22:01，且审批依赖口径问题。","审批文案已明确先确认口径问题再批准，审批仍为 open、默认暂缓，不存在已提前批准的状态矛盾。","筛选切换后会同步校正 selectedId；当前筛选下卡片、分组、统计和详情均能保持项目范围一致。","未发现本次修订引入新的明显代码级阻断。"],"evidence_limits":["未提供完整 HTML/CSS，无法独立核验 missing 类的实际红色视觉样式及 390px 下的横向溢出。","未提供截图或 P0 基线，不能声称已完成截图对照或视觉回归核验。","Owner 目视确认尚未完成，因此本次 PASS 仅限所提供代码及机器验收记录覆盖的代码级检查。","机器验收记录未单独覆盖 360px 视口；该宽度仍无独立验收证据。"]}

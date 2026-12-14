@@ -1,0 +1,140 @@
+{
+  "payload": {
+    "messages": [
+      {
+        "kind": "bot",
+        "text": "Owner，你好，我是谷粒，负责按派单产出交付物，回执附字节数、行数、SHA-256 和卡点。\n\n先从哪个 `projectId` 开始？",
+        "time": 1796056479854
+      },
+      {
+        "kind": "user",
+        "text": "自检-164012：只做两件事，别解释。",
+        "time": 1796056813071
+      },
+      {
+        "kind": "bot",
+        "text": "哪两件事？如果是项目任务，请一并给出 `projectId`。",
+        "time": 1796056821519
+      },
+      {
+        "kind": "user",
+        "text": ") 输出一行 MODEL=<你实际使用的 provider/model>",
+        "time": 1796056821640
+      },
+      {
+        "kind": "bot",
+        "text": "MODEL=openai/gpt-6.2-sol",
+        "time": 1796056832431
+      },
+      {
+        "kind": "user",
+        "text": ") 在 D:\\guli\\projects\\guli-factory 下执行 python scripts\\taskctl.py list，把总单数写成一行 SUM=<数字>",
+        "time": 1796056832525
+      },
+      {
+        "kind": "bot",
+        "text": "请让粒长在对应项目群带 `projectId` 派单。单聊未执行，未统计总单数。",
+        "time": 1796056842756
+      },
+      {
+        "kind": "user",
+        "text": "只回这几行。",
+        "time": 1796056842845
+      },
+      {
+        "kind": "bot",
+        "text": "MODEL=openai/gpt-6.2-sol\nSUM=NOT_RUN",
+        "time": 1796056851154
+      },
+      {
+        "kind": "user",
+        "text": "[Sent by the external agent \"谷粒Bot\" through DS Bot MCP access]\n报两行：1) MODEL=<你的模型标识> 2) 你现在接哪两类活、不接什么。",
+        "time": 1796059932252
+      },
+      {
+        "kind": "bot",
+        "text": "MODEL=gpt-6.1-terra\n接独立复审和兜底救火；不接日常执行，不自行调用 DeepSeek API、不新建 Bot 或群。",
+        "time": 1796059936356
+      }
+    ],
+    "cursor": null,
+    "working": true
+  },
+  "raw": {
+    "http_status": 200,
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 766469122,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"messages\":[{\"kind\":\"bot\",\"text\":\"Owner，你好，我是谷粒，负责按派单产出交付物，回执附字节数、行数、SHA-256 和卡点。\\n\\n先从哪个 `projectId` 开始？\",\"time\":1796056479854},{\"kind\":\"user\",\"text\":\"自检-164012：只做两件事，别解释。\",\"time\":1796056813071},{\"kind\":\"bot\",\"text\":\"哪两件事？如果是项目任务，请一并给出 `projectId`。\",\"time\":1796056821519},{\"kind\":\"user\",\"text\":\") 输出一行 MODEL=<你实际使用的 provider/model>\",\"time\":1796056821640},{\"kind\":\"bot\",\"text\":\"MODEL=openai/gpt-6.2-sol\",\"time\":1796056832431},{\"kind\":\"user\",\"text\":\") 在 D:\\\\guli\\\\projects\\\\guli-factory 下执行 python scripts\\\\taskctl.py list，把总单数写成一行 SUM=<数字>\",\"time\":1796056832525},{\"kind\":\"bot\",\"text\":\"请让粒长在对应项目群带 `projectId` 派单。单聊未执行，未统计总单数。\",\"time\":1796056842756},{\"kind\":\"user\",\"text\":\"只回这几行。\",\"time\":1796056842845},{\"kind\":\"bot\",\"text\":\"MODEL=openai/gpt-6.2-sol\\nSUM=NOT_RUN\",\"time\":1796056851154},{\"kind\":\"user\",\"text\":\"[Sent by the external agent \\\"谷粒Bot\\\" through DS Bot MCP access]\\n报两行：1) MODEL=<你的模型标识> 2) 你现在接哪两类活、不接什么。\",\"time\":1796059932252},{\"kind\":\"bot\",\"text\":\"MODEL=gpt-6.1-terra\\n接独立复审和兜底救火；不接日常执行，不自行调用 DeepSeek API、不新建 Bot 或群。\",\"time\":1796059936356}],\"cursor\":null,\"working\":true}"
+          }
+        ],
+        "structuredContent": {
+          "messages": [
+            {
+              "kind": "bot",
+              "text": "Owner，你好，我是谷粒，负责按派单产出交付物，回执附字节数、行数、SHA-256 和卡点。\n\n先从哪个 `projectId` 开始？",
+              "time": 1796056479854
+            },
+            {
+              "kind": "user",
+              "text": "自检-164012：只做两件事，别解释。",
+              "time": 1796056813071
+            },
+            {
+              "kind": "bot",
+              "text": "哪两件事？如果是项目任务，请一并给出 `projectId`。",
+              "time": 1796056821519
+            },
+            {
+              "kind": "user",
+              "text": ") 输出一行 MODEL=<你实际使用的 provider/model>",
+              "time": 1796056821640
+            },
+            {
+              "kind": "bot",
+              "text": "MODEL=openai/gpt-6.2-sol",
+              "time": 1796056832431
+            },
+            {
+              "kind": "user",
+              "text": ") 在 D:\\guli\\projects\\guli-factory 下执行 python scripts\\taskctl.py list，把总单数写成一行 SUM=<数字>",
+              "time": 1796056832525
+            },
+            {
+              "kind": "bot",
+              "text": "请让粒长在对应项目群带 `projectId` 派单。单聊未执行，未统计总单数。",
+              "time": 1796056842756
+            },
+            {
+              "kind": "user",
+              "text": "只回这几行。",
+              "time": 1796056842845
+            },
+            {
+              "kind": "bot",
+              "text": "MODEL=openai/gpt-6.2-sol\nSUM=NOT_RUN",
+              "time": 1796056851154
+            },
+            {
+              "kind": "user",
+              "text": "[Sent by the external agent \"谷粒Bot\" through DS Bot MCP access]\n报两行：1) MODEL=<你的模型标识> 2) 你现在接哪两类活、不接什么。",
+              "time": 1796059932252
+            },
+            {
+              "kind": "bot",
+              "text": "MODEL=gpt-6.1-terra\n接独立复审和兜底救火；不接日常执行，不自行调用 DeepSeek API、不新建 Bot 或群。",
+              "time": 1796059936356
+            }
+          ],
+          "cursor": null,
+          "working": true
+        }
+      }
+    },
+    "text": "{\"messages\":[{\"kind\":\"bot\",\"text\":\"Owner，你好，我是谷粒，负责按派单产出交付物，回执附字节数、行数、SHA-256 和卡点。\\n\\n先从哪个 `projectId` 开始？\",\"time\":1796056479854},{\"kind\":\"user\",\"text\":\"自检-164012：只做两件事，别解释。\",\"time\":1796056813071},{\"kind\":\"bot\",\"text\":\"哪两件事？如果是项目任务，请一并给出 `projectId`。\",\"time\":1796056821519},{\"kind\":\"user\",\"text\":\") 输出一行 MODEL=<你实际使用的 provider/model>\",\"time\":1796056821640},{\"kind\":\"bot\",\"text\":\"MODEL=openai/gpt-6.2-sol\",\"time\":1796056832431},{\"kind\":\"user\",\"text\":\") 在 D:\\\\guli\\\\projects\\\\guli-factory 下执行 python scripts\\\\taskctl.py list，把总单数写成一行 SUM=<数字>\",\"time\":1796056832525},{\"kind\":\"bot\",\"text\":\"请让粒长在对应项目群带 `projectId` 派单。单聊未执行，未统计总单数。\",\"time\":1796056842756},{\"kind\":\"user\",\"text\":\"只回这几行。\",\"time\":1796056842845},{\"kind\":\"bot\",\"text\":\"MODEL=openai/gpt-6.2-sol\\nSUM=NOT_RUN\",\"time\":1796056851154},{\"kind\":\"user\",\"text\":\"[Sent by the external agent \\\"谷粒Bot\\\" through DS Bot MCP access]\\n报两行：1) MODEL=<你的模型标识> 2) 你现在接哪两类活、不接什么。\",\"time\":1796059932252},{\"kind\":\"bot\",\"text\":\"MODEL=gpt-6.1-terra\\n接独立复审和兜底救火；不接日常执行，不自行调用 DeepSeek API、不新建 Bot 或群。\",\"time\":1796059936356}],\"cursor\":null,\"working\":true}"
+  }
+}

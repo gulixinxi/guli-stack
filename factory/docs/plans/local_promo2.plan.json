@@ -1,0 +1,47 @@
+{
+  "project": "LOCAL",
+  "budget": {"max_tasks": 4, "max_rounds": 3, "max_concurrency": 2},
+  "tasks": [
+    {
+      "task_id": "GULI-LOCAL-007",
+      "type": "research",
+      "title": "四渠道口径补全版（按 Owner 默认值填满）",
+      "agent": "谷粒·执行01-MMX",
+      "executor": "minimax-api",
+      "inputs": ["docs/knowledge/LOCAL-PROMO.md", "evidence/GULI-LOCAL-001/A01/work/result_from_executor.json"],
+      "criteria": [
+        "以 LOCAL-PROMO 的「已确认口径」为准，把 001 里所有 null 填满",
+        "四个渠道的发布频次、是否买量、谁出镜必须各有值，不得留 null",
+        "团购渠道标注为暂停，并写清恢复条件",
+        "所有值必须能追到知识库的已确认口径，不得自创数字"
+      ],
+      "checks": [
+        {"type": "json_has_keys", "file": "work/result_from_executor.json",
+         "keys": ["task_id", "channel_specs", "remaining_nulls"]}
+      ]
+    },
+    {
+      "task_id": "GULI-LOCAL-008",
+      "type": "content",
+      "title": "昌乐县鸿源便利店 B 端推广素材包",
+      "agent": "谷粒·执行01-MMX",
+      "executor": "minimax-api",
+      "inputs": ["docs/knowledge/LOCAL-PROMO.md", "evidence/GULI-LOCAL-007/A01/work/result_from_executor.json"],
+      "criteria": [
+        "对象是便利店老板（B 端），不是进店顾客；卖点是谷粒能给便利店做什么（会员、储值、套餐、报表）",
+        "抖音口播 ≤110 字，含钩子/正文/到店咨询指引；不许承诺客流、排名、爆单",
+        "小红书封面 + 6 图，每张 ≤25 字",
+        "朋友圈九宫格 9 句，每格 ≤25 字",
+        "地址、电话、主推项目、客单价一律 null 并在 open_questions 列出，禁止编造",
+        "不得把便利店当作已有案例，必须写“试点门店”"
+      ],
+      "checks": [
+        {"type": "json_has_keys", "file": "work/result_from_executor.json",
+         "keys": ["task_id", "douyin", "xiaohongshu", "moments", "open_questions"]}
+      ],
+      "depends_on": ["GULI-LOCAL-007"],
+      "review": true
+    }
+  ]
+}
+

@@ -1,0 +1,6 @@
+{"actor": "orchestrator", "data": {"from": "FAILED", "note": "retry from A02", "to": "ASSIGNED"}, "event": "status", "seq": 1, "ts": "2026-11-26T01:08:11+08:00"}
+{"actor": "orchestrator", "data": {"from": "ASSIGNED", "note": "", "to": "ACCEPTED"}, "event": "status", "seq": 2, "ts": "2026-11-26T01:08:11+08:00"}
+{"actor": "executor:dsh-agent", "data": {"from": "ACCEPTED", "note": "mcp dispatch", "to": "RUNNING"}, "event": "status", "seq": 3, "ts": "2026-11-26T01:08:11+08:00"}
+{"actor": "executor", "data": {"files": [{"bytes": 1208, "mtime": "2026-11-26T01:08:46+08:00", "name": "result_from_executor.json", "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-CODE-003\\A03\\result_from_executor.json", "sha256": "8FD345D5C5765B211F1A728D9BA3F92C2E2B126C46C1B8014261A53B8CFCB91C"}]}, "event": "deliverables", "seq": 4, "ts": "2026-11-26T01:08:46+08:00"}
+{"actor": "executor", "data": {"from": "RUNNING", "note": "outputs=1", "to": "COMPLETED"}, "event": "status", "seq": 5, "ts": "2026-11-26T01:08:46+08:00"}
+{"actor": "taskctl", "data": {"from": "COMPLETED", "note": "轻活单：按权重跳过复审与 Owner 审批", "to": "VERIFIED"}, "event": "status", "seq": 6, "ts": "2026-11-26T01:08:46+08:00"}

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "created_at": "2026-12-01T18:46:13.040084Z",
+  "updated_at": "2026-12-01T18:56:03.496Z",
+  "sessions": [
+    {
+      "session_id": "unknown",
+      "date": "2026-12-01",
+      "started_at": "2026-12-01T18:46:13.040084Z",
+      "current_task": "Agent 自动化中台按规则「工厂开工」把这件活派给你。发生了：\n- 本机 run.manual AUTOLOOP\n\n加载 Skill factory-lead。先读 D:\\guli\\projects\\guli-factory\\docs\\lead\\FACTORY-LEAD.md，照它执行，这一轮不许跳步。\n事件的 subject 是项目编号；PRD 路径在 reason（手动 run）或 summ",
+      "completed_tasks": [
+        {
+          "description": "commit、代替 Owner 签收、把未验收说成已通过。",
+          "completed_at": "2026-12-01T18:46:13.040084Z"
+        }
+      ],
+      "remaining_tasks": [
+        {
+          "description": "还没解决的事、没跑成的一轮不要加。",
+          "status": "pending"
+        }
+      ],
+      "note": "auto-save from Stop hook, 108 transcript lines"
+    },
+    {
+      "session_id": "unknown",
+      "date": "2026-12-01",
+      "started_at": "2026-12-01T18:56:03.477374Z",
+      "current_task": "Agent 自动化中台按规则「工厂开工」把这件活派给你。发生了：\n- 本机 run.manual AUTOLOOP\n\n加载 Skill factory-lead。先读 D:\\guli\\projects\\guli-factory\\docs\\lead\\FACTORY-LEAD.md，照它执行，这一轮不许跳步。\n事件的 subject 是项目编号；PRD 路径在 reason（手动 run）或 summ",
+      "completed_tasks": [
+        {
+          "description": "written:true`，revision 1，阶段推进到 fetch）。按宿主要求补记本轮的实际检索与能力发现。",
+          "completed_at": "2026-12-01T18:56:03.477374Z"
+        }
+      ],
+      "remaining_tasks": [
+        {
+          "description": "还没解决的事、没跑成的一轮不要加。",
+          "status": "pending"
+        }
+      ],
+      "note": "auto-save from Stop hook, 255 transcript lines"
+    }
+  ],
+  "project": "graphify",
+  "project_dir": "D:\\guli\\projects\\guli-factory",
+  "meta_kim": true,
+  "continuationRequired": true,
+  "continuationAuthority": "local_continuity_only",
+  "mustNotClaimActiveRun": true,
+  "continuationHandoff": {
+    "matched": true,
+    "ts": "2026-12-01T18:56:03.495Z",
+    "source": "stop-save-progress",
+    "remainingCount": 3,
+    "currentTask": "Agent 自动化中台按规则「工厂开工」把这件活派给你。发生了：\n- 本机 run.manual AUTOLOOP\n\n加载 Skill factory-lead。先读 D:\\guli\\projects\\guli-factory\\docs\\lead\\FACTORY-LEAD.md，照它执行，这一轮不许跳步。\n事件的 subject 是项目编号；PRD 路径在 reason（手动 run）或 summ",
+    "authority": "local_continuity_only",
+    "mustNotClaimActiveRun": true
+  }
+}

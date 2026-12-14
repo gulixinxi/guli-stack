@@ -1,0 +1,171 @@
+{
+  "record_id": "BOOK-WHOLESALE-D2-20261127",
+  "checked_at": "2026-11-27T08:39:27+08:00",
+  "database": "book_supply",
+  "columns": [
+    {
+      "COLUMN_NAME": "batch_no",
+      "COLUMN_TYPE": "varchar(64)",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "COLUMN_NAME": "order_type",
+      "COLUMN_TYPE": "varchar(32)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "LIBRARY"
+    }
+  ],
+  "index": [
+    {
+      "INDEX_NAME": "idx_purchase_order_batch_no",
+      "NON_UNIQUE": 1,
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "batch_no"
+    }
+  ],
+  "library_batch_columns": [
+    {
+      "COLUMN_NAME": "id",
+      "COLUMN_TYPE": "bigint unsigned",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "COLUMN_NAME": "batch_no",
+      "COLUMN_TYPE": "varchar(64)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "COLUMN_NAME": "purchase_order_id",
+      "COLUMN_TYPE": "bigint unsigned",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "COLUMN_NAME": "receipt_id",
+      "COLUMN_TYPE": "bigint unsigned",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "COLUMN_NAME": "supplier_id",
+      "COLUMN_TYPE": "bigint unsigned",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "COLUMN_NAME": "total_qty",
+      "COLUMN_TYPE": "int",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "0"
+    },
+    {
+      "COLUMN_NAME": "received_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "COLUMN_NAME": "status",
+      "COLUMN_TYPE": "varchar(32)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "RECEIVED"
+    },
+    {
+      "COLUMN_NAME": "created_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+    },
+    {
+      "COLUMN_NAME": "updated_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    }
+  ],
+  "library_batch_indexes": [
+    {
+      "INDEX_NAME": "idx_library_batch_purchase_order_id",
+      "NON_UNIQUE": 1,
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "purchase_order_id"
+    },
+    {
+      "INDEX_NAME": "idx_library_batch_status",
+      "NON_UNIQUE": 1,
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "status"
+    },
+    {
+      "INDEX_NAME": "idx_library_batch_supplier_id",
+      "NON_UNIQUE": 1,
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "supplier_id"
+    },
+    {
+      "INDEX_NAME": "PRIMARY",
+      "NON_UNIQUE": 0,
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "id"
+    },
+    {
+      "INDEX_NAME": "uq_library_batch_batch_no",
+      "NON_UNIQUE": 0,
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "batch_no"
+    },
+    {
+      "INDEX_NAME": "uq_library_batch_receipt_id",
+      "NON_UNIQUE": 0,
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "receipt_id"
+    }
+  ],
+  "purchase_order_rows": {
+    "total": 0,
+    "library_rows": null,
+    "retail_rows": null,
+    "null_batch_rows": null
+  },
+  "library_batch_rows": {
+    "total": 0
+  },
+  "business_table_count": 25,
+  "business_column_count": 306,
+  "total_table_count": 26,
+  "total_column_count": 314,
+  "foreign_key_count": 44,
+  "migrations": [
+    {
+      "migration_name": "20261127000000_baseline",
+      "checksum": "c36f68d01bece93d0f5a03c145f72a372ae8ae737370dcedd9bf0828b031a3b9",
+      "finished_at": "2026-11-27T00:14:52.165000",
+      "applied_steps_count": 0,
+      "rolled_back_at": null
+    },
+    {
+      "migration_name": "20261127090000_add_purchase_order_type_batch_no",
+      "checksum": "039efcaebe57981ff6f61fbe2bca18064e2dc07ce4b2830b4af0c6758569677a",
+      "finished_at": "2026-11-27T00:26:29.587000",
+      "applied_steps_count": 1,
+      "rolled_back_at": null
+    },
+    {
+      "migration_name": "20261127091500_alter_purchase_order_order_type_varchar",
+      "checksum": "202bea52b2a970633297dfc2583e0297bf42461c79ff67b86406605650132ab2",
+      "finished_at": "2026-11-27T00:27:39.085000",
+      "applied_steps_count": 1,
+      "rolled_back_at": null
+    },
+    {
+      "migration_name": "20261127094500_add_library_batch",
+      "checksum": "1a5238d0e6698508caba29508fd11f15c006c739cff23913c413ce0b89056445",
+      "finished_at": "2026-11-27T00:38:00.076000",
+      "applied_steps_count": 1,
+      "rolled_back_at": null
+    }
+  ]
+}

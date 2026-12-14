@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 2,
+  "recordOrigin": "governed_run",
+  "active": false,
+  "lifecycleStatus": "superseded",
+  "runId": "meta-2026-12-01t18-51-36-111z-9a45cd22fd449e20",
+  "taskFingerprint": "hmac-sha256:149ba0ef89a33fc769ac4b5c5f3eadb8c9a83d20260dacfa070d5050a2f06e43",
+  "taskIdentitySource": "project_profile_hmac_sha256",
+  "publicSummary": {
+    "title": "AUTOLOOP 链路演示：3 个 mock 工单机器核验通过，记忆已写回"
+  },
+  "taskClassification": "meta_theory_auto",
+  "triggeredBy": "natural_language_product_build",
+  "currentStage": "Thinking",
+  "currentStageKey": "thinking",
+  "stageIndex": 3,
+  "stageTotal": 8,
+  "percent": 38,
+  "completed": [
+    "Critical",
+    "Fetch"
+  ],
+  "next": "Execution",
+  "blockedOn": null,
+  "authorityMode": "hook_observed_advisory",
+  "driverMode": "hook_observed",
+  "hookGateMode": "advisory",
+  "publicReadyAuthority": false,
+  "publicReadyBoundary": {
+    "status": "not_public_ready_authority",
+    "reason": "Run status reports current runtime progress only. Public-ready requires summary, verification, real invocation coverage, and Warden gates."
+  },
+  "deactivatedAt": "2026-12-13T03:35:28.016Z",
+  "deactivationReason": "superseded_by_new_prompt",
+  "deactivationTrigger": "prompt_supersede",
+  "supersededByRunId": "meta-2026-12-13t03-35-28-004z-8714d4029850d912",
+  "archivedAt": null,
+  "archiveReason": null,
+  "continuationBoundary": {
+    "status": "new_run_from_inactive_request",
+    "mode": "session_stop_continuation_request",
+    "previousRunId": "meta-2026-12-01t18-41-37-753z-90d88c78a8462941",
+    "previousActive": false,
+    "previousStage": "critical",
+    "previousDeactivatedAt": "2026-12-01T18:46:12.626Z",
+    "previousDeactivationReason": "session_stop",
+    "authority": "HookPrompt may preserve the user's continuation wording, but runtime state says the previous run is inactive.",
+    "requiredNextAction": "Reconcile current active-run/spine-state before claiming continuation; choose new governed run or offline audit if the previous run stopped."
+  },
+  "startedAt": "2026-12-01T18:51:36.111Z",
+  "updatedAt": "2026-12-13T03:35:28.022Z",
+  "lastUserVisibleNotice": null,
+  "surfaceMode": "public",
+  "resolvedOutputLanguage": "zh-CN",
+  "languageResolution": {
+    "language": "zh-CN",
+    "source": "latest_user_input"
+  },
+  "publicSurface": {
+    "primaryDisplay": "conversation_notice",
+    "nativeEnhancementAllowed": true,
+    "popupRequired": false,
+    "hiddenInternalFields": [
+      "Preflight",
+      "nativeChoiceSurface",
+      "conversation_fallback",
+      "packet_id",
+      "protocol_trace"
+    ]
+  },
+  "publicLabels": null,
+  "stagePurpose": null,
+  "stagePurposeKey": "thinking",
+  "sourceRuntime": "claude",
+  "conversationLinkState": "verified",
+  "workerLifecycle": [],
+  "hostCheckpointSummary": {
+    "stage": "fetch",
+    "ownerAgent": "Claude Code（factory-lead 主控）",
+    "summary": "本轮实际检索与能力发现：手册七节流程、记忆协议与 Owner 口径、taskctl 各命令实现、mock 执行器契约都落到了具体文件与行位；发现 squad 在 Windows 上按 locale 解码子进程输出会崩，须 PYTHONUTF8=1，且崩后 task_id 不释放、只能用单条命令续做。",
+    "evidenceRefs": [
+      "docs/lead/FACTORY-LEAD.md",
+      "docs/lead/MEMORY-PROTOCOL.md",
+      "docs/decisions.md",
+      "docs/declined.md",
+      "scripts/taskctl.py",
+      "scripts/mock_executor.py",
+      "docs/demo/prd_website_example.md",
+      "docs/projects/AUTOLOOP/plan.json"
+    ],
+    "status": "complete",
+    "evidenceLevel": "owner_reported",
+    "nativeInvocationVerified": false,
+    "recordedAt": "2026-12-01T18:55:46.270Z",
+    "revision": 2
+  },
+  "hostCheckpointRevision": 2,
+  "workerTaskPackets": [],
+  "workerResultPackets": [],
+  "substanceClass": "substantive",
+  "substanceSignals": {
+    "completedStages": 2,
+    "workerRecords": 0,
+    "declaredWorkerPackets": 0,
+    "stageIndex": 3,
+    "advancedBeyondEntryStage": true,
+    "recordedBlocker": false
+  },
+  "sourceConversation": {
+    "runtime": "claude",
+    "conversationId": "b22195ab-4469-4175-87a0-a6c6bf8b9c68",
+    "runId": "meta-2026-12-01t18-51-36-111z-9a45cd22fd449e20",
+    "matchBasis": "transcript_file_verified"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "packetVersion": "1.0",
+  "runRef": "run-1796151363122",
+  "profile": "default",
+  "profileKey": "default-auto",
+  "createdAt": "2026-12-01T18:56:03.125Z",
+  "stageState": {
+    "current": "Thinking",
+    "completed": [
+      "Critical",
+      "Fetch"
+    ],
+    "resumeFrom": "Thinking",
+    "stepNumber": 3
+  },
+  "authority": "local_continuity_only",
+  "sourceAuthority": "runtime_spine_state",
+  "stageSource": "runtime_spine_state",
+  "sourceAuthorityDetail": {
+    "runtimeRunId": "meta-2026-12-01t18-51-36-111z-9a45cd22fd449e20",
+    "transcriptFallbackUsed": false,
+    "publicReadyClaimAllowed": false,
+    "note": "Stage progress came from the active runtime spine state."
+  },
+  "openFindings": [],
+  "pendingRevisions": [],
+  "verifyGateState": "pending_verify",
+  "singleDeliverableState": {
+    "currentDeliverable": "governed-run",
+    "closed": false,
+    "singleDeliverableMaintained": false,
+    "deliverableChainClosed": false
+  },
+  "summaryDelta": {
+    "written": false,
+    "content": null,
+    "publicReady": false,
+    "verifyPassed": false,
+    "summaryClosed": false,
+    "source": "local_compaction_no_public_ready_claim"
+  },
+  "writebackDecision": {
+    "decision": "none",
+    "targets": [],
+    "continuityOnly": true,
+    "continuityTarget": "local-compaction",
+    "content": "No open findings captured. Compaction packet is local continuity only and is not an Evolution writeback."
+  },
+  "accepted_risk": null,
+  "handoffNote": "Auto-compaction from Stop hook. Stage=Thinking(3/8), findings=0, source=runtime_spine_state. Auto-generated at session end. Local continuity suggests inspecting from Thinking; this is not active-run continuation, verification, or public-ready proof."
+}

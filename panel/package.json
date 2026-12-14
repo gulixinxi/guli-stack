@@ -1,0 +1,106 @@
+{
+  "name": "guli-control",
+  "version": "0.3.10-guli.18",
+  "description": "谷粒面板：项目登记、证据闸门、单卡写回、审计与只读历史",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "dsh",
+    "deepseek",
+    "bot",
+    "multi-agent",
+    "agents"
+  ],
+  "homepage": "https://github.com/Fei2411/DS-Bot",
+  "bugs": {
+    "url": "https://github.com/Fei2411/DS-Bot/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fei2411/DS-Bot.git",
+    "directory": "ds-bot"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "plugin.js",
+  "exports": {
+    ".": "./plugin.js",
+    "./client": "./client.js",
+    "./web-search": "./web-search.js",
+    "./package.json": "./package.json",
+    "./locale/*": "./locale/*"
+  },
+  "files": [
+    "bin/",
+    "plugin.js",
+    "index.js",
+    "src/host/",
+    "src/shared/",
+    "src/office/",
+    "src/guli/",
+    "src/guli-client/",
+    "client.js",
+    "link.js",
+    "office.js",
+    "web-search.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "locale/"
+  ],
+  "scripts": {
+    "build": "node scripts/build-guli-client.mjs",
+    "test": "node --import ./test/harness-resolve.mjs --test --test-concurrency=2 --test-timeout=300000 --test-force-exit \"test/guli-control*.test.js\"",
+    "test:upstream": "node scripts/test-upstream.mjs",
+    "test:browser": "node --import ./test/harness-resolve.mjs --test --test-concurrency=1 --test-timeout=300000 --test-force-exit \"test/browser/*.test.js\"",
+    "lint": "node scripts/lint.mjs",
+    "harness": "npm install --prefix dev/harness --legacy-peer-deps=false --no-package-lock --no-fund --no-audit",
+    "check": "sh dev/check.sh"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-llm": "*",
+    "@deepseek-ai/dsh-scope": "*",
+    "@deepseek-ai/dsh-tools": "*",
+    "@deepseek-ai/dsh-typert-protocol": "*",
+    "@deepseek-ai/dsh-web": "*"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "devDependencies": {
+    "@xmldom/xmldom": "0.9.12",
+    "esbuild": "0.28.2",
+    "qrcode-generator": "2.0.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "deep-view": "0.1.2",
+    "imapflow": "2.9.1",
+    "jpeg-js": "0.4.4",
+    "mailparser": "3.12.4",
+    "nodemailer": "10.2.1",
+    "playwright-core": "1.64.1",
+    "pngjs": "7.0.0",
+    "semver": "^7.8.6",
+    "undici": "8.11.2",
+    "ws": "8.18.3"
+  },
+  "bin": {
+    "guli-control": "./bin/ds-bot-doctor.mjs",
+    "guli-control-mcp": "./bin/ds-bot-mcp.mjs",
+    "guli-registry": "./bin/guli-registry.mjs"
+  },
+  "guli": {
+    "suiteVersion": "0.3.10-guli.18",
+    "role": "control"
+  },
+  "displayName": "谷粒面板"
+}

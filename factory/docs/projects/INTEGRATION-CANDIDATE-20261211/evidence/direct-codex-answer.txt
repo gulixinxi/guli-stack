@@ -1,0 +1,1 @@
+{"task_id":"GULI-TEST-ADAPTER-001","attempt_id":"A01","status":"PASS","echo":"OK"}

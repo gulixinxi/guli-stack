@@ -1,0 +1,66 @@
+{
+  "task_id": "GULI-MMX-001",
+  "attempt_id": "A01",
+  "project_id": "DEMO",
+  "title": "农产品采购清单汇总（MiniMax 直连首单）",
+  "executor": "minimax-api",
+  "agent": "谷粒MiniMax",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "按 item 汇总数量与金额",
+    "输出单条 JSON 汇总，不做解释"
+  ],
+  "checks": [
+    {
+      "file": "result_from_executor.json",
+      "keys": [
+        "item_count",
+        "total_qty",
+        "total_amount",
+        "currency"
+      ],
+      "type": "json_has_keys"
+    },
+    {
+      "field": "currency",
+      "file": "result_from_executor.json",
+      "type": "json_equals",
+      "value": "CNY"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-MMX-001\\A01\\work\\result_from_executor.json",
+      "bytes": 121,
+      "sha256": "3713307A8C44DF7D1C9C647D171AD62719E8B474400E79E5EAED97785D07808E",
+      "declared_sha256": "3713307a8c44df7d1c9c647d171ad62719e8b474400e79e5eaed97785d07808e",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-MMX-001\\A01\\work\\raw_reply.txt",
+      "bytes": 71,
+      "sha256": "1CDA81DD83905BE1D94024421D1402867AAE3DF1E7D7E5CF0BD0B97E03ACF8D6",
+      "declared_sha256": "1cda81dd83905be1d94024421d1402867aae3df1e7d7e5cf0bd0b97e03acf8d6",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-MMX-001\\A01\\work\\prompt.txt",
+      "bytes": 621,
+      "sha256": "E325E618A0C0E755F5B122CB0FA50C44C02ECDE94D4EA4C5A6C70CEE8E1F27BA",
+      "declared_sha256": "e325e618a0c0e755f5b122cb0fa50c44c02ecde94d4ea4c5a6c70cee8e1f27ba",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": "PASS",
+    "by": "谷粒 DeepSeek",
+    "at": "2026-11-25T12:34:05+08:00"
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:58:00+08:00",
+  "note": "Owner 在工作台批量签收（批B/C/D）",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "6db1aafb06e4b4ffdad2c22a620c3de8b985fa424c4c569851de24716e721c9c"
+}

@@ -1,0 +1,65 @@
+{
+  "generated_at": "2026-11-26T21:28:20.971Z",
+  "period": {
+    "from": "all",
+    "to": "all"
+  },
+  "source": {
+    "usage": "D:/guli/projects/guli-factory/docs/projects/DSH-OPS/gpt-usage.jsonl",
+    "usage_sha256": "6377AAADAA39A91B9D9A2D9754254A157D7E9B07A972D0B594586161EB1572D7",
+    "quota": "D:/guli/projects/guli-factory/docs/projects/DSH-OPS/gpt-quota-snapshot.json",
+    "quota_sha256": "51D33338B68F948B7295F21735CDDC1601F8EBA78D9FD7D96799AA6CE7BA91A3"
+  },
+  "totals": {
+    "calls": 3,
+    "ok": 3,
+    "failed": 0,
+    "input_tokens": 113566,
+    "uncached_input_tokens": 6302,
+    "cache_read_tokens": 107264,
+    "output_tokens": 633,
+    "failure_rate_pct": 0,
+    "avg_output_tokens_per_call": 211
+  },
+  "by_date": {
+    "2026-11-27": {
+      "calls": 3,
+      "failed": 0,
+      "input_tokens": 113566,
+      "output_tokens": 633
+    }
+  },
+  "by_purpose": {
+    "empty-run": {
+      "calls": 1,
+      "failed": 0,
+      "input_tokens": 34364,
+      "output_tokens": 5
+    },
+    "read-only-probe": {
+      "calls": 1,
+      "failed": 0,
+      "input_tokens": 39278,
+      "output_tokens": 130
+    },
+    "synthetic-pre-review": {
+      "calls": 1,
+      "failed": 0,
+      "input_tokens": 39924,
+      "output_tokens": 498
+    }
+  },
+  "failures": [],
+  "quota": {
+    "observed_at": "2026-11-27T03:40:51+08:00",
+    "weekly_remaining_pct": 100,
+    "weekly_reset_at": "2026-12-03T16:32:00+08:00",
+    "stop_new_requests_when_remaining_below_pct": 90,
+    "hard_stop_when_remaining_below_pct": 20,
+    "status": "OK"
+  },
+  "result": {
+    "status": "USAGE_REPORT_OK",
+    "note": "只读汇总，不记录正文；失败率按 status!=\"ok\" 计算。"
+  }
+}

@@ -1,0 +1,1 @@
+- [2026-12-02T02:54:16+08:00] 在 Windows 上跑 scripts/taskctl.py 必须带 PYTHONUTF8=1，不要用 PYTHONIOENCODING=utf-8：taskctl 的 squad 调子进程时用 text=True 按 locale 解码，父进程按 GBK 解子进程的 UTF-8 输出会抛 UnicodeDecodeError，崩在建单/派单那一步。（主脑）

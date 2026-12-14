@@ -1,0 +1,77 @@
+{
+  "task_id": "GULI-GASLI-017",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "R3-⑥ 团购闭环只读摸底：通读居民端 GroupAppController、店主端 ShopAppController、PC 后台四个 Group* 控制器、GroupSettleService、MemberPushService、SettleDueCampaigns 命令与 Kernel 调度、团购六表迁移、api/web 路由、mp-member 与 Blade 前端页面，并只读核查 sqlite demo 库行数与轨迹。产出六类分级清单；本单未改任何代码、表结构或演示数据。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "e3256b1",
+  "parent_commit": "db80183",
+  "read_only": true,
+  "loop_matrix": [
+    {"环节": "活动列表/详情/门店主页", "entry": "GroupAppController::campaigns/campaignShow/storePage", "status": "已通"},
+    {"环节": "下单", "entry": "GroupAppController::orderStore", "status": "骨架+代码小缺口 A/B"},
+    {"环节": "我的订单/详情", "entry": "GroupAppController::orders/orderShow", "status": "已通"},
+    {"环节": "顾客主动取消", "entry": "无接口/无代码路径", "status": "缺口 D（HITL）"},
+    {"环节": "店主端订单/商品/账单", "entry": "ShopAppController::home/orders/products/bill", "status": "已通"},
+    {"环节": "店主端自主开团", "entry": "ShopAppController::campaignStore", "status": "已通（pending 待平台审）"},
+    {"环节": "店主端核销", "entry": "ShopAppController::verify", "status": "已通（校验提货码）"},
+    {"环节": "商品库", "entry": "GroupProductController CRUD/toggle/destroy", "status": "已通"},
+    {"环节": "活动发布/审核/结束/结判", "entry": "GroupCampaignController::store/review/close/settle", "status": "已通"},
+    {"环节": "成团判定", "entry": "GroupSettleService::settle/settleDue", "status": "骨架演示记账"},
+    {"环节": "定时扫期", "entry": "SettleDueCampaigns group:settle-due，Kernel 每5分钟", "status": "骨架（生产 cron 未部署）"},
+    {"环节": "后台核销", "entry": "GroupOrderController::pickup", "status": "代码小缺口 C（不验码）"},
+    {"环节": "后台退款", "entry": "GroupOrderController::refund", "status": "骨架演示记账"},
+    {"环节": "提货清单/打印", "entry": "GroupOrderController::index/delivery/printDelivery", "status": "已通"},
+    {"环节": "结算生成/确认/打款", "entry": "GroupSettlementController::generate/confirm/pay", "status": "骨架演示记账"},
+    {"环节": "通知", "entry": "MemberPushService::send（group_formed/group_refund）", "status": "骨架后置资质"}
+  ],
+  "resident_side": {
+    "ok": ["活动列表/详情/门店主页读链路完整", "订单列表与详情只读，提货码仅 formed/picked 回传"],
+    "order_store": "登录/活动存在/active/未过 end_at/限购/库存校验；生成 order_no(GB+ymd+6hex) 与 4 位 pickup_code；订单直置 paid，写 group_payments（raw.mode=demo，out_trade_no/transaction_id=null，channel=wechat）",
+    "gaps": ["A 未校验 start_at，未到开始时间也能下单", "B 库存/限购无 DB::transaction/lockForUpdate，并发有超卖风险", "D 无顾客主动取消接口，cancelled 状态仅文案标签"]
+  },
+  "shop_side": {
+    "ok": ["本店订单/可开团商品/账单只读", "campaignStore 校验 group_on/小区/商品在售/开团价≥供货价/时间合法，落 pending、created_from=store 待审", "verify 按本店+提货码查单，重复提货 409、非 formed 409，核销 picked"],
+    "note": "店主端不能自审自身活动，需 PC operator review，符合平台招募开通权限定性"
+  },
+  "backend_settlement": {
+    "ok": ["商品库 CRUD+上下架+删除", "活动平台直发 active；门店单 review approve→active/reject→cancelled；close 手动 ended；settle 手动触发判定", "订单列表+状态/GMV 统计+提货清单+打印单"],
+    "skeleton": ["支付仅 demo 行，无真实下单/回调/回写", "退款写 group_refunds=success，无微信退款回调，out_refund_no/raw 空", "结算 confirm/pay 手动标记，无真实打款流水/对账；佣金=round(gmv*rate/100,2)", "定时命令已注册但生产 cron 未部署"],
+    "gaps": ["C 后台 pickup 不校验提货码，与店主端 verify 验码口径不一致"]
+  },
+  "gaps_classified": {
+    "passed": ["活动列表/详情/门店主页", "下单基础校验与订单创建", "我的订单/详情", "店主端订单/商品/账单只读", "店主端开团待审", "店主端提货码核销", "商品库后台", "活动发布/审核/驳回/结束", "订单列表/统计/提货清单/打印", "结算台账与佣金复算"],
+    "skeleton_ledger": ["支付 demo 占位", "退款本地 success 标记", "结算打款手动标记无流水对账", "通知 skipped 日志", "定时命令待接生产 cron"],
+    "code_small_gaps": ["A 补 start_at 未开始拦截", "B 下单事务行锁防超卖", "C 两端核销验码口径统一", "D 顾客取消入口（需产品确认一期是否要）"],
+    "demo_data_anomaly": ["活动3 active 但 end_at 已过，订单8/9 已 formed 活动未 ended", "活动3 门槛20/已付10 按逻辑应退款却 formed（seed 异常）", "历史9单无支付流水，仅订单10 有 demo payment", "旧活动 deliver_at 为空"],
+    "postponed_by_qualification": ["微信支付下单/回调/订单回写", "真实退款 out_refund_no/回调/回写", "对账、分账/推广服务费打款流水", "订阅消息真实下发联调"],
+    "hitl": ["顾客取消口径（入口/时限/状态）", "后台核销是否验码", "佣金费率按类目还是一店一价", "团购增值包边界/席位/定价"]
+  },
+  "demo_db_review": {
+    "campaigns": "active 2/ended 2/pending 2；store 4/platform 2",
+    "orders": "formed 4/refunded 3/picked 2/paid 1，共 10",
+    "refunds": "success 3",
+    "settlements": "confirmed 1（store=6，账期 2026-11-01~30，cnt=4/qty=34/gmv=948.6/rate=4.5/comm=42.69/refund=0）",
+    "products": "在售 2（id1 海天生抽 supply6.5 market9.9；id2 清风卷纸 supply23.5 market32；image 均 null）",
+    "payments": "仅 1 条：order10 GB26113013C1FA 34.5 wechat/paid，otn/txn NULL raw=demo",
+    "consistency": "无孤儿单；paid 均有 payment；refunded 均有 refund；活动1 门槛100/86件 退款一致；活动2 门槛30/34件 成团一致；佣金 948.6×4.5%=42.687 复算一致",
+    "baseline_ref": "customers=40、vehicles=35、pets=0、profile_extra=0、stores=6、users=15"
+  },
+  "boundary_respected": [
+    "本单未改任何控制器/服务/视图/路由代码，未新增或修改表结构，未改演示库数据",
+    "未接在线支付、真实退款、对账、分账、分销佣金；维持线下记账、demo 占位",
+    "未接短信真实服务商/企微 ISV/小程序订阅消息真实下发",
+    "未动会员端 uni-app 档案结构；未动信息线 Fresns；两线无互推、无账号互通",
+    "代码小缺口仅记录定级，未在本单实现；后置资质项未提前排进本期代码单",
+    "README 123456 固定码属 AgriController::DEMO_CODE 信息线遗留，非会员端缺陷，两处未混"
+  ],
+  "open_items_next": [
+    "代码小缺口 A/B/C/D 经 Owner 拍板后另立修复单",
+    "演示数据异常 E 类另立数据修补单",
+    "支付/退款/对账/分账/通知真实下发依赖资质后置",
+    "顾客取消口径、核销验码、佣金费率、增值包与定价属 HITL 待拍板"
+  ]
+}

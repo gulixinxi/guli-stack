@@ -1,0 +1,40 @@
+{
+  "payload": {
+    "messages": [
+      {
+        "kind": "bot",
+        "text": "你好，我是 lead。有什么需要我帮忙的？\n\n你想让我优先负责哪方面的工作？比如写代码、查资料、整理文档，还是管理团队里的其他 Bot。",
+        "time": 1795567302171
+      }
+    ],
+    "cursor": null,
+    "working": true
+  },
+  "raw": {
+    "http_status": 200,
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 290657874,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"messages\":[{\"kind\":\"bot\",\"text\":\"你好，我是 lead。有什么需要我帮忙的？\\n\\n你想让我优先负责哪方面的工作？比如写代码、查资料、整理文档，还是管理团队里的其他 Bot。\",\"time\":1795567302171}],\"cursor\":null,\"working\":true}"
+          }
+        ],
+        "structuredContent": {
+          "messages": [
+            {
+              "kind": "bot",
+              "text": "你好，我是 lead。有什么需要我帮忙的？\n\n你想让我优先负责哪方面的工作？比如写代码、查资料、整理文档，还是管理团队里的其他 Bot。",
+              "time": 1795567302171
+            }
+          ],
+          "cursor": null,
+          "working": true
+        }
+      }
+    },
+    "text": "{\"messages\":[{\"kind\":\"bot\",\"text\":\"你好，我是 lead。有什么需要我帮忙的？\\n\\n你想让我优先负责哪方面的工作？比如写代码、查资料、整理文档，还是管理团队里的其他 Bot。\",\"time\":1795567302171}],\"cursor\":null,\"working\":true}"
+  }
+}

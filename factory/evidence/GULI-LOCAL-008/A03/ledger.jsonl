@@ -1,0 +1,3 @@
+{"actor": "owner:qingchun", "data": {"approval_id": "direct", "decision": "approve"}, "event": "approval_answered", "seq": 1, "ts": "2026-12-13T19:43:54+08:00"}
+{"actor": "owner:qingchun", "data": {"bundle_hash": "0e6852906bad31fc39b15e04aeaaf85b00e7b98480804eb528a340de561f6e76", "decision": "approve", "files": 3, "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-008\\A03\\approval_bundle.json"}, "event": "approval_bundle", "seq": 2, "ts": "2026-12-13T19:43:54+08:00"}
+{"actor": "owner:qingchun", "data": {"from": "VERIFIED", "note": "工作台签收", "to": "OWNER_APPROVED"}, "event": "status", "seq": 3, "ts": "2026-12-13T19:43:54+08:00"}

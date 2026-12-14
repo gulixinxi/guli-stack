@@ -1,0 +1,56 @@
+{
+  "task_id": "GULI-GASLI-016",
+  "attempt_id": "A01",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "generic 独立编辑表单与回填：genericEdit 取 customers 行 + fields + extra->forCustomer，视图 generic-edit.blade.php 回填姓名/来源与字典字段",
+    "update 落库：genericUpdate 写回 customers.name/source，extra->replace 全量重建",
+    "extra 全量重建清空不残留：调用 ProfileExtraService::replace，未提交旧键清除",
+    "白名单外键丢弃：复用 buildGenericExtra 按字典 fields 白名单收参",
+    "手机只读：视图手机号 readonly 且 update 不写 phone/phone_enc/phone_hash",
+    "等级/归属人/门店不动：update 仅写 name/source/updated_at",
+    "权限与审计沿用建档口径：staff 名下 403 判定、audit_logs 记 customer.update",
+    "边界：未改表结构、未做多实体、未动手机加密hash与会员绑定、未接短信/企微ISV/订阅消息、未动团购交易/支付/退款/对账/分账/积分/卡券/优惠券/预约、未动信息线Fresns、未新增分销佣金",
+    "路由新增 GET generic/edit 与 POST generic/update，沿用 web_admin 中间件组",
+    "show.blade.php generic 面板新增「编辑档案」入口按钮"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "3cc45a08-21ff-48a0-8c22-eb9cf8b51329",
+  "finish_reason": "stop",
+  "prompt_sha256": "915030706DDCE275D5948FF5A6698BBCBC79FBD6FB447BF18590468AD7E2AFCE",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-016\\A01\\out\\Web__CustomerController.php",
+      "name": "Web__CustomerController.php",
+      "bytes": 25002,
+      "sha256": "E5BB6AABFE36FCEEE828E568EABD6304050B68D9DF530A8464476CB96A1F81FD",
+      "mtime": "2026-12-14T00:43:51+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-016\\A01\\out\\customers__show.blade.php",
+      "name": "customers__show.blade.php",
+      "bytes": 14666,
+      "sha256": "C62E47A1125CCD6CD49186B3746BC9F24513452B2B5BB82153005A7A3DFA3CCD",
+      "mtime": "2026-12-14T00:43:51+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-016\\A01\\out\\customers__generic-edit.blade.php",
+      "name": "customers__generic-edit.blade.php",
+      "bytes": 3508,
+      "sha256": "0AF5465069E8240F2ABC2B3E615D7A507CD00A9600B473D680E3D0BE8C62C4BE",
+      "mtime": "2026-12-14T00:43:51+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-016\\A01\\out\\web.php",
+      "name": "web.php",
+      "bytes": 14061,
+      "sha256": "2E8A775310148E7022B0ABEFB7F0EC4A136C890C97015D452648499ECD186A81",
+      "mtime": "2026-12-14T00:43:51+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-14T00:44:06+08:00"
+}

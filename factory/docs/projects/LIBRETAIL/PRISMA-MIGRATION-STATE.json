@@ -1,0 +1,15 @@
+{
+  "record_id": "PRISMA-MIGRATION-STATE-20261127",
+  "generated_at": "2026-11-27T08:20:00+08:00",
+  "database": "book_supply",
+  "migration_count": 1,
+  "migrations": [
+    {
+      "migration_name": "20261127000000_baseline",
+      "checksum": "c36f68d01bece93d0f5a03c145f72a372ae8ae737370dcedd9bf0828b031a3b9",
+      "finished_at": "2026-11-27T00:14:52.165000",
+      "applied_steps_count": 0,
+      "rolled_back_at": null
+    }
+  ]
+}

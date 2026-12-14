@@ -1,0 +1,15 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {
+      "tools": {}
+    },
+    "serverInfo": {
+      "name": "ds-bot",
+      "version": "0"
+    },
+    "instructions": "DS Bot is a team of long-lived Bots on this computer. list_bots, then send_to_bot and wait_for_reply."
+  }
+}

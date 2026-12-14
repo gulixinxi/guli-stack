@@ -1,0 +1,78 @@
+{
+  "report": "GULI-BOT-P1.1-ACCEPTANCE",
+  "version": "0.3.10-guli.4",
+  "date": "2026-11-27",
+  "result": "pass-with-scope; real write executed separately",
+  "tarball": {
+    "path": "D:\\guli\\projects\\guli-bot\\package\\guli-bot-0.3.10-guli.4.tgz",
+    "bytes": 1019613,
+    "sha256": "D53C2E3B7A1C7BC9C9233565D4436861074CFABCA50AFEF1CEC8895CF2F31193"
+  },
+  "realState": {
+    "path": "C:\\Users\\Administrator\\.dsh\\bot\\state.json",
+    "sha256": "6d59e1eebd3d8870398108a0e2494166b540cf72bfa756a91afb6354224155bf",
+    "revision": 1064,
+    "size": 100123,
+    "mtime": "2026-11-27T06:19:47.3564619+08:00",
+    "lockPid": 48344,
+    "writtenDuringCopyAcceptance": false,
+    "note": "real write executed separately at 2026-11-27T13:56:22+08:00; see GULI-BOT-P1.1-REAL-WRITE.md"
+  },
+  "realWrite": {
+    "report": "GULI-BOT-P1.1-REAL-WRITE.md",
+    "itemId": "pi-LIBRETAIL-s1-t1",
+    "action": "approve",
+    "revisionBefore": 1064,
+    "revisionAfter": 1065,
+    "auditId": "aud-20261127T05562-50234ede",
+    "currentSha256": "ea45d6749106fb6fff65e43ab8b33b1fa1956cc9176aca06c4a269b77790e4fe",
+    "cardsAfter": 2
+  },
+  "e2eState": {
+    "path": "D:\\guli\\projects\\guli-bot\\p11-e2e\\state.json",
+    "revisionBefore": 1064,
+    "revisionAfter": 1066,
+    "cardsBefore": 3,
+    "cardsAfterApprove": 2,
+    "cardsAfterReject": 1,
+    "t1": "done",
+    "t2": "pending",
+    "auditCount": 2
+  },
+  "registry": {
+    "path": "C:\\Users\\Administrator\\.dsh\\bot\\guli-projects.json",
+    "sha256": "5d1125c50d0812dc30f88b209c13c9111fcc6ac30fb1a6a08c17cac1e34c6d15",
+    "active": ["GULI-SITE", "LIBRETAIL"]
+  },
+  "checks": {
+    "A1": "pass",
+    "A2": "pass",
+    "A3": "pass",
+    "A4": "pass",
+    "A5": "pass",
+    "A6": "pass",
+    "A7": "pass",
+    "A8": "pass",
+    "A9": "pass",
+    "A10": "pass",
+    "A11": "pass",
+    "A12": "pass",
+    "A13": "pass",
+    "A14": "pass",
+    "A15": "pass",
+    "A16": "pass",
+    "A17": "pass",
+    "A18": "pass",
+    "A19": "pass",
+    "A20": "pass"
+  },
+  "auditFields": ["actor", "action", "itemId", "from", "to", "revision", "reason", "idempotencyKey", "timestamp"],
+  "scope": [
+    "copy acceptance did not write real state; real write executed separately",
+    "desktop state.lock returns STATE_LOCKED 423",
+    "owner identity is local single-user, not multi-user auth; UI label is 最终审批人, internal actor remains Owner",
+    "question cards=0; historical question test-only; no answer UI",
+    "registry register/activate still CLI-only, not in page",
+    "profile rollback not repeated in P1.1"
+  ]
+}

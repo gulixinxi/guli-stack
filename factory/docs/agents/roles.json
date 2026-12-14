@@ -1,0 +1,31 @@
+{
+  "roles": [
+    {
+      "role": "content-video",
+      "name": "口播手",
+      "template": "docs/agents/roles/口播手.md",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3",
+      "review_family": "deepseek",
+      "outputs": ["抖音口播脚本-30秒.md"]
+    },
+    {
+      "role": "content-copy",
+      "name": "图文手",
+      "template": "docs/agents/roles/图文手.md",
+      "executor": "minimax-api",
+      "model": "MiniMax-M3",
+      "review_family": "deepseek",
+      "outputs": ["朋友圈-3条.md", "小红书笔记.md"]
+    },
+    {
+      "role": "content-review",
+      "name": "复核员",
+      "template": "docs/agents/roles/复核员.md",
+      "executor": "deepseek-api",
+      "model": "deepseek-v4-pro",
+      "review_family": null,
+      "outputs": []
+    }
+  ]
+}

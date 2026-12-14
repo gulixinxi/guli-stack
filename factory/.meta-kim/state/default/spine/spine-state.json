@@ -1,0 +1,95 @@
+{
+  "active": true,
+  "version": 2,
+  "runId": "meta-2026-12-13t09-55-06-611z-8f98464f24b85ec2",
+  "triggeredAt": "2026-12-13T09:55:06.611Z",
+  "stageRuntimeControl": {
+    "activationMode": "hook_observed",
+    "driverMode": "hook_observed",
+    "hookGateMode": "advisory",
+    "promptFingerprint": "hmac-sha256:12eed42b4c1dc7c2ebc901968a0c7cec6e7c24223b38e6bd3f8b274b4c08a993",
+    "userLanguage": "zh-CN",
+    "factGatePolicy": "managed_gate_required_for_public_ready",
+    "executionLeasePolicy": "advisory_until_managed_stage_driver",
+    "createdAt": "2026-12-13T09:55:06.611Z",
+    "linkedCommands": [
+      "detail"
+    ],
+    "linkedSkills": [
+      "factory-lead"
+    ],
+    "dispatchMode": "fanout_eligible",
+    "fanoutEligibilityEvidence": "prompt_signal_only",
+    "requiredBeforeFanOutReady": [
+      "fetchRecord.capabilitySearchPerformed=true from real discovery evidence",
+      "Thinking produces at least two independent workerTaskPackets with collision and merge boundaries"
+    ],
+    "fanoutActivationSource": "meta_theory_trigger_request"
+  },
+  "lifecycleStatus": "active",
+  "taskFingerprint": "hmac-sha256:12eed42b4c1dc7c2ebc901968a0c7cec6e7c24223b38e6bd3f8b274b4c08a993",
+  "taskIdentitySource": "project_profile_hmac_sha256",
+  "currentStage": "critical",
+  "stages": {
+    "critical": {
+      "status": "in_progress",
+      "completedAt": null
+    },
+    "fetch": {
+      "status": "pending",
+      "completedAt": null
+    },
+    "thinking": {
+      "status": "pending",
+      "completedAt": null
+    },
+    "execution": {
+      "status": "pending",
+      "completedAt": null
+    },
+    "review": {
+      "status": "pending",
+      "completedAt": null
+    },
+    "meta-review": {
+      "status": "pending",
+      "completedAt": null
+    },
+    "verification": {
+      "status": "pending",
+      "completedAt": null
+    },
+    "evolution": {
+      "status": "pending",
+      "completedAt": null
+    }
+  },
+  "taskClassification": "meta_theory_auto",
+  "triggerReason": "natural_language_product_build",
+  "dispatchedAgents": [],
+  "dispatchChain": {},
+  "controlState": "normal",
+  "gateState": "pending",
+  "surfaceState": "silent",
+  "choiceSurfaceState": "not_allowed",
+  "queryBypass": false,
+  "latestUserInputLanguage": "zh-CN",
+  "executionStarted": false,
+  "criticalFetchLoopCount": 0,
+  "criticalFetchLoopMax": 3,
+  "intentCard": null,
+  "intentConfirmationState": null,
+  "intentConfirmationTimestamp": null,
+  "intentCorrectionPayload": null,
+  "skippedHooks": [],
+  "sourceRuntime": "claude",
+  "conversationLinkState": "verified",
+  "sourceConversation": {
+    "runtime": "claude",
+    "conversationId": "92752aac-f092-41f5-a1f1-af609c836caa",
+    "runId": "meta-2026-12-13t09-55-06-611z-8f98464f24b85ec2",
+    "matchBasis": "transcript_file_verified"
+  },
+  "workerLifecycle": [],
+  "profile": "default"
+}

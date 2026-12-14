@@ -1,0 +1,172 @@
+{
+  "task_id": "GULI-BRIDGE-003",
+  "supply": {
+    "label": "供货方",
+    "home_default": "supply",
+    "entries": [
+      {
+        "icon": "📦",
+        "label": "我有货",
+        "route": "#",
+        "table": "fs_posts"
+      },
+      {
+        "icon": "📊",
+        "label": "发报价",
+        "route": "#",
+        "table": "fs_market_quotes"
+      },
+      {
+        "icon": "🌱",
+        "label": "登记基地",
+        "route": "#",
+        "table": "fs_farms"
+      }
+    ],
+    "feed_tabs": [
+      {"key": "all", "label": "全部"},
+      {"key": "supply", "label": "供应"},
+      {"key": "demand", "label": "求购"}
+    ],
+    "publish_types": [
+      {
+        "key": "supply-post",
+        "name": "发货源",
+        "desc": "选择供货分组，填写货源标题与说明。",
+        "table": "fs_posts",
+        "fields": ["group_id", "title", "content"]
+      },
+      {
+        "key": "quote",
+        "name": "发报价",
+        "desc": "登记品类、地区、价格、单位和来源，供行情比价。",
+        "table": "fs_market_quotes",
+        "fields": ["category_id", "title", "city", "region_adcode", "region_name", "price", "unit", "source"]
+      },
+      {
+        "key": "farm",
+        "name": "登记基地",
+        "desc": "填写基地资料、供应周期和货主联系方式。",
+        "table": "fs_farms",
+        "fields": ["name", "category_id", "main_categories", "supply_periods_json", "long_supply", "region_adcode", "region_name", "village", "phone", "intro", "cover", "images_json", "video_url"]
+      },
+      {
+        "key": "activity",
+        "name": "发分货",
+        "desc": "发布分货时间、地点和说明，供参与者报名登记。",
+        "table": "fs_activitys",
+        "fields": ["title", "content", "filelist", "category", "place", "region_adcode", "region_name", "playtimefrom", "playtimeto", "phone"]
+      }
+    ],
+    "mine": ["我的供货帖", "我的报价", "我的基地", "我的活动"],
+    "cards": [
+      {
+        "kind": "post",
+        "title": "供货帖示例",
+        "region": null,
+        "meta": "面议",
+        "contact": "owner"
+      },
+      {
+        "kind": "farm",
+        "title": "基地卡示例",
+        "region": null,
+        "meta": null,
+        "contact": "owner"
+      },
+      {
+        "kind": "activity",
+        "title": "分货活动示例",
+        "region": null,
+        "meta": "报名登记",
+        "contact": "owner"
+      }
+    ],
+    "notes": [
+      "两视角底栏依次为首页 home、新商机 resource、发布 publish、消息 message、我的 mine。新商机包含基地、行情、拼单拼车三个大厅。fs_offers 用作后台备用台账。",
+      "首页通过 GET /api/you-ran-api/waterlist 读取 fs_posts，默认供应优先。供货分组来自 fs_groups，包括水果供货（17）、蔬菜供货（18）和大宗供货（19）。more_info.post_type 是待确认的方向字段，信息流接口的筛选参数为 null。",
+      "首屏三个快捷入口分别进入货源帖、报价、基地登记表单，实际前端路径待确认。报价通过 POST /api/marketquote/quotes 登记，通过 GET /api/marketquote/my-quotes 查询本人报价。",
+      "基地通过 POST /api/farm/farms 登记，通过 GET /api/farm/farms 和 GET /api/farm/my-farms 分别读取大厅和本人列表。",
+      "活动通过 POST /api/activity/addActivity 发布，通过 GET /api/activity/activityList 和 GET /api/activity/activityInfo?aid= 读取列表与详情。报名登记对应 POST /api/activity/activityApply 和 fs_activityapplys；我的活动列表接口为 null。",
+      "货源、基地、活动卡优先提供可用的货主电话，缺失时回退到可用的代发人电话，两者均缺失时隐藏联系操作。基地和活动的电话来源为各自表的 phone 和 agent_phone，原生货源帖的联系方式映射为 null。示例卡的 contact 表示展示场景。",
+      "视角偏好仅影响默认排序、筛选和快捷入口。fs_roles 与 fs_user_roles 对应 Fresns 权限组。"
+    ]
+  },
+  "demand": {
+    "label": "求购方",
+    "home_default": "demand",
+    "entries": [
+      {
+        "icon": "🔎",
+        "label": "找货",
+        "route": "#",
+        "table": "fs_posts"
+      },
+      {
+        "icon": "📝",
+        "label": "发求购",
+        "route": "#",
+        "table": "fs_posts"
+      },
+      {
+        "icon": "📊",
+        "label": "行情大厅",
+        "route": "#",
+        "table": "fs_market_quotes"
+      }
+    ],
+    "feed_tabs": [
+      {"key": "all", "label": "全部"},
+      {"key": "supply", "label": "供应"},
+      {"key": "demand", "label": "求购"}
+    ],
+    "publish_types": [
+      {
+        "key": "demand-post",
+        "name": "发求购",
+        "desc": "在采购求购分组填写采购标题与需求说明。",
+        "table": "fs_posts",
+        "fields": ["title", "content"]
+      }
+    ],
+    "mine": ["我的求购帖", "我的报名"],
+    "cards": [
+      {
+        "kind": "post",
+        "title": "求购帖示例",
+        "region": null,
+        "meta": null,
+        "contact": "none"
+      },
+      {
+        "kind": "quote",
+        "title": "行情卡示例",
+        "region": null,
+        "meta": null,
+        "contact": "none"
+      },
+      {
+        "kind": "post",
+        "title": "可联系货源帖示例",
+        "region": null,
+        "meta": "面议",
+        "contact": "owner"
+      }
+    ],
+    "notes": [
+      "首页默认优先显示求购帖，同时在首屏展示行情比价卡。找货进入供应筛选，发求购进入求购帖表单，行情大厅进入行情列表。实际前端路径待确认。",
+      "原生帖通过 GET /api/you-ran-api/waterlist 读取。求购帖使用 fs_groups 的采购求购分组（20），表单落点为 fs_posts，group_id 由发布分流预设。原生帖发布接口及本人求购帖查询接口为 null。",
+      "行情大厅通过 GET /api/marketquote/hall 读取，分类通过 GET /api/marketquote/category/{id} 读取。行情卡仅展示比价信息，联系状态固定为 none，且无电话号码与拨号动作。",
+      "找货结果中的货源卡沿用货主电话优先、代发人电话备选的规则，两者均缺失时隐藏联系操作。求购帖联系方式口径待确认，示例采用 none。",
+      "我的报名对应 fs_activityapplys 的本人报名登记记录，查询接口为 null。"
+    ]
+  },
+  "open_questions": [
+    "确认供货方、求购方的最终显示名称，以及默认视角、切换后记忆和独立偏好表的落点。",
+    "确认是否采用 more_info.post_type，包括历史帖的方向归类、非供货和非求购分组在「全部」中的归属，以及 waterlist 支持的筛选和排序参数。",
+    "确认原生帖发布、本人原生帖、本人活动和本人报名的接口，以及快捷入口对应的前端路由。",
+    "确认每类发布表单的必填项和实际写入字段，包括报价地区与来源的输入规则、基地供应状态的生成方式，以及活动 applynumber 的含义和报名请求字段。",
+    "确认供货帖、求购帖、行情和活动的展示有效期，以及过期、结束和停止展示的口径。",
+    "确认原生货源帖的货主与代发人电话来源、求购帖是否允许联系，以及可联系卡片的脱敏、查看和拨号规则。"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "report": "GULI-BOT-P1.1-REAL-WRITE",
+  "timestamp": "2026-11-27T13:56:22+08:00",
+  "method": "desktop DSH exited; independent guli-p10 web on 127.0.0.1:14999; POST /api/guli-bot/actions",
+  "actor": "Owner",
+  "action": "approve",
+  "itemId": "pi-LIBRETAIL-s1-t1",
+  "from": "reported",
+  "to": "done",
+  "revisionBefore": 1064,
+  "revisionAfter": 1065,
+  "auditId": "aud-20261127T05562-50234ede",
+  "idempotencyKey": "real-approve-t1-20261127-01",
+  "reason": "P1.1 真实写回：Owner 通过 t1（2026-11-27）",
+  "before": {
+    "sha256": "6d59e1eebd3d8870398108a0e2494166b540cf72bfa756a91afb6354224155bf",
+    "bytes": 100123,
+    "revision": 1064,
+    "backup": "C:\\Users\\Administrator\\.dsh\\bot\\state.json.pre-p11-real-20261127-135616.json"
+  },
+  "after": {
+    "sha256": "ea45d6749106fb6fff65e43ab8b33b1fa1956cc9176aca06c4a269b77790e4fe",
+    "bytes": 100313,
+    "revision": 1065,
+    "cards": 2
+  },
+  "pluginBackup": {
+    "path": "C:\\Users\\Administrator\\.dsh\\bot\\state.json.guli-backup-2026-11-27T05-56-22-900Z-aud-20261127T05562-50234ede.json",
+    "bytes": 100123,
+    "sha256": "6d59e1eebd3d8870398108a0e2494166b540cf72bfa756a91afb6354224155bf",
+    "sidecarSha256": "6d59e1eebd3d8870398108a0e2494166b540cf72bfa756a91afb6354224155bf"
+  },
+  "audit": {
+    "path": "C:\\Users\\Administrator\\.dsh\\bot\\guli-audit.jsonl",
+    "lines": 1,
+    "requiredFields": ["actor", "action", "itemId", "from", "to", "revision", "reason", "idempotencyKey", "timestamp"]
+  },
+  "remainingCards": ["pi-LIBRETAIL-s1-t2", "pi-LIBRETAIL-s1-t3"],
+  "lock": "released",
+  "web": "stopped; port 14999 free",
+  "desktop": "not restarted"
+}

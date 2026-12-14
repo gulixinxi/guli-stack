@@ -1,0 +1,159 @@
+{
+  "roomId": "session-668cef35-cde8-4d65-b64f-641ed8f3090b",
+  "roomName": "图书馆配·项目组",
+  "projectId": "LIBRETAIL",
+  "goal": {
+    "id": "goal-libretail-20261126",
+    "revision": 1,
+    "status": "active",
+    "title": "图书馆配 MVP 四阶段推进",
+    "objective": "按 G0→G1→G2→G3 推进图书馆配 + 零售 MVP；每个 stage 有 acceptance，pass 必须交可核验 evidence；不靠聊天口头完成。",
+    "acceptance": "G0–G3 全部 passed；每阶段 evidence 覆盖 acceptance；standard/heavy 有 PASS 复审；lessons 至少 3 条；最终整体 evidence 可核验。",
+    "constraints": [
+      "项目=群；状态/审批/证据只在台账，群主管不改状态。",
+      "standard/heavy 必须有 CONTRACT.md 与 review.json；heavy 先签合同。",
+      "pass 必须带文件路径、sha256、命令输出或对账结果；没有证据不允许通过。",
+      "不执行生产 migration 或切读，需 Owner 明确确认。",
+      "GPT 只做预审，不签 PASS；写审同模型不算复审。"
+    ],
+    "stages": [
+      {
+        "id": "s1",
+        "title": "G0 事实与基线",
+        "acceptance": "1) git status 为空且 .env 未跟踪；2) BASELINE 有表行数、库存汇总、采购/到货样本；3) CONTRACT 已签且 D1–D4 有方向；4) 备份路径、sha256、恢复命令已记录；5) 试点 SET 或 UNSET。",
+        "status": "active",
+        "tasks": [
+          {
+            "id": "t1",
+            "botId": "session-ef28b2c7-3ba2-41ff-811c-af7d731cb354",
+            "task": "LIB-G0-01 冻结事实：Git 基线、备份校验、决策单和试点状态",
+            "status": "pending"
+          },
+          {
+            "id": "t2",
+            "botId": "session-e545ba45-5ad8-4e7c-ab26-3f6d9be08b25",
+            "task": "LIB-G0-02 写 BASELINE：表行数、库存汇总、采购/到货样本",
+            "status": "pending"
+          },
+          {
+            "id": "t3",
+            "botId": "session-274a431b-d318-4fb7-96f5-21cf5f2b658b",
+            "task": "LIB-G0-03 签 CONTRACT：目标/不做/验收/回滚，D1–D4 给方向",
+            "status": "pending"
+          }
+        ],
+        "reworks": 0
+      },
+      {
+        "id": "s2",
+        "title": "G1 数据与库存底座",
+        "acceptance": "1) prisma validate 通过且四表齐全；2) baseline migration 草稿不改生产；3) LEGACY 回填差异 0；4) 到货双写一致且关 flag 旧链路可用；5) invariant SQL 与复审 PASS。",
+        "status": "pending",
+        "tasks": [
+          {
+            "id": "t4",
+            "botId": "session-274a431b-d318-4fb7-96f5-21cf5f2b658b",
+            "task": "LIB-G1-01 写 schema/ADR：Organization、InventoryPool、StockMovement、InventoryBatch",
+            "status": "pending"
+          },
+          {
+            "id": "t5",
+            "botId": "session-104ee0f8-e8c4-467d-892e-1173f6e5a8db",
+            "task": "LIB-G1-02 做 migration/回填/双写：LEGACY 池 0 差异，关 flag 旧链路可用",
+            "status": "pending"
+          },
+          {
+            "id": "t6",
+            "botId": "session-96da9512-4c57-4d31-8312-0f5200d2f998",
+            "task": "LIB-G1-03 建测试基线/invariant SQL：5 条 smoke + 对账全绿",
+            "status": "pending"
+          }
+        ],
+        "reworks": 0
+      },
+      {
+        "id": "s3",
+        "title": "G2 馆配主链路",
+        "acceptance": "1) 20 条 MARC 可复现；2) 订单→采购→到货→批次可追；3) LIB_BATCH=2 且 RETAIL 不变；4) 出库带 batchId/orderType，余额=入-出；5) 应收=订单行合计且验收 PASS。",
+        "status": "pending",
+        "tasks": [
+          {
+            "id": "t7",
+            "botId": "session-e545ba45-5ad8-4e7c-ab26-3f6d9be08b25",
+            "task": "LIB-G2-01 跑 MARC 管线：20 条导入/匹配/导出，缺字段不可下发",
+            "status": "pending"
+          },
+          {
+            "id": "t8",
+            "botId": "session-104ee0f8-e8c4-467d-892e-1173f6e5a8db",
+            "task": "LIB-G2-02 建馆配采购/批次/到货：订单→采购→到货→LIB_BATCH",
+            "status": "pending"
+          },
+          {
+            "id": "t9",
+            "botId": "session-6d0e7a02-dc73-44e3-96fd-c1c61ebf6077",
+            "task": "LIB-G2-03 做履约/应收：批次分配、出库、加工配送、应收草稿",
+            "status": "pending"
+          },
+          {
+            "id": "t10",
+            "botId": "session-96da9512-4c57-4d31-8312-0f5200d2f998",
+            "task": "LIB-G2-04 验收馆配链路：批次余额、应收合计、缺 batchNo 拒绝",
+            "status": "pending"
+          }
+        ],
+        "reworks": 0
+      },
+      {
+        "id": "s4",
+        "title": "G3 零售与结算",
+        "acceptance": "1) 零售只动 RETAIL，退换回原单原池；2) 价格可追 PriceRule；3) 应收/应付/实收/退款对平，差异落 VarianceDoc；4) 验收 harness 全绿且试点无阻断；5) 切读前 0 差异或差异单，回滚演练通过。",
+        "status": "pending",
+        "tasks": [
+          {
+            "id": "t11",
+            "botId": "session-6d0e7a02-dc73-44e3-96fd-c1c61ebf6077",
+            "task": "LIB-G3-01 做零售价格/订单/退换：只动 RETAIL 池，退换回原单原池",
+            "status": "pending"
+          },
+          {
+            "id": "t12",
+            "botId": "session-104ee0f8-e8c4-467d-892e-1173f6e5a8db",
+            "task": "LIB-G3-02 做统一结算/分账：应收应付实收退款四类对平，差异落 VarianceDoc",
+            "status": "pending"
+          },
+          {
+            "id": "t13",
+            "botId": "session-96da9512-4c57-4d31-8312-0f5200d2f998",
+            "task": "LIB-G3-03 建验收 harness/试点：五项口径全绿，PASS 带证据",
+            "status": "pending"
+          },
+          {
+            "id": "t14",
+            "botId": "session-e545ba45-5ad8-4e7c-ab26-3f6d9be08b25",
+            "task": "LIB-G3-04 做切读/运行手册：全量对账 0 差异，回滚演练通过",
+            "status": "pending"
+          }
+        ],
+        "reworks": 0
+      }
+    ],
+    "current": 0,
+    "nudges": 0,
+    "by": "session-ef28b2c7-3ba2-41ff-811c-af7d731cb354",
+    "createdAt": 1795707383873,
+    "updatedAt": 1795707383873,
+    "startedAt": 1795707383873,
+    "events": [
+      {
+        "at": 1795707383873,
+        "kind": "start",
+        "by": "session-ef28b2c7-3ba2-41ff-811c-af7d731cb354"
+      }
+    ],
+    "counter": {
+      "stage": 4,
+      "task": 14
+    }
+  }
+}

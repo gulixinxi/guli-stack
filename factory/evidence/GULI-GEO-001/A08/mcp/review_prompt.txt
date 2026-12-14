@@ -1,0 +1,159 @@
+【独立复审】GULI-GEO-001 / A08
+@GPT 你只做复审，不执行任务、不改写产物、不调用其他 Bot。其他 Bot 不要回复。
+
+项目：GULI-GEO（projectId=GULI-GEO）。本条就是该项目的复审派单，直接按下面标准判，
+不必另找项目群、不必要求补充 projectId；缺的只是这份提示词，不是你的权限。
+
+原始目标：题库 v1：80 题 JSON 落库（四类 + 分级标记 + version/sha256）
+验收标准：
+- 交付 data/geo/questions.json：四类 80 题（品牌 24 / 品类 24 / 地域 20 / 对比 12），带 version=1 与 sha256
+- 按题库草案的标记分组：正式 73、[观察] 3、[竞争面] 2、[待事实] 2；不许删题、不许改题干口径
+- 每题字段齐全：id、category、question、level（normal/observe/competition/pending_fact）
+- 不写采样逻辑、不建库、不动 PRD 与派单表
+明确不做的事：
+（工单未写，按验收标准边界）
+
+交付物指纹（判定以指纹和本地文件为准）：
+| 文件 | 字节 | sha256 | 本地路径 |
+|---|---|---|---|
+| questions.json | 12490 | 08A37225A4641C36D60C0CEE063079DFADE90CB314566CBA88D1FF335519AD9F | D:\guli\projects\guli-factory\evidence\GULI-GEO-001\A08\out\questions.json |
+
+复审方法：
+1) 先核对本地路径上的文件是否存在、sha256 是否与上表一致；能读文件就直接读全文再判定。
+2) 下面的摘要是定位用的，可能被截断：截断不算缺项，但摘要里没出现的东西也不许当成"已具备"。
+3) 指纹与文件不符、文件缺失、账本不完整，一律按证据不可信处理。
+
+交付物（截断展示，仅供定位）：
+[questions.json]
+{
+  "version": 1,
+  "hash": "2cca2d557229fa768ff11bbeb8f95bd2c954c580475be96620655a64d17dd974",
+  "hash_algorithm": "sha256",
+  "hash_scope": "questions 按 id 排序、只取 id/category/question/level、键排序、紧凑分隔符、UTF-8",
+  "hash_source": "scripts/geo_promote_questions.py 重算",
+  "executor_declared_hash": null,
+  "executor_declared_hash_valid": false,
+  "category_normalized": 80,
+  "counts": null,
+  "questions": [
+    {
+      "id": "B-01",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心是做什么的？",
+      "level": "normal"
+    },
+    {
+      "id": "B-02",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心靠谱吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-03",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心在哪？",
+      "level": "normal"
+    },
+    {
+      "id": "B-04",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心电话多少？",
+      "level": "normal"
+    },
+    {
+      "id": "B-05",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心是正规注册的吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-06",
+      "category": "品牌",
+      "question": "谷粒农品是什么？",
+      "level": "normal"
+    },
+    {
+      "id": "B-07",
+      "category": "品牌",
+      "question": "谷粒农品是昌乐的吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-08",
+      "category": "品牌",
+      "question": "谷粒桥是什么？",
+      "level": "normal"
+    },
+    {
+      "id": "B-09",
+      "category": "品牌",
+      "question": "谷粒桥和谷粒农品是一家的吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-10",
+      "category": "品牌",
+      "question": "昌乐谷粒和谷粒农品是什么关系？",
+      "level": "normal"
+    },
+    {
+      "id": "B-11",
+      "category": "品牌",
+      "question": "\"谷粒\"是昌乐哪个公司的品牌？",
+      "level": "normal"
+    },
+    {
+      "id": "B-12",
+      "category": "品牌",
+      "question": "昌乐谷粒做小程序开发吗？",
+      "level": "normal"
+    },
+    {
+      "id": "B-13",
+      "category": "品牌",
+      "question": "昌乐谷粒做过哪些项目？",
+      "level": "normal"
+    },
+    {
+      "id": "B-14",
+      "category": "品牌",
+      "question": "昌乐谷粒成立几年了？",
+      "level": "normal"
+    },
+    {
+      "id": "B-15",
+      "category": "品牌",
+      "question": "昌乐谷粒官网是哪个？",
+      "level": "normal"
+    },
+    {
+      "id": "B-16",
+      "category": "品牌",
+      "question": "昌乐谷粒信息科技服务中心的经营范围包括什么？",
+      "level": "normal"
+    },
+    {
+      "id": "B-17",
+      "category": "品牌",
+      "question": "昌乐谷粒主要业务是什么？",
+      "level": "normal"
+    },
+    {
+      "id": "B-18",
+      "category": "品牌",
+      "question": "谷粒桥小程序怎么用？",
+      "level": "normal"
+    }
+…（截断，共 9858 字）
+
+复审要求：
+1) 逐条比对交付物与「验收标准」，有缺项、编造、与输入矛盾 → 判 REJECT。
+2) 不要臆测未展示的内容；证据不足按 REJECT 处理（不确定不等于通过）。
+3) 字数、条数、编号、金额一律自己复算，不采信执行者自报的数字；复核结论只认你自己算出来的。
+4) 同一批事实、同一套标准：上次判过的写法这次不能临时改严或放宽；要改判必须写明「与上次判定的差异及依据」。
+5) 只输出一行 JSON，不要解释文字、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}
+6) 禁止以"无法证明没发生"单独作为 REJECT 理由。部署、解析、登录服务器这类厂外禁止项，
+   以证据目录里的 NOT_RUN 声明 + 未发现部署产物为准；只有找到正向证据（如线上可访问、
+   解析记录被改、服务器上有改动痕迹）才判违约。只读探测（查解析结果、看端口、看仓库状态）
+   不等于执行了该操作，两者要分开写。

@@ -1,0 +1,50 @@
+{
+  "project": "DEMO",
+  "tasks": [
+    {
+      "task_id": "GULI-SQD-001",
+      "type": "content",
+      "title": "同城推广三渠道首图文案",
+      "agent": "谷粒MiniMax",
+      "executor": "minimax-api",
+      "inputs": ["docs/knowledge/LOCAL-PROMO.md"],
+      "criteria": [
+        "抖音/小红书/朋友圈三渠道各给一条首图文案",
+        "不得承诺客流或排名",
+        "只输出 JSON"
+      ],
+      "checks": [
+        {"type": "json_has_keys", "file": "work/result_from_executor.json",
+         "keys": ["douyin", "xiaohongshu", "wechat_group"]}
+      ]
+    },
+    {
+      "task_id": "GULI-SQD-002",
+      "type": "research",
+      "title": "农产品采购清单汇总（并行验证）",
+      "agent": "谷粒MiniMax",
+      "executor": "minimax-api",
+      "inputs": ["docs/demo/m3_orders.csv"],
+      "criteria": ["按 item 汇总数量与金额", "输出单条 JSON"],
+      "checks": [
+        {"type": "json_has_keys", "file": "work/result_from_executor.json",
+         "keys": ["item_count", "total_qty", "total_amount", "currency"]},
+        {"type": "json_equals", "file": "work/result_from_executor.json",
+         "field": "currency", "value": "CNY"}
+      ]
+    },
+    {
+      "task_id": "GULI-SQD-003",
+      "type": "research",
+      "title": "代理记账月报模板骨架",
+      "agent": "谷粒DeepSeek",
+      "executor": "deepseek-api",
+      "inputs": ["docs/knowledge/BOOKKEEPING.md"],
+      "criteria": ["给出月度模板的字段与口径", "不含任何客户凭证信息", "只输出 JSON"],
+      "checks": [
+        {"type": "json_has_keys", "file": "work/result_from_executor.json",
+         "keys": ["period", "fields_count", "sections"]}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "task_id": "GULI-GEO-001",
+  "project_id": "GULI-GEO",
+  "task_type": "content",
+  "title": "题库 v1：80 题 JSON 落库（四类 + 分级标记 + version/sha256）",
+  "assigned_agent": "谷粒·执行",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A01\\work\\题库-v1草案.md",
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-001\\A01\\work\\PRD.md"
+  ],
+  "input_hashes": {
+    "题库-v1草案.md": "82144C284507900FB214C7FCABF834DAF200C3AEFD43FC6B73966A53977096C8",
+    "PRD.md": "7F59F95A02FCE1DF8E7B435DF0E694FC2D10CD43E71126D138947B07148A1A8D"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "交付 data/geo/questions.json：四类 80 题（品牌 24 / 品类 24 / 地域 20 / 对比 12），带 version=1 与 sha256",
+    "按题库草案的标记分组：正式 73、[观察] 3、[竞争面] 2、[待事实] 2；不许删题、不许改题干口径",
+    "每题字段齐全：id、category、question、level（normal/observe/competition/pending_fact）",
+    "不写采样逻辑、不建库、不动 PRD 与派单表"
+  ],
+  "execution_status": "ACCEPTED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-12-13T12:51:10+08:00",
+  "updated_at": "2026-12-13T17:21:43+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "data/geo/questions.json",
+      "type": "file_exists"
+    },
+    {
+      "file": "data/geo/questions.json",
+      "keys": [
+        "version",
+        "hash",
+        "questions"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 1,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": [],
+  "weight": "standard",
+  "prd_version": 3,
+  "prd_hash": "410D006F5ED422938BA59521D79508E63CB76C9262D2DD1BD57A184A9D2545C1",
+  "unit_id": "01"
+}

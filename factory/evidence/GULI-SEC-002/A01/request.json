@@ -1,0 +1,60 @@
+{
+  "task_id": "GULI-SEC-002",
+  "project_id": "GL123",
+  "task_type": "review",
+  "title": "独立复审MiniMax的安全评估结论并给出必须修复项",
+  "assigned_agent": "谷粒GPT",
+  "executor": "codex",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-SEC-001\\A01\\work\\result_from_executor.json"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-SEC-001\\A01\\work\\result_from_executor.json": "8E2EC422E92D7E69359D7BE02DC78A30E477762E192BA8C9A1158C2ED1D671D6"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "核对每条结论是否有证据支撑",
+    "指出遗漏与误判",
+    "给出必须修复项与可通过项"
+  ],
+  "checks": [
+    {
+      "type": "json_has_keys",
+      "file": "result.json",
+      "keys": [
+        "task_id",
+        "verdict",
+        "issues",
+        "must_fix"
+      ]
+    }
+  ],
+  "depends_on": [],
+  "weight": "standard",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-06T09:28:03+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

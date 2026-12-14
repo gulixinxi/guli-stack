@@ -1,0 +1,88 @@
+{
+  "task_id": "GULI-GASLI-006",
+  "attempt_id": "A01",
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "代码由 MainAgent（豆包）在云主机沙箱工位仓落地并提交推送；本机仓经 GitHub main 同步到同一提交 149040c。未走直连执行器进程，身份以工单登记 executor=doubao 为准。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "149040c",
+  "parent_commit": "def6d4c",
+  "changed_files": [
+    {"path": "gasli-server/app/Http/Controllers/Web/CustomerController.php", "change": "modified", "role": "注入 BizTypeService；新增 profileKindOf(storeId) 收口业态；index 补查 pets 分组并传 pets/profileKind；show 补查 pets 并传 pets/profileKind；create 传 profileKind"},
+    {"path": "gasli-server/app/Http/Controllers/Web/DueController.php", "change": "modified", "role": "注入 BizTypeService；index 取当前门店解析 profileKind，视图补传 store/profileKind；CSV 表头车牌泛化为车辆/宠物"},
+    {"path": "gasli-server/app/Http/Controllers/Web/MemberServiceController.php", "change": "modified", "role": "index 复用已查门店解析 profileKind 一并传入视图（pets 既有查询保留）"},
+    {"path": "gasli-server/app/Http/Controllers/MemberAppController.php", "change": "modified", "role": "profiles 宠物 map 补 deworm_due/deworm_days；dueList 宠物段数组补 deworm_due 驱虫到期；biz_text 未知编码回落门店会员并补 hair/market 映射；到期注释口径更新"},
+    {"path": "gasli-server/resources/views/customers/show.blade.php", "change": "modified", "role": "车辆面板 @if vehicle；新增 @elseif pet 宠物卡（名字/品种/生日/疫苗/套餐/驱虫到期）；generic 不渲染任一专属档案面板"},
+    {"path": "gasli-server/resources/views/customers/index.blade.php", "change": "modified", "role": "表头按 profileKind 落 车牌/宠物名/档案；行内补 $p 取值，车辆车牌优先、其次宠物名、无则 —；宠物名不用 plate 徽标"},
+    {"path": "gasli-server/resources/views/customers/create.blade.php", "change": "modified", "role": "车牌/品牌/车系/里程/上次保养/年检/保险/排量/发动机/颜色/购车年份车辆字段块仅 vehicle 渲染；姓名/手机/来源/归属门店保留"},
+    {"path": "gasli-server/resources/views/due/index.blade.php", "change": "modified", "role": "chips 补 vaccine 疫苗/wash 美容/deworm 驱虫；事项标签映射补三类；表头按业态落 车牌/宠物名/车辆/宠物；副标题泛化为近 60 天到期事项"},
+    {"path": "gasli-server/resources/views/members/index.blade.php", "change": "modified", "role": "宠物档案段仅 pet 业态 @if 渲染；预约表头按业态落 车牌/宠物名/车辆/宠物；宠物段副标题补驱虫"},
+    {"path": "mp-member/src/pages/profile/list.vue", "change": "modified", "role": "新增 heroSub 按业态副文案；宠物卡补驱虫到期行；空态与 bizText 文案泛化、补 hair/market 映射"},
+    {"path": "mp-member/src/pages/my/my.vue", "change": "modified", "role": "入口行 我的车与宠物 改为 我的档案"},
+    {"path": "mp-member/src/pages.json", "change": "modified", "role": "profile/list 导航标题 我的车与宠物 改为 我的档案"},
+    {"path": "mp-member/src/pages/appointment/form.vue", "change": "modified", "role": "标签 车牌/宠物 改为 服务对象；占位 车牌号或宠物名 中性化为 车牌或宠物名（字段名 plate_no 保留，预约对象泛化留二阶段）"}
+  ],
+  "profile_kind_render": {
+    "service": "BizTypeService::profileKind(code) 收口，返回 vehicle/pet/generic；未知编码回落 generic，不新增枚举/服务/迁移/字典种子",
+    "vehicle": "车辆店：详情显车辆卡、列表/看板表头落车牌、建档表单出车辆字段块",
+    "pet": "宠物店：详情显宠物卡（含驱虫到期列）、members 宠物档案段渲染、列表/预约/看板表头落宠物名",
+    "generic": "通用业态（理发/商超等）：不出任一专属档案卡片，列表/看板表头落 档案 或 中性措辞，建档只采姓名/手机/来源",
+    "fallback_verified": "tinker 直调 profileKind：repair/wash/fine=vehicle，pet=pet，hair/market=generic，unknown=generic"
+  },
+  "pc_views": {
+    "customers_show": "vehicle 车辆表 / pet 宠物表 / generic 空态三分支；宠物卡列 宠物名/品种/生日/疫苗到期/套餐到期/驱虫到期",
+    "customers_index": "表头与取值按业态；取值优先级 车辆车牌 > 宠物名 > —",
+    "customers_create": "车辆字段块 @if vehicle 包裹；pet/generic 不渲染车辆输入，宠物走独立录入表单 /members/pets/create",
+    "members_index": "宠物档案段 @if pet；预约表头业态化",
+    "due_index": "chips 与 badge 标签映射补 vaccine/wash/deworm；表头业态化；副标题与 CSV 去写死车牌"
+  },
+  "member_api": {
+    "profiles_pet": "宠物回传补 deworm_due（日期文本）与 deworm_days（剩余天数），与既有 vaccine_due/wash_due 同构",
+    "dueList_pet": "宠物段数组补 ['deworm_due', '驱虫到期']，60 天窗口内入列；车辆段年检/保险与卡到期口径不变",
+    "biz_text": "映射补 hair 理发护理、market 日用商超；未知编码回落 门店会员，不再抛编码原文"
+  },
+  "miniapp_copy": {
+    "navigation": "pages.json 与 my.vue 入口统一改 我的档案",
+    "hero_sub": "list.vue heroSub computed：pet 出宠物疫苗/套餐/驱虫提示，车辆三业态出年检保险提示，generic 出档案由门店维护提示",
+    "pet_card": "宠物卡补驱虫到期行，复用 daysText 剩余天数渲染",
+    "appointment": "form.vue 标签与占位中性化；本次仅只读展示与文案泛化，会员自助编辑档案留二阶段",
+    "build_note": "mp-member 工位无 node_modules，未跑 uni-app 构建；改动为模板插值、computed 与单行文案，脚本结构静态核对闭合"
+  },
+  "due_deworm": {
+    "pc_dashboard": "due/index chips 与 badge 映射含 deworm 驱虫；DueService 驱虫事项由 005 接入，本步补齐前端展示与标签",
+    "member_api": "profiles 宠物带驱虫到期/天数；dueList 宠物段含驱虫到期；与 PC 看板同口径",
+    "storage": "驱虫基准日留 pets.deworm_due 主表列（005 迁移已建），本步不新增列"
+  },
+  "boundary_respected": [
+    "未做会员自助编辑档案；品种/品牌维护后台、定价目录与套餐次数挂钩留 R2",
+    "未改信息线 Fresns；两线无内容互推、无账号互通",
+    "未接通短信/企微真实触达，未接在线支付；提醒仍为规则与订阅消息占位",
+    "未做多级分销/拉人头；agri 旧模块留档不运行",
+    "未新增迁移/字典种子/枚举；业态判定复用既有 BizTypeService 与 biz_types 字典",
+    "预约表单字段名 plate_no 保留，对象泛化不属本步"
+  ],
+  "verification": {
+    "php_lint": "4 个改动 PHP 控制器 php -l 全部 No syntax errors detected",
+    "blade_compile": "artisan view:cache 全量 Blade 预编译成功，视图:clear 已清理编译产物",
+    "db_check": "SQLite 直连：pets 表含 deworm_due 列；biz_types profile_kind：repair/wash/fine=vehicle、pet=pet、hair/market=generic",
+    "http_sandbox": [
+      {"case": "mgr 13800000002/cg（vehicle 汽修）登录", "status": "302"},
+      {"case": "mgr GET /customers", "status": "200", "note": "表头落 车牌"},
+      {"case": "mgr GET /due", "status": "200", "note": "表头落 车牌；chips 含 疫苗/美容/驱虫"},
+      {"case": "mgr GET /customers/create", "status": "200", "note": "车辆字段块渲染"},
+      {"case": "owner 13800000044/ygcs（generic 超市）登录", "status": "302"},
+      {"case": "owner GET /customers?store=4", "status": "200", "note": "表头落 档案；车辆字段块隐藏（车牌输入 0）"},
+      {"case": "owner GET /members?store=4", "status": "200", "note": "宠物档案段不渲染（计数 0）"},
+      {"case": "owner GET /due?store=4", "status": "200", "note": "表头中性 车辆/宠物"}
+    ],
+    "demo_data_note": "演示库无 pet 业态门店；宠物分支代码就位，经 Blade 预编译 + 静态审查兜底，待造 pet 门店后 HTTP 复验",
+    "csrf_note": "建档 POST 受登录后 session 令牌刷新、门店页无合法 CSRF 限制，停在 419（与 003/004/005 同既有测试环境限制）；本步以只读 GET 渲染核对 + 静态审查兜底",
+    "diff_scan": "13 文件 +127/-50；无 var_dump/console.log/TODO 调试残留；无 pay/refund/share/commission/migration 越界关键词"
+  },
+  "open_items_next": [
+    "R2：门店卡券积分模板、工单项目模板与定价目录、历史回看、预约排班、营销素材库、短信接通",
+    "R3：团购真实交易链路、企微 ISV、便民信息模块归属",
+    "会员自助编辑档案、车辆品牌字典、独立品种维护后台留后续评估"
+  ]
+}

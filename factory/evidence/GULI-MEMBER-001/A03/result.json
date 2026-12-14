@@ -1,0 +1,63 @@
+{
+  "task_id": "GULI-MEMBER-001",
+  "attempt_id": "A03",
+  "executor": "deepseek-api",
+  "exit_code": 0,
+  "started_at": "2026-11-25T09:24:11+08:00",
+  "finished_at": "2026-11-25T09:24:18+08:00",
+  "outputs": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-MEMBER-001\\A03\\work\\result_from_executor.json",
+      "bytes": 3312,
+      "sha256": "35F698FA0314DE923523F27325E774D3821DF6BDADE38DDFFB54F9C154997C14"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-MEMBER-001\\A03\\work\\raw_reply.txt",
+      "bytes": 3029,
+      "sha256": "57A6AD4F70D95E1BEE972B0432AA94A709515C12FB1820D05DFFC4297940CC8A"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-MEMBER-001\\A03\\work\\prompt.txt",
+      "bytes": 2193,
+      "sha256": "5742D4A55A98CE54DD53EFAE801A8B3C79A396A86940DFFB5C2F5B0A27D842EB"
+    }
+  ],
+  "source": "executor-emitted",
+  "observed_identity": {
+    "pid": 9436,
+    "ppid": 7388,
+    "machine_fp": "e911561fdc68425d",
+    "host_fp": "f3e3da1688a66876",
+    "user_fp": "4a6b4f39dfb2b7ca",
+    "python_version": "3.13.18",
+    "cwd": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-MEMBER-001\\A03\\work",
+    "model_provider": "api.deepseek.com",
+    "model_identity_unverified": false,
+    "executor_declared": "deepseek-api",
+    "collected_at": "2026-11-25T09:24:11+08:00",
+    "extra": {
+      "response_model": "deepseek-flash",
+      "response_id": "ce793d24-23aa-43a4-b7f0-41e6ea5b4c24",
+      "elapsed_s": 6.908,
+      "usage": {
+        "prompt_tokens": 586,
+        "completion_tokens": 832,
+        "total_tokens": 1418,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 586
+      },
+      "note": "模型身份来自响应回显，不是执行器自报"
+    }
+  },
+  "claimed_identity": {
+    "agent": "deepseek-direct",
+    "model": "deepseek-flash",
+    "endpoint": "https://api.deepseek.com/v1/chat/completions",
+    "declared_executor": "deepseek-api"
+  },
+  "stdout_sha256": null,
+  "stderr_sha256": null
+}

@@ -1,0 +1,5 @@
+{"actor": "orchestrator", "data": {"from": "FAILED", "note": "retry from A01", "to": "ASSIGNED"}, "event": "status", "seq": 1, "ts": "2026-12-04T18:51:38+08:00"}
+{"actor": "executor", "data": {"from": "ASSIGNED", "note": "", "to": "ACCEPTED"}, "event": "status", "seq": 2, "ts": "2026-12-04T18:51:44+08:00"}
+{"actor": "executor:deepseek-api", "data": {"from": "ACCEPTED", "note": "", "to": "RUNNING"}, "event": "status", "seq": 3, "ts": "2026-12-04T18:51:44+08:00"}
+{"actor": "executor:deepseek-api", "data": {"from": "RUNNING", "note": "exit_code=1", "to": "FAILED"}, "event": "status", "seq": 4, "ts": "2026-12-04T18:51:45+08:00"}
+{"actor": "taskctl", "data": {"stalled_minutes": 10056.1, "status": "FAILED"}, "event": "idle_alert", "seq": 5, "ts": "2026-12-11T18:27:50+08:00"}

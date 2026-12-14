@@ -1,0 +1,81 @@
+{
+  "task_id": "GULI-GASLI-012",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "R3-① 行业模板泛化：把残余写死的行业枚举/标签/档案分支收口到 biz_types 字典，补名烟名酒(tobacco)/花店(flower)两个 generic 行业，generic 档案按字典 fields_json 骨架走 profile_extra 通用属性落库回显，不建专属主表。代码由 MainAgent（豆包）在云主机沙箱提交推送，本机仓经 GitHub main 同步到同一提交 93669b4。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "93669b4",
+  "parent_commit": "f1d4a36",
+  "changed_files": [
+    {"path": "gasli-server/database/migrations/2026_12_13_000008_biz_generic_extend.php", "change": "added", "role": "字典扩展迁移：insertOrIgnore 新增 tobacco(名烟名酒,sort7)/flower(花店,sort8)，profile_kind=generic；为 generic 行业(hair/market/tobacco/flower)补最小 fields_json 通用属性骨架；reminders_json/items_json 仍留空骨架；既有 repair/wash/fine/pet/hair/market 编码与历史数据不动；down 删除 tobacco/flower 并把 hair/market fields 回空"},
+    {"path": "gasli-server/app/Http/Controllers/Web/MaterialController.php", "change": "modified", "role": "删硬编码 BIZ_TYPES 常量，构造注入 BizTypeService；bizTypes()=['generic']+codes() 去重，bizLabels()=['generic'=>'通用']+labels()；index 过滤与视图传 bizLabels/bizList；validateMaterial 的 biz_type in 校验改读 bizTypes()；不再硬编码行业枚举/标签数组"},
+    {"path": "gasli-server/app/Http/Controllers/MemberAppController.php", "change": "modified", "role": "storeInfo() 行业展示名 biz_text 改读 BizTypeService::labels()，未知编码回落「门店会员」；会员端其余建档/到期列表本步不改"},
+    {"path": "gasli-server/app/Http/Controllers/Web/CustomerController.php", "change": "modified", "role": "新增 bizCodeOf(storeId) 按门店解析字典编码、profileKindOf 按字典取 vehicle/pet/generic；新增 buildGenericExtra(fields,input) 字典白名单收参；index/show/create 传 bizCode/bizLabels/fields/extra；store() 对 profile_kind=generic 按白名单收 extra[...] 落 profile_extra（kind=generic）；vehicle/pet 既有表单与主表写入路径不变"},
+    {"path": "gasli-server/resources/views/customers/create.blade.php", "change": "modified", "role": "vehicle 段保留；@elseif generic 段遍历 $fields 渲染 extra[<key>] 输入（text/date/number/select），下拉按 options；不再为 generic 渲染车牌等专属字段"},
+    {"path": "gasli-server/resources/views/customers/show.blade.php", "change": "modified", "role": "vehicle/pet 段后 @else generic 段遍历 $fields 回显 profile_extra 已存值，未存显示 —；不展示白名单外键"},
+    {"path": "gasli-server/resources/views/customers/index.blade.php", "change": "modified", "role": "档案名列标签读 $bizLabels[$bizCode] ?? '档案'，不再按写死行业名拼接"},
+    {"path": "gasli-server/resources/views/materials/index.blade.php", "change": "modified", "role": "删视图内硬编码 $bizLabels 数组，改用控制器传入的 $bizLabels/$bizList 渲染场景 chip 与表单下拉、列表标签"}
+  ],
+  "dict_seed": {
+    "new_types": [
+      {"code": "tobacco", "name": "名烟名酒", "sort": 7, "profile_kind": "generic"},
+      {"code": "flower", "name": "花店", "sort": 8, "profile_kind": "generic"}
+    ],
+    "generic_fields": [
+      {"key": "preference", "label": "客户偏好", "type": "text", "required": false, "options": []},
+      {"key": "next_follow", "label": "下次跟进", "type": "date", "required": false, "options": []},
+      {"key": "remark", "label": "备注", "type": "text", "required": false, "options": []}
+    ],
+    "existing_untouched": "repair/wash/fine=vehicle、pet=pet 既有 fields_json 与历史档案数据不动；hair/market 回填 generic 骨架；items_json 仍空骨架（服务项目定价目录归 R2-02，本步不补）",
+    "insert_mode": "insertOrIgnore 新增行业，不回灌既有门店/档案；down 可逆回滚",
+    "features": "default_features_json={card:0}；status=active"
+  },
+  "enum_labels": {
+    "material_controller": "去掉硬编码 BIZ_TYPES 常量；合法行业=generic 兜底项 + BizTypeService::codes() 去重；标签=generic=>通用 + BizTypeService::labels()；表单校验 in: 读 bizTypes()",
+    "member_app": "biz_text 读 labels()，未知编码回落「门店会员」",
+    "view_no_hardcode": "materials/index 视图删除写死标签数组，行业 chip/下拉/列表标签全部来自控制器字典映射",
+    "resolve_fallback": "字典外编码经 BizTypeService::resolve() 回落 market，控制器/视图不另造映射"
+  },
+  "generic_extra": {
+    "entry": "CustomerController::store() 判定 profile_kind=generic 时走 buildGenericExtra() 收参，调 ProfileExtraService::remember(tenant, store, customer, 'generic', clean)",
+    "whitelist": "仅遍历字典 fields_json 中登记的 key；白名单外键（如 hack_key）一律丢弃，不落库",
+    "empty_drop": "trim 后空值不落键",
+    "type_validation": "date：strtotime 校验失败跳过，成功格式化为 Y-m-d；number：is_numeric 校验失败跳过，成功转 float；select：options 非空时必须命中选项，否则跳过；text 原样留存",
+    "no_dedicated_table": "generic 行业不建专属主表，通用属性统一落 profile_extra.extra_json",
+    "vehicle_pet_path": "vehicle/pet 建档、车辆/宠物主表写入与校验路径保持不变"
+  },
+  "views_render": {
+    "create": "generic 段按 fields_json 遍历渲染 extra[key] 输入，类型对齐 text/date/number/select；vehicle 段仅 vehicle 行业渲染",
+    "show": "generic 段按 fields_json 回显已存 extra 值，未存显示 —；vehicle/pet 既有回显段保留",
+    "index": "档案名列标题按字典标签渲染，未知编码回落「档案」",
+    "regression": "vehicle 门店 list/create/detail 三视角 200，车牌/车辆段正常；pet 路径未改"
+  },
+  "boundary_respected": [
+    "不建任何行业专属主表；不改 vehicles/pets 既有列与历史数据",
+    "不做会员端 uni-app 页面与 generic extra 回传；会员端只收口后台 storeInfo 的行业展示名",
+    "不补服务项目定价目录；items_json 仍留空骨架",
+    "不动团购活动/订单/支付/退款/对账/分账/积分/卡券/优惠券/预约排班/订阅消息",
+    "不接短信服务商/企微 ISV；未新增在线支付或计费墙",
+    "不动信息线 Fresns；两线无内容互推、无账号互通",
+    "不新增分销/拉人头/佣金相关代码；便民黄页/新闻模块未动"
+  ],
+  "verification": {
+    "php_lint": "迁移 + MaterialController/MemberAppController/CustomerController 共 4 个 PHP 文件 php -l 通过（PHP 8.3.9，No syntax errors detected）",
+    "migrate": "artisan migrate 执行 2026_12_13_000008 DONE；直连核对 biz_types：tobacco/flower 已入，hair/market fields 回填 generic 骨架，repair/wash/fine/pet 字段未动",
+    "blade_compile": "artisan view:cache 全量 Blade 预编译成功，含改造的 customers/create|show|index 与 materials/index 视图，无模板编译错误",
+    "route_scan": "route:list 共 194 条路由，未新增/删除路由；无 generic 专属控制器路由",
+    "http_check_generic": "本地 serve 127.0.0.1:8899，store4 店主(13800000044/ygcs)视角 GET /customers、/customers/create?store=4、/materials 均 200；create 渲染 extra[preference]/extra[next_follow]/extra[remark] 三字段；详情 /customers/164 200 回显三字段，无白名单外键",
+    "whitelist_and_date": "自测建档 cid=164：preference/next_follow/remark 入库，提交的 extra[hack_key] 未落库；cid=165：next_follow=not-a-date 无效日期被跳过，仅落 preference；两条自测客户及其 profile_extra/审计记录已清理，不影响既有演示数据",
+    "http_regression_vehicle": "store1 mgr(13800000002/cg)视角 GET /customers/1 200，车牌/车辆/到期事项段正常；operator(13800000001)tenant_id 为空致跨店查详情 404 为既有行为，非本单引入",
+    "material_labels": "素材页 chip 含 汽修/宠物/理发/社区超市/名烟名酒/花店/通用，行业标签来自字典",
+    "diff_scan": "8 文件（7 改 1 新增），累计 +201/-15；无 var_dump/console.log/TODO 调试残留；无 pay/refund/share/commission/分销越界关键词；.env 与 database.sqlite 被 gitignore 未入库"
+  },
+  "open_items_next": [
+    "行业专属占位变量（车牌/宠物名等）后续按业态细化；generic 更多字段类型/选项可在字典 fields_json 配置",
+    "会员端小程序自助档案取用留第二阶段；便民黄页/新闻模块归属 R3 待拍板",
+    "旧 campaigns 死骨架表待废弃确认；真实短信/企微 ISV/团购支付回调与退款对账分账留后续批次"
+  ]
+}

@@ -1,0 +1,2 @@
+{"actor": "taskctl", "data": {"approval_id": "APR-748CCB6B", "expires_at": "2026-11-25T17:32:39+08:00", "note": ""}, "event": "approval_request", "seq": 1, "ts": "2026-11-25T18:32:39+08:00"}
+{"actor": "taskctl", "data": {"approval_id": "APR-6F1B4DC4", "expires_at": "2026-11-25T17:32:47+08:00", "note": ""}, "event": "approval_request", "seq": 2, "ts": "2026-11-25T18:32:47+08:00"}

@@ -1,0 +1,1 @@
+{"item_count":2.00,"total_qty":7.00,"total_amount":25.00,"currency":"CNY"}

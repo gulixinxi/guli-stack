@@ -1,0 +1,105 @@
+{
+  "task_id": "GULI-GASLI-002",
+  "attempt_id": "A02",
+  "parent_attempt": "A01",
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "A01 复审 REJECT 后返工。代码由 MainAgent（豆包）在云主机沙箱工位仓落地并提交推送；本机仓经 GitHub main 同步到同一提交。未走直连执行器进程，身份以工单登记 executor=doubao 为准。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "1da5e70",
+  "parent_commit": "270f636",
+  "rework_of_reject": [
+    {
+      "item": "REJECT-① 迁移对账号1 写 tenant_id=null/store_id=null 与『不动归属』字面冲突",
+      "owner_ruling": "Owner 拍板：账号1 保留置 null/null（遵设计稿定案2：平台账号不挂门店）；『不动归属』仅约束 13/14/15 店主与 mgr/staff 账号。代码不回退 null/null。",
+      "action": "本 attempt 未改动迁移文件；口径澄清登记于此回执，供复审按定案2/3 合并理解。"
+    },
+    {
+      "item": "REJECT-② updateFeatures（门店功能开关）仍挂 owner 闸，应归平台动作",
+      "owner_ruling": "三条一起修：updateFeatures 转 operator。",
+      "action": "控制器闸由 role!=='owner' 改为 !isOperator()；跨店取门店（不再按当前用户 tenant_id 限定）；审计记录门店所属租户；路由叠加 role:operator 第二道闸。"
+    },
+    {
+      "item": "REJECT-③ pickup 核销仅按 tenant_id 过滤，mgr 可核销同租户他店订单",
+      "owner_ruling": "补本店 store_id 数据域。",
+      "action": "GroupOrderController::pickup 查询增加 where('store_id', user.store_id)；提示文案改为『订单不存在或不属于本店』。"
+    },
+    {
+      "item": "REJECT-④ /feed 审核路由在 web_admin 组内未挂角色闸",
+      "owner_ruling": "feed 路由补 owner/mgr 闸，控制器内部信息线逻辑不动。",
+      "action": "web.php 六条 Feed 路由叠加 middleware('role:owner,mgr')；不挂平台 operator；控制器内部信息线遗留逻辑保留未改。"
+    }
+  ],
+  "changed_files": [
+    {"path": "gasli-server/app/Http/Controllers/Web/StoreController.php", "change": "modified", "role": "updateFeatures 闸转 isOperator；跨店取门店；审计记门店所属租户"},
+    {"path": "gasli-server/app/Http/Controllers/Web/GroupOrderController.php", "change": "modified", "role": "pickup 补 store_id 本店数据域，提示文案区分他店订单"},
+    {"path": "gasli-server/routes/web.php", "change": "modified", "role": "Feed 六条路由挂 role:owner,mgr；features 路由挂 role:operator"}
+  ],
+  "migration": {
+    "name": "2026_12_12_000001_separate_operator_role",
+    "status": "沿用 A01，本 attempt 未改动",
+    "scope": "账号1 → operator 且 tenant_id=null/store_id=null（遵定案2 平台账号归属）；13/14/15 保留 owner；2/5/6 mgr、3/4 staff 归属不动",
+    "criteria_clarification": "验收标准『迁移只改 role 不动租户门店归属』中的不动归属，仅指店主与员工账号；账号1 作为平台账号置 null/null 是定案2 规定的有意归属调整，不属于违反归属不动口径。"
+  },
+  "middleware": {
+    "class": "App\\Http\\Middleware\\RequireRole",
+    "registration": "Kernel::$routeMiddleware 注册别名 role（沿用 A01）",
+    "chain_verified": [
+      {"route": "GET /feed", "middleware": "web|web_admin|role:owner,mgr"},
+      {"route": "GET /feed/farms", "middleware": "web|web_admin|role:owner,mgr"},
+      {"route": "POST /feed/farms/{id}/approve", "middleware": "web|web_admin|role:owner,mgr"},
+      {"route": "POST /feed/farms/{id}/reject", "middleware": "web|web_admin|role:owner,mgr"},
+      {"route": "POST /feed/{id}/offline", "middleware": "web|web_admin|role:owner,mgr"},
+      {"route": "POST /feed/{id}/restore", "middleware": "web|web_admin|role:owner,mgr"},
+      {"route": "POST /stores/{id}/features", "middleware": "web|web_admin|role:operator"},
+      {"route": "POST /group/orders/{id}/pickup", "middleware": "web|web_admin", "note": "角色闸在控制器内 owner/mgr；数据域补 store_id"}
+    ],
+    "operator_gated_routes_added": ["POST /stores/{id}/features"],
+    "feed_gated_routes": ["GET /feed", "GET /feed/farms", "POST /feed/farms/{id}/approve", "POST /feed/farms/{id}/reject", "POST /feed/{id}/offline", "POST /feed/{id}/restore"]
+  },
+  "role_constants": {
+    "model": "App\\Models\\User",
+    "status": "沿用 A01，本 attempt 未改动",
+    "constants": {
+      "ROLE_OPERATOR": "operator",
+      "ROLE_OWNER": "owner",
+      "ROLE_MGR": "mgr",
+      "ROLE_STAFF": "staff"
+    },
+    "methods": ["isOperator()", "isStoreRole()"]
+  },
+  "data_migration": {
+    "changed_role": [{"id": 1, "from": "owner", "to": "operator", "tenant_id": null, "store_id": null}],
+    "kept_owner": [13, 14, 15],
+    "kept_mgr_staff": [2, 3, 4, 5, 6],
+    "tenant_store_untouched_for_store_and_staff": true,
+    "note": "账号1 null/null 为平台账号既定归属调整，见 migration.criteria_clarification"
+  },
+  "verification": {
+    "php_lint": "StoreController.php / GroupOrderController.php / web.php 三文件 php -l 全部 No syntax errors detected",
+    "http_sandbox": [
+      {"case": "operator 登录 13800000001（门店码留空）", "status": 302},
+      {"case": "operator GET /feed", "status": 403, "note": "owner,mgr 闸不含 operator，平台运营不碰信息线 Feed"},
+      {"case": "operator POST /stores/6/features", "status": 302, "note": "operator 放行；首次 419 为 CSRF token 滚动，非 403"},
+      {"case": "门店 owner 13800000066/sh6 登录", "status": 302},
+      {"case": "owner POST /stores/6/features", "status": 403},
+      {"case": "owner(s6) 核销他店订单 10(s4)", "status": 302, "note": "订单 10 状态仍 paid，未被本店域外核销"},
+      {"case": "本店订单核销路径", "note": "查询条件与他店同构，仅 store_id 不同；他店拦截已证明 store_id 域生效，未为演示改状态"}
+    ],
+    "db_order_domain": "group_orders 10 属 s4，owner s6 核销后状态保持 paid；他店订单不可达"
+  },
+  "boundary_respected": [
+    "结算打款/退款本期仅加角色闸，链路仍 demo，未接真实支付/原路退/对账分账",
+    "Feed 控制器内部信息线逻辑未改，仅在路由层补 owner/mgr 闸、导航层隐藏入口",
+    "未做多级分销/拉人头",
+    "未改动信息线 Fresns，两线无内容互推、无账号互通"
+  ],
+  "open_items_next": [
+    "席位统计与套餐台账（R1-②）",
+    "行业字典与模板配置化（R1-③）",
+    "汽修/宠物字段与提醒补齐（R1-④）",
+    "前端按业态渲染（R1-⑤）",
+    "资金动作真实支付/对账/分账留待 R3"
+  ]
+}

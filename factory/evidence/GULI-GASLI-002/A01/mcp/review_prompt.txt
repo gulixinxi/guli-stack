@@ -1,0 +1,1764 @@
+【本机直连复审】GULI-GASLI-002 / A01
+你只做复审：不执行任务、不改写产物、不调用其他工具。你无法访问文件系统，判定只依据下面内联的原文。
+
+原始目标：R1-① 平台运营角色 operator 与权限分层落地
+验收标准：
+- users 角色枚举含 operator，User 模型收口角色常量并提供 isOperator 判定
+- 新增参数化 RequireRole 中间件并注册别名；平台管理动作挂 operator 闸，门店经营动作维持 owner/mgr/staff 数据域
+- 平台账号 tenant_id/store_id 为 null、跨租户可见；登录放行 operator 且不强制门店码
+- 数据校正：演示账号 1 转 operator，13/14/15 保留 owner，mgr/staff 不动；迁移只改 role 不动租户门店归属
+- farmer/buyer/agent 不进经营线 PC 后台；Feed 审核入口导航隐藏，不改信息线逻辑
+- 结算打款/退款本期只加角色闸，链路仍 demo，不接真实支付与对账分账
+- 不建角色字典表、不引 Policy；不做多级分销；不动信息线 Fresns
+明确不做的事：（按验收标准边界）
+
+事实源（原文内联，逐字核对用）：
+--- R1-01-平台角色权限-设计稿.md ｜ 8992 字节 ｜ sha256 F736D32B6258327569CE2AD1BB6AAA633DFA867A025B8C45B5042A2D60DF84F6 ---
+# R1-① 平台运营角色与权限分层 · 设计稿（待拍板）
+
+> 项目：GULI-GASLI（经营线 / gasli-server）｜基线 `fb68871`（main，287 文件）
+> 状态：**定案已签收（2026-12-12 Owner 「好的」确认），待建单执行**。代码尚未改动、未动线上配置。
+> 性质：**权限改造，属高风险**。按工厂规则走完整闸门（设计合同 → 建单 → 执行 → 异家族复审 → 核验 → Owner 签收）。
+> 依据清单：`docs/handover/店掌柜-汽修宠物模板-功能清单与二期顺序.md` §二「平台运营方角色 ⬜」、§十 R1 第一条。
+
+## 一、要解决什么
+
+现有 `users.role` 是字符串枚举，**没有平台运营方角色**；PC 后台只验登录不验角色，权限判断散落在各控制器里手写。
+本步目标：把「平台运营方」和「门店经营方」拆开，平台管理动作归平台角色，门店经营动作维持门店角色，并补统一权限闸。
+
+## 二、现状盘点（证据：基线 fb68871）
+
+### 2.1 角色枚举（`users.role`，无角色字典表、无 Gate/Policy）
+
+| 角色 | 现含义 | 出处 |
+|---|---|---|
+| `owner` | 一身二任：既当平台老板（跨店建档/审核/结算），又当单店店主 | LoginController、StoreController、Group*Controller 等 |
+| `mgr` | 店长，看本店 | MemberController、FeedController、GroupOrderController |
+| `staff` | 店员，只看本人名下客户（`owner_user_id`） | 各 Web 控制器 `role === 'staff'` 过滤 |
+| `farmer` | 信息线基地主（遗留，不进经营线后台） | AgriController、AuthController |
+| `buyer` | 信息线客商（遗留，不进经营线后台） | AgriController、AuthController |
+| `agent` | 代码里出现但**未建档**的第三方角色，仅做脱敏判断 | MemberController::mask（`role !== 'agent'`） |
+| — | **平台管理员 / 审核 / 财务角色：不存在** | 清单 §二 ⬜ |
+
+### 2.2 鉴权链路
+
+- **PC 后台**：`web_admin` 中间件（`AdminSession`）只校验 session 里有 `uid`、用户存在；**不判断角色**。登录 `LoginController::login` 放行 `owner/mgr/staff`，且强制带门店码并校验 `user.store_id === store.id`。
+- **API 侧**：`token` 中间件（`ResolveToken`）按 Bearer token 解析 user/tenant/store，也**不判断角色**；`AuthController` 区分门店端（带门店码）与信息流端（farmer/buyer 不带门店码）。
+- 授权层：`AuthServiceProvider` 空壳，无 Policy、无 Gate。
+
+### 2.3 权限闸写法（现状，零散在控制器内）
+
+- 跨店/管理动作：`if ($user->role !== 'owner') abort(403, ...)`
+- 店长可及动作：`in_array($user->role, ['owner','mgr'], true)`
+- 店员数据域：`role === 'staff'` 时按 `owner_user_id = 用户 id` 过滤；mgr 看本店；owner 可切店看全。
+
+## 三、动作归类（拆分依据，逐条对到控制器）
+
+### A. 平台运营方动作（跨租户 / 跨店 / 审核 / 钱）——现被 `owner` 把持
+
+| 动作 | 控制器方法 | 现闸 | 性质 |
+|---|---|---|---|
+| 新增门店（建档网点） | `Web/StoreController::store` | `role !== 'owner'` | 跨店建档 |
+| 批量导入门店 | `Web/StoreController::import` | `role !== 'owner'` | 跨店建档 |
+| 门店团购设置（小区归属/推广费率/开团开关） | `Web/StoreController::groupSettings` | `role !== 'owner'` | 平台规则 |
+| 门店功能开关（次卡储值） | `Web/StoreController::updateFeatures` | `role !== 'owner'` | 平台规则 |
+| 团购活动审核 | `Web/GroupCampaignController::review` | `role !== 'owner'` | 平台审核 |
+| 团购活动结算 / 关闭 | `GroupCampaignController::settle / close` | `role !== 'owner'` | 平台结算 |
+| 结算生成 / 确认 / 打款 | `Web/GroupSettlementController::generate / confirm / pay` | `role !== 'owner'` | **平台资金** |
+| 团购订单退款 | `Web/GroupOrderController::refund` | `role !== 'owner'` | **平台资金** |
+| 农场审核 / 帖子下线恢复（信息线遗留） | `Web/FeedController::farmApprove / farmReject / offline / restore` | `in_array(role,['owner','mgr'])` | 平台审核 |
+
+### B. 门店经营动作（单店域内）——门店角色操作
+
+客户档案、到店工单、次卡/储值、优惠券、积分调整、到期看板与提醒、到店预约、宠物档案、会员服务（同意/申请）。
+按域：`staff` 仅本人名下；`mgr` 本店；`owner` 单店店主。对应 Customer/Order/Cards/Coupon/Point/Due/MemberService/Member* 控制器。
+
+## 四、核心矛盾
+
+`owner` 同时承担「平台运营」和「单店店主」两套权限：
+- 演示数据里，账号 1（张国强，t1/s1）按平台老板用；账号 13/14/15（华府便利店/龙泉小卖部/阳光超市店主）也是 `owner`，各挂一个门店。
+- 不拆开的后果：单店店主能看到别家店、能做审核和结算打款；平台运营又混在门店登录（强制门店码）里。R1-① 必须把平台侧从 `owner` 剥离。
+
+## 五、推荐最小方案（口径拍板后细化）
+
+1. **新增平台侧角色**：平台账号不挂具体门店；门店侧保留 `owner/mgr/staff`。
+2. **角色判定收口**：`User` 模型加角色常量与判定方法（如 `isOperator()`）；不再在控制器里裸写字符串。
+3. **统一权限中间件**：新增 `RequireRole{role}`，在 Kernel 注册别名；PC 后台路由拆「平台管理组 / 门店经营组」分别挂闸，替代零散 `abort(403)`。
+4. **数据域**：平台角色跨租户可见；门店角色维持 `tenant_id + store_id` 域，店员仍按 `owner_user_id` 过滤。
+5. **登录适配**：平台账号登录不强制门店码；门店账号维持现有门店码校验。
+
+## 六、工程改动面（拍板后据此建单）
+
+- 迁移：`users.role` 增补平台角色枚举；是否另建角色字典表待定（见待拍板 6）。
+- 模型：`app/Models/User.php` 角色常量 + 判定方法 + fillable 复核。
+- 中间件：新增 `app/Http/Middleware/RequireRole.php`；`app/Http/Kernel.php` 注册别名。
+- 登录：`Web/LoginController`（PC）、`Http/AuthController`（API）放行平台角色并调整门店码校验。
+- 路由：`routes/web.php` 平台管理组与门店经营组分组挂闸。
+- 控制器：A 组动作闸由 `owner` 改为平台角色；B 组维持门店角色；信息线遗留审核动作归属见待拍板 4。
+- 数据迁移：现有跨店平台账号与单店店主账号的角色归类与批量校正脚本。
+
+## 七、定案（2026-12-12 Owner 签收，替代原待拍板项）
+
+1. **平台角色粒度**：先单角色 `operator`（平台运营全包），不拆 admin/auditor/finance；代码内用 action 标记动作类型，预留将来分权迁移位。
+2. **平台账号归属**：`tenant_id = null`、`store_id = null`，跨租户可见；不建独立平台租户主体。
+3. **现有 owner 迁移**：跨店平台账号转 `operator`，单店店主保留 `owner`。演示数据：账号 1 张国强 → `operator`；账号 13/14/15（各挂单店）保留 `owner`；2/5/6 `mgr`、3/4 `staff` 不动。迁移只改 `role`，不动租户/门店归属。
+4. **信息线遗留角色**：`farmer/buyer/agent` 本次不动、不进经营线 PC 后台；后台登录只放行 `operator/owner/mgr/staff`。FeedController 农场/帖子审核属信息线，从经营线平台闸摘出，导航层先隐藏入口。
+5. **资金动作时点**：本期只上"谁能点"的角色闸；结算打款、退款动作本身仍是 demo，真实支付/原路退/对账分账留 R3。
+6. **权限落地形态**：字符串枚举 + `User` 模型常量 + 参数化 `RequireRole` 中间件；不建角色字典表、不引 Policy 类。
+
+### 原待拍板记录（已被本节定案覆盖）
+
+1. **平台角色粒度**：先单角色 `operator`（平台运营全包），还是拆 `admin`（管理）/`auditor`（审核）/`finance`（资金）？
+2. **平台账号归属**：平台侧账号挂独立「平台租户」，还是 `tenant_id = null`？跨租户可见范围如何界定？
+3. **现有 owner 数据迁移口径**：哪些账号转平台角色、哪些保留单店 `owner`；演示账号 1、13、14、15 如何归类。
+4. **信息线遗留角色**：`farmer/buyer/agent` 及 FeedController 审核动作，本次是否移出经营线后台，还是保持现状留给信息线、本期不动。
+5. **资金动作时点**：结算打款、退款当前是 demo 链路（R3 增值包才接真实支付），平台资金角色闸本期就上，还是随 R3 一起补。
+6. **权限落地形态**：继续用字符串枚举，还是补一张角色字典表；用中间件闸还是 Policy 类。
+
+## 八、本期不做（边界）
+
+- 不接真实支付、退款原路退、对账分账（R3）。
+- 不做多级分销 / 拉人头返佣。
+- 不改信息线 Fresns；不把经营线会员/卡券表搬进 Fresns。
+- 不新建 Bot / 岗位 / 群；执行器与复审家族分工按工厂台账由粒长派。
+
+
+--- 店掌柜-汽修宠物模板-功能清单与二期顺序.md ｜ 9610 字节 ｜ sha256 E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81 ---
+# 店掌柜 · 汽修/宠物模板功能清单与二期顺序
+
+> 状态：只读评估后落档（2026-12-12）。本文只做现状核对与排期，未改业务代码、未动线上配置。
+> 模式定案：系统商，多租户 SaaS，一套系统服务多家纯线下门店，门店轻维护；不做个人团长。
+> 收费：按店月付起步、年付优惠档，不买断；基础店费 + 席位加价；**团购模块单独做增值包**；短信条数、营销素材为其他增值包。
+> 首批行业：**汽修（含洗车、精修）、宠物**。
+
+## 一、现状核对依据
+
+- 后端：`D:\guli\projects\gasli-server\gasli-server\`（Laravel）
+- 前端：`D:\guli\projects\gasli-server\mp-member\`（uni-app Vue3）
+- 核心迁移：
+  - `2026_11_19_000001_create_core_tables.php`：租户、门店、账号、会员、车辆、工单、卡、券、提醒、活动等底座表
+  - `2026_11_19_000002_add_features_to_stores.php`：门店功能开关 `features`
+  - `2026_11_26_000001_create_member_app_tables.php`：会员端登录凭据、宠物档案、预约、服务包
+  - `2026_11_26_000004/000005`：积分表、积分兑换规则
+  - `2026_11_28_100001_group_buy_core.php`：团购一套表（增值包，本期冻结）
+
+图例：✅ 已有　🟡 占位/半成品　⬜ 待建
+
+## 二、底座（多租户与账号）
+
+| 能力 | 状态 | 表 / 接口 / 说明 |
+|---|---|---|
+| 租户 | ✅ | `tenants`：`plan`（basic/standard/flagship）、`status` |
+| 门店 | ✅ | `stores`：`name`、`code`（一店一码）、`biz_type`、`address`、`phone`、`pay_mch_id`（门店商户号预留）、`features`（功能开关 JSON） |
+| 门店员工账号 | ✅ | `users`：`role`（owner 店主 / mgr 店长 / staff 店员 / farmer / buyer），`api_tokens` 登录凭据 |
+| 数据域隔离 | ✅ | 业务表带 `tenant_id`（租户）+ `store_id`（门店）；`staff` 只见本人名下客户（`owner_user_id`） |
+| 平台运营方角色 | ⬜ | 现有 `users` 角色体系里没有平台管理员/审核/财务角色 |
+| 席位计数与套餐开通 | ⬜ | 无按员工席位数统计、无套餐开通/到期台账（收费要用到） |
+
+## 三、会员档案（通用，两行业共用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 客户档案 | ✅ | `customers`：称呼、手机、`level`（high/potential/sleep/lost/new）、`tags`、`source`、`last_visit_at`、归属店员、`openid`、`phone_hash`（脱敏） |
+| 会员端登录 | ✅ | `member_tokens`，与门店后台 token 完全分开，带过期校验 |
+| 等级/标签规则 | 🟡 | 字段已有，分级规则、标签字典未配置 |
+| 会员自助编辑档案 | ⬜ | 现档案由门店后台建档，会员端只读 |
+
+## 四、汽修模板（repair 维修 / wash 洗车 / fine 精修）
+
+### 4.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 车辆档案 | ✅ | `vehicles`：`plate_no`（车牌）、`brand`/`model`（品牌车型）、`mileage`（里程）、`last_service_at`（上次到店）、`inspect_due`（年检到期）、`insure_due`（保险到期） |
+| 到店工单 | ✅ | `service_orders`：`vehicle_id`、`items_json`（项目明细 JSON）、`amount`、`status`（draft 草稿 / done 完成 / void 作废）、`created_by` |
+| 到期提醒规则 | ✅ | `reminder_rules`：`maintain` 保养、`inspect` 年检、`insure` 保险；含 `advance_days`（提前天数）、`channel`（subscribe 订阅消息 / sms 短信 / manual 手动） |
+| 到期清单 | ✅ | 会员端 `dueList`：车年检、保险 60 天内到期项 |
+| 业态文案 | ✅ | 前端映射：repair 汽车维修、wash 洗车养护、fine 精修 |
+
+### 4.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 行业项目字典 | ⬜ | 工单 `items_json` 是自由文本，没有保养/维修/钣喷/美容/洗车的项目模板与定价目录 |
+| 车型扩展字段 | ⬜ | 缺排量、发动机、颜色、购车年份等可选属性 |
+| 洗车/精修/维修区分模板 | 🟡 | 三个 `biz_type` 已区分，但项目、提醒、卡种模板未分别带出 |
+| 历史回看 | 🟡 | 有工单流水，但无里程曲线、上次项目/用料的连贯回看 |
+| 多车管理 | ✅ | 一个客户可挂多辆车（`vehicles.customer_id`），未做数量限制 |
+
+## 五、宠物模板（pet）
+
+### 5.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 宠物档案 | ✅ | `pets`：`name`、`breed`（品种）、`birthday`（生日）、`vaccine_due`（疫苗到期）、`wash_due`（洗澡/美容套餐到期）、`remark` |
+| 到期提醒 | ✅ | 疫苗到期、套餐到期进入会员端 60 天清单 |
+
+### 5.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 宠物扩展字段 | ⬜ | 缺性别、体重、绝育、驱虫日期、宠物体型等 |
+| 驱虫/美容提醒 | ⬜ | 现仅疫苗、套餐两项；驱虫提醒、美容洗护次数未纳入 |
+| 品种字典 | ⬜ | `breed` 自由填写，无品种字典与常用品种下拉 |
+| 套餐次数挂钩 | 🟡 | 次卡走通用 `cards`，宠物专属洗护套餐次数未与档案绑定 |
+| 前端混排文案 | 🟡 | 页面标题写死"我的车与宠物"，需按业态只显示对应卡片 |
+
+## 六、卡券、储值、积分（通用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 次卡/储值卡 | ✅ | `cards`：`type`（times 次卡 / balance 储值）、`total_times`/`used_times`、`balance`、`expire_at`、`status`；有卡流水台账 |
+| 优惠券 | ✅ | `coupons`：`template_name`、`face_value`、`status`（issued/used/expired）、`expire_at` |
+| 积分 | ✅ | 积分表 + 兑换规则表；`MemberPointService` |
+| 门店端配卡/发券 | 🟡 | Web 后台有 `CardsController`、`CouponController`，模板与规则配置待补齐 |
+| 营销素材/文案库 | ⬜ | `campaigns` 有活动名/受众/渠道/计划时间/状态，但无素材内容模板、文案库 |
+
+## 七、预约与消息触达
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 到店预约 | ✅ | `member_appointments`：手机、车牌/宠物名、期望日期、时段（上午/下午/全天）、项目备注、状态、店员备注；线上只登记、门店回电确认、不收款 |
+| 订阅消息推送 | ✅ | `MemberPushService`：模板 id、授权回报、频控、发送日志；`reminder_logs` 去重 |
+| 短信通道 | 🟡 | `SmsCodeService` 有 provider 抽象；`SMS_DRIVER=none` 时 503，营销/提醒短信未接通 |
+| 企业微信对接 | 🟡 | 仅有 `WeComBotController`（机器人回调）、`WeComKfController`（企微客服）；**未做 ISV 第三方授权流程**（`suite_id` 应用编号、`suite_ticket` 票据、`permanent_code` 永久授权码、可见范围同步） |
+| 预约排班/时段容量 | ⬜ | 无门店排班、时段可约数量控制 |
+
+## 八、团购（增值包，本期冻结占位）
+
+- 表骨架：`group_products`、`group_campaigns`、`group_orders`、`group_payments`、`group_refunds`、`group_settlements`、`group_store_activities`。
+- 现状：下单为 demo 支付（直接记已付，`out_trade_no`/`transaction_id` 为空）；退款写流水非原路真退；无支付回调、退款审核、对账分账打款。
+- 定性：团购作为**单独增值包**，真实交易链路等公司主体、商户号、资质到位后再接，本期不改。
+
+## 九、待建：行业模板配置化（本期改造核心）
+
+现状问题：车辆、宠物字段和文案写死在 `vehicles`/`pets` 表与前端页面里，新增行业要改代码。改造方向：
+
+1. **行业字典表**：`biz_type` 编码、行业名、图标、默认档案字段集、默认提醒项、默认项目模板、默认 `features`、排序。
+2. **档案属性可扩展**：通用扩展属性（JSON 或扩展表），新车/宠物之外的行业不用改主表结构。
+3. **前端按业态渲染**：根据门店 `biz_type` 渲染对应档案卡片与提醒项，去掉"车与宠物"写死文案。
+4. **提醒规则按模板带出**：新门店建档时，按行业模板写入默认提前天数与渠道。
+
+## 十、二期迭代顺序建议
+
+### R1 基础通用层（先把地基和两行业补齐）
+- 平台运营方角色与权限；
+- 席位数统计、套餐开通/到期台账（支撑月付/年付计费）；
+- 行业字典与模板配置化（第九节 1–4）；
+- 汽修：车辆扩展字段、工单项目字典初稿；
+- 宠物：扩展字段、驱虫/美容提醒项、品种字典；
+- 前端业态文案泛化，档案卡片按行业渲染。
+
+### R2 门店经营层
+- 门店端卡/券/积分模板配置；
+- 工单项目模板与定价目录、历史回看；
+- 预约排班与时段容量；
+- 营销素材/文案库；
+- 短信通道接通（driver 从 none 切换到真实服务商）。
+
+### R3 增值包与对外接入
+- 团购增值包：真实支付回调、退款审核原路退、对账分账打款；
+- 企微 ISV 第三方应用：扫码授权安装、通讯录同步、应用上架（需公司主体 + 商户号）；
+- 便民信息模块（常用电话/服务网点/本地新闻）——归属经营线还是信息线待拍板。
+
+## 十一、待拍板事项
+
+1. 基础版含几个店员席位（建议 2–3 席，超出加价）；
+2. 月费/年费/团购增值包具体金额（需先核算服务器分摊、企微接口许可费、短信、运维成本再加毛利）；
+3. 首批目标门店是否已在用企业微信（决定先走企微入口还是自有小程序/H5）；
+4. 便民信息模块归属哪条线；
+5. 团购增值包的功能边界（门店自用卖次卡套餐，还是平台统一运营）。
+
+
+交付物（原文内联）：
+--- GroupCampaignController.php ｜ 10120 字节 ｜ sha256 611BA60B6FFDF86EA7D10B3A093F49C5D5DAD9445CD5DC8D5E0996A5AA80928E ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 团购活动（PC 后台）
+ *
+ * 口径：
+ *  - 平台可以按小区发活动；门店也能自己提交开团，但要平台审
+ *  - 一单只含一个活动商品，门槛按件数算（如 100 瓶）
+ *  - 到期判定：已付件数 >= 门槛就成团，否则全部原路退
+ */
+class GroupCampaignController extends Controller
+{
+    private const STATUS = [
+        'draft' => '草稿', 'pending' => '待审', 'active' => '进行中',
+        'ended' => '已结束', 'cancelled' => '已取消',
+    ];
+
+    public function index(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        $isOp = $user->isOperator();
+        $tenantId = $user->tenant_id !== null ? (int) $user->tenant_id : null;
+
+        $tab = (string) $request->input('tab', 'all');
+        $stores = DB::table('stores')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->orderBy('id')->get();
+        $products = DB::table('group_products')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->where('status', 1)->orderBy('id')->get();
+
+        $q = DB::table('group_campaigns')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId));
+        if ($tab === 'pending') {
+            $q->where('status', 'pending');
+        } elseif ($tab === 'active') {
+            $q->where('status', 'active');
+        } elseif ($tab === 'ended') {
+            $q->whereIn('status', ['ended', 'cancelled']);
+        }
+        $rows = $q->orderByDesc('id')->get();
+
+        // 进度：已付 + 已成团 + 已提货的件数都算进门槛
+        $progress = [];
+        foreach ($rows as $r) {
+            $progress[$r->id] = (int) DB::table('group_orders')->where('campaign_id', $r->id)
+                ->whereIn('status', ['paid', 'formed', 'picked'])->sum('quantity');
+        }
+
+        $stats = [
+            'all' => DB::table('group_campaigns')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->count(),
+            'pending' => DB::table('group_campaigns')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->where('status', 'pending')->count(),
+            'active' => DB::table('group_campaigns')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->where('status', 'active')->count(),
+        ];
+
+        $productMap = DB::table('group_products')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->get()->keyBy('id');
+        $storeMap = $stores->keyBy('id');
+
+        return view('group.campaigns', compact('user', 'rows', 'stores', 'products', 'progress', 'stats', 'tab', 'productMap', 'storeMap'))
+            ->with('statusLabels', self::STATUS);
+    }
+
+    public function store(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        $tenantId = (int) $user->tenant_id;
+        if (!in_array($user->role, [\App\Models\User::ROLE_OPERATOR, \App\Models\User::ROLE_OWNER], true)) {
+            abort(403, '仅平台或店主可发布活动');
+        }
+
+        $productId = (int) $request->input('product_id');
+        $product = DB::table('group_products')->where('id', $productId)->where('tenant_id', $tenantId)->first();
+        if (!$product) {
+            return back()->with('flash', ['ok' => false, 'msg' => '先选一个商品库里的商品']);
+        }
+
+        $storeId = (int) $request->input('store_id') ?: null;
+        $store = null;
+        if ($storeId) {
+            $store = DB::table('stores')->where('id', $storeId)->where('tenant_id', $tenantId)->first();
+            if (!$store) {
+                return back()->with('flash', ['ok' => false, 'msg' => '门店不存在']);
+            }
+            if (trim((string) $store->community_name) === '') {
+                return back()->with('flash', ['ok' => false, 'msg' => '「'.$store->name.'」还没填提货小区，去门店设置里补']);
+            }
+            if ((int) $store->group_on !== 1) {
+                return back()->with('flash', ['ok' => false, 'msg' => '「'.$store->name.'」团购是关着的']);
+            }
+        }
+
+        $price = (float) $request->input('price');
+        if ($price <= 0) {
+            return back()->with('flash', ['ok' => false, 'msg' => '团购价要大于 0']);
+        }
+        $threshold = max(1, (int) $request->input('threshold', 1));
+        $origin = (float) $request->input('origin_price') ?: null;
+        if ($origin !== null && $origin < $price) {
+            $origin = null;
+        }
+
+        $start = $this->dt($request->input('start_at')) ?: now();
+        $end = $this->dt($request->input('end_at'));
+        if (!$end || $end->lte($start)) {
+            return back()->with('flash', ['ok' => false, 'msg' => '结束时间要晚于开始时间']);
+        }
+
+        $id = DB::table('group_campaigns')->insertGetId([
+            'tenant_id' => $tenantId,
+            'product_id' => $product->id,
+            'store_id' => $store?->id,
+            'title' => mb_substr(trim((string) $request->input('title')) ?: $product->name, 0, 80),
+            'price' => $price,
+            'origin_price' => $origin,
+            'threshold' => $threshold,
+            'limit_per_user' => max(1, (int) $request->input('limit_per_user', 10)),
+            'stock' => max(0, (int) $request->input('stock', 0)),
+            'start_at' => $start,
+            'end_at' => $end,
+            'deliver_at' => $this->dt($request->input('deliver_at')),
+            'status' => 'active',
+            'created_from' => 'platform',
+            'note' => mb_substr(trim((string) $request->input('note')), 0, 200) ?: null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->audit($tenantId, (int) $user->id, 'group.campaign.create', 'campaign:'.$id);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '活动已发布：'.$product->name.' · '.($store?->community_name ?: '全部门店').' · 门槛 '.$threshold]);
+    }
+
+    /** 门店自主开团：通过 / 驳回 */
+    public function review(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可审核活动');
+        }
+        $tenantId = (int) $user->tenant_id;
+
+        $row = DB::table('group_campaigns')->where('id', $id)->first();
+        if (!$row) {
+            return back()->with('flash', ['ok' => false, 'msg' => '活动不存在']);
+        }
+        if ($row->status !== 'pending') {
+            return back()->with('flash', ['ok' => false, 'msg' => '这条已经审过了']);
+        }
+
+        $act = (string) $request->input('act');
+        if ($act === 'approve') {
+            DB::table('group_campaigns')->where('id', $id)->update(['status' => 'active', 'updated_at' => now()]);
+            $this->audit($tenantId, (int) $user->id, 'group.campaign.approve', 'campaign:'.$id);
+            return back()->with('flash', ['ok' => true, 'msg' => '已通过，活动上线']);
+        }
+
+        $reason = mb_substr(trim((string) $request->input('reason')), 0, 100) ?: '不符合社区团购口径';
+        DB::table('group_campaigns')->where('id', $id)->update([
+            'status' => 'cancelled', 'note' => $reason, 'updated_at' => now(),
+        ]);
+        $this->audit($tenantId, (int) $user->id, 'group.campaign.reject', 'campaign:'.$id.' | '.$reason);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已驳回：'.$reason]);
+    }
+
+    public function close(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可结束活动');
+        }
+        $row = DB::table('group_campaigns')->where('id', $id)->first();
+        if (!$row) {
+            return back()->with('flash', ['ok' => false, 'msg' => '活动不存在']);
+        }
+        DB::table('group_campaigns')->where('id', $id)->update(['status' => 'ended', 'updated_at' => now()]);
+        $this->audit((int) $user->tenant_id, (int) $user->id, 'group.campaign.close', 'campaign:'.$id);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '活动已结束，未成团的订单去「成团判定」里退']);
+    }
+
+    /**
+     * 到期判定：进度到门槛就成团，不到就整单退
+     */
+    public function settle(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可做成团判定');
+        }
+        $tenantId = (int) $user->tenant_id;
+
+        $row = DB::table('group_campaigns')->where('id', $id)->first();
+        if (!$row) {
+            return back()->with('flash', ['ok' => false, 'msg' => '活动不存在']);
+        }
+        if (!in_array($row->status, ['active', 'ended'], true)) {
+            return back()->with('flash', ['ok' => false, 'msg' => '这个状态不能判定']);
+        }
+
+        $res = app(\App\Services\GroupSettleService::class)->settle($id);
+        if (!$res['ok']) {
+            return back()->with('flash', ['ok' => false, 'msg' => $res['msg']]);
+        }
+        $this->audit($tenantId, (int) $user->id, $res['formed'] ? 'group.campaign.formed' : 'group.campaign.refund', 'campaign:'.$id.' | qty:'.$res['qty']);
+
+        return back()->with('flash', ['ok' => true, 'msg' => $res['msg']]);
+    }
+
+    private function dt($v)
+    {
+        $v = trim((string) $v);
+        if ($v === '') {
+            return null;
+        }
+        try {
+            return Carbon::parse(str_replace('T', ' ', $v));
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    private function audit(int $tenantId, int $userId, string $action, string $object): void
+    {
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $userId, 'action' => $action,
+            'object' => $object, 'ip' => request()->ip(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+}
+
+
+--- GroupOrderController.php ｜ 9976 字节 ｜ sha256 F69B4F7198D3D138CDE18320BD0FE6323C1582ACE74CB37950746D10D0510A8D ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\Controller;
+
+/**
+ * 团购订单（PC 后台）
+ *
+ * 口径：
+ *  - 订单是平台收款，门店只提货、不碰钱
+ *  - paid 待成团 / formed 待提货 / picked 已提货 / refunded 已退款
+ *  - 「提货清单」按门店汇总，就是配送单
+ */
+class GroupOrderController extends Controller
+{
+    private const STATUS = [
+        'pending' => '待付款', 'paid' => '已付待成团', 'formed' => '已成团待提货',
+        'picked' => '已提货', 'refunded' => '已退款', 'cancelled' => '已取消',
+    ];
+
+    public function index(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        $isOp = $user->isOperator();
+        $tenantId = $user->tenant_id !== null ? (int) $user->tenant_id : null;
+
+        $status = (string) $request->input('status', '');
+        $storeId = (int) $request->input('store_id', 0);
+        $kw = trim((string) $request->input('kw', ''));
+        $tab = (string) $request->input('tab', 'list');
+
+        $stores = DB::table('stores')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->orderBy('id')->get();
+
+        $base = DB::table('group_orders')
+            ->join('group_campaigns', 'group_orders.campaign_id', '=', 'group_campaigns.id')
+            ->join('stores', 'group_orders.store_id', '=', 'stores.id')
+            ->join('group_products', 'group_campaigns.product_id', '=', 'group_products.id')
+            ->when(!$isOp, fn ($q) => $q->where('group_orders.tenant_id', $tenantId))
+            ->when($status !== '', fn ($q) => $q->where('group_orders.status', $status))
+            ->when($storeId > 0, fn ($q) => $q->where('group_orders.store_id', $storeId))
+            ->when($kw !== '', fn ($q) => $q->where(function ($q) use ($kw) {
+                $q->where('group_orders.order_no', 'like', "%{$kw}%")
+                    ->orWhere('group_orders.pickup_code', 'like', "%{$kw}%");
+            }))
+            ->select('group_orders.*', 'stores.name as store_name', 'stores.community_name',
+                'group_products.name as product_name', 'group_products.spec', 'group_products.unit');
+
+        $rows = (clone $base)->orderByDesc('group_orders.id')->limit(100)->get();
+
+        $s = fn (string $st) => DB::table('group_orders')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->where('status', $st);
+        $stats = [
+            'count' => DB::table('group_orders')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->count(),
+            'paid' => $s('paid')->count(),
+            'formed' => $s('formed')->count(),
+            'picked' => $s('picked')->count(),
+            'refunded' => $s('refunded')->count(),
+            'gmv' => (float) DB::table('group_orders')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))
+                ->whereIn('status', ['paid', 'formed', 'picked'])->sum('amount'),
+        ];
+
+        // 提货清单：按门店汇总「已成团未提货」
+        $delivery = DB::table('group_orders')
+            ->join('group_campaigns', 'group_orders.campaign_id', '=', 'group_campaigns.id')
+            ->join('group_products', 'group_campaigns.product_id', '=', 'group_products.id')
+            ->join('stores', 'group_orders.store_id', '=', 'stores.id')
+            ->when(!$isOp, fn ($q) => $q->where('group_orders.tenant_id', $tenantId))
+            ->where('group_orders.status', 'formed')
+            ->groupBy('group_orders.store_id', 'stores.name', 'stores.community_name', 'group_products.name', 'group_products.unit')
+            ->selectRaw('group_orders.store_id, stores.name as store_name, stores.community_name,
+                group_products.name as product_name, group_products.unit,
+                count(*) as order_count, sum(group_orders.quantity) as qty, sum(group_orders.amount) as amount')
+            ->orderBy('group_orders.store_id')
+            ->get();
+
+        return view('group.orders', compact('user', 'rows', 'stores', 'status', 'storeId', 'kw', 'stats', 'delivery', 'tab'))
+            ->with('statusLabels', self::STATUS);
+    }
+
+    /** 后台点核销：顾客到店取货 */
+    public function pickup(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!in_array($user->role, ['owner', 'mgr'], true)) {
+            abort(403, '店长或老板才能核销');
+        }
+
+        $row = DB::table('group_orders')->where('id', $id)
+            ->where('tenant_id', (int) $user->tenant_id)->first();
+        if (!$row) {
+            return back()->with('flash', ['ok' => false, 'msg' => '订单不存在']);
+        }
+        if ($row->status !== 'formed') {
+            return back()->with('flash', ['ok' => false, 'msg' => '只有「已成团待提货」的订单能核销，当前是：'.(self::STATUS[$row->status] ?? $row->status)]);
+        }
+
+        DB::table('group_orders')->where('id', $id)->update([
+            'status' => 'picked', 'picked_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->audit((int) $user->tenant_id, (int) $user->id, 'group.order.pickup', 'order:'.$row->order_no);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已核销：'.$row->order_no.'（提货码 '.$row->pickup_code.'）']);
+    }
+
+    /** 单笔退款（成团后顾客不要了、或商品有问题） */
+    public function refund(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可退款');
+        }
+        $tenantId = $user->tenant_id ?: (int) DB::table('tenants')->value('id');
+
+        $row = DB::table('group_orders')->where('id', $id)->first();
+        if (!$row) {
+            return back()->with('flash', ['ok' => false, 'msg' => '订单不存在']);
+        }
+        if (!in_array($row->status, ['paid', 'formed'], true)) {
+            return back()->with('flash', ['ok' => false, 'msg' => '这单不能退（'.(self::STATUS[$row->status] ?? $row->status).'）']);
+        }
+
+        $reason = mb_substr(trim((string) $request->input('reason')), 0, 80) ?: '顾客取消';
+        DB::table('group_orders')->where('id', $id)->update(['status' => 'refunded', 'updated_at' => now()]);
+        DB::table('group_refunds')->insert([
+            'order_id' => $id,
+            'amount' => $row->amount,
+            'reason' => $reason,
+            'status' => 'success',
+            'refunded_at' => now(),
+            'operator' => 'platform',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->audit($tenantId, (int) $user->id, 'group.order.refund', 'order:'.$row->order_no.' | '.$reason);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已退款 ¥'.$row->amount.'（'.$reason.'）']);
+    }
+
+    /** 提货清单打印版：按门店一页，给司机装车、门店签收 */
+    public function printDelivery(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        $isOp = $user->isOperator();
+        $tenantId = $user->tenant_id !== null ? (int) $user->tenant_id : null;
+        $storeId = (int) $request->input('store_id', 0);
+
+        $orders = DB::table('group_orders')
+            ->join('group_campaigns', 'group_orders.campaign_id', '=', 'group_campaigns.id')
+            ->join('group_products', 'group_campaigns.product_id', '=', 'group_products.id')
+            ->join('stores', 'group_orders.store_id', '=', 'stores.id')
+            ->when(!$isOp, fn ($q) => $q->where('group_orders.tenant_id', $tenantId))
+            ->where('group_orders.status', 'formed')
+            ->when($storeId > 0, fn ($q) => $q->where('group_orders.store_id', $storeId))
+            ->select('group_orders.*', 'stores.name as store_name', 'stores.community_name', 'stores.phone as store_phone',
+                'stores.address as store_address', 'group_products.name as product_name', 'group_products.spec', 'group_products.unit')
+            ->orderBy('group_orders.store_id')->orderBy('group_orders.id')
+            ->get();
+
+        // 按门店 → 商品 归拢
+        $groups = [];
+        foreach ($orders as $o) {
+            $g = &$groups[$o->store_id];
+            if (!isset($g)) {
+                $g = [
+                    'store_id' => $o->store_id, 'store_name' => $o->store_name,
+                    'community_name' => $o->community_name, 'phone' => $o->store_phone,
+                    'address' => $o->store_address, 'items' => [], 'orders' => [], 'qty' => 0, 'amount' => 0.0,
+                ];
+            }
+            $key = $o->product_name.'|'.$o->spec.'|'.$o->unit;
+            if (!isset($g['items'][$key])) {
+                $g['items'][$key] = ['name' => $o->product_name, 'spec' => $o->spec, 'unit' => $o->unit,
+                    'qty' => 0, 'count' => 0, 'amount' => 0.0];
+            }
+            $g['items'][$key]['qty'] += (int) $o->quantity;
+            $g['items'][$key]['count'] += 1;
+            $g['items'][$key]['amount'] += (float) $o->amount;
+            $g['qty'] += (int) $o->quantity;
+            $g['amount'] += (float) $o->amount;
+            $g['orders'][] = $o;
+            unset($g);
+        }
+        foreach ($groups as &$g) {
+            $g['items'] = array_values($g['items']);
+        }
+        unset($g);
+
+        $printNo = 'PD'.now()->format('ymd').'-'.str_pad((string) (count($orders) ?: 1), 3, '0', STR_PAD_LEFT);
+
+        return view('group.delivery_print', compact('user', 'groups', 'printNo', 'storeId'));
+    }
+
+    private function audit(int $tenantId, int $userId, string $action, string $object): void
+    {
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $userId, 'action' => $action,
+            'object' => $object, 'ip' => request()->ip(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+}
+
+
+--- GroupSettlementController.php ｜ 7489 字节 ｜ sha256 06433221531932661D31C39085E8F1B135146AD4FDCBDEEC2E8918F4225AD91C ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\Controller;
+
+/**
+ * 佣金结算（PC 后台）
+ *
+ * 口径（不能改）：
+ *  - 顾客的钱进平台，平台按账期给门店结「推广服务费」，门店不碰货款
+ *  - 只结已成团（formed / picked）的订单，退款单不计 GMV，单独列出备查
+ *  - 费率取门店自己的 commission_rate，一店一价
+ */
+class GroupSettlementController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        $isOp = $user->isOperator();
+        $tenantId = $user->tenant_id !== null ? (int) $user->tenant_id : null;
+
+        $stores = DB::table('stores')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->orderBy('id')->get();
+
+        $rows = DB::table('group_settlements')
+            ->join('stores', 'group_settlements.store_id', '=', 'stores.id')
+            ->when(!$isOp, fn ($q) => $q->where('group_settlements.tenant_id', $tenantId))
+            ->select('group_settlements.*', 'stores.name as store_name', 'stores.community_name')
+            ->orderByDesc('group_settlements.id')
+            ->get();
+
+        $stats = [
+            'payable' => (float) $rows->whereIn('status', ['pending', 'confirmed'])->sum('commission_amount'),
+            'pending' => (float) $rows->where('status', 'pending')->sum('commission_amount'),
+            'paid' => (float) $rows->where('status', 'paid')->sum('commission_amount'),
+        ];
+
+        return view('group.settlements', compact('user', 'stores', 'rows', 'stats'));
+    }
+
+    /** 按账期生成结算单：一家门店一张 */
+    public function generate(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可生成结算单');
+        }
+        $tenantId = $user->tenant_id ?: (int) DB::table('tenants')->value('id');
+
+        $from = $this->d($request->input('period_start'));
+        $to = $this->d($request->input('period_end'));
+        if (!$from || !$to || $to->lt($from)) {
+            return back()->with('flash', ['ok' => false, 'msg' => '账期起止要填对，结束不能早于开始']);
+        }
+        $toEnd = $to->copy()->endOfDay();
+
+        $storeId = (int) $request->input('store_id', 0);
+        $targets = DB::table('stores')
+            ->when($storeId > 0, fn ($q) => $q->where('id', $storeId))->orderBy('id')->get();
+
+        $made = 0;
+        $skipped = [];
+
+        foreach ($targets as $s) {
+            $exists = DB::table('group_settlements')->where('store_id', $s->id)
+                ->where('period_start', $from->toDateString())->where('period_end', $to->toDateString())->exists();
+            if ($exists) {
+                $skipped[] = $s->name;
+                continue;
+            }
+
+            $q = DB::table('group_orders')->where('store_id', $s->id)
+                ->whereBetween('paid_at', [$from->toDateTimeString(), $toEnd->toDateTimeString()]);
+
+            $good = (clone $q)->whereIn('status', ['formed', 'picked'])->get(['amount', 'quantity']);
+            $refundAmount = (float) (clone $q)->where('status', 'refunded')->sum('amount');
+
+            // 没有成交就不出单；退款只在有成交的店里作为备查列显示
+            if ($good->count() === 0) {
+                continue;
+            }
+
+            $gmv = (float) $good->sum('amount');
+            $qty = (int) $good->sum('quantity');
+            $rate = (float) $s->commission_rate;
+
+            DB::table('group_settlements')->insert([
+                'tenant_id' => $tenantId,
+                'store_id' => $s->id,
+                'period_start' => $from->toDateString(),
+                'period_end' => $to->toDateString(),
+                'order_count' => $good->count(),
+                'quantity' => $qty,
+                'gmv' => $gmv,
+                'commission_rate' => $rate,
+                'commission_amount' => round($gmv * $rate / 100, 2),
+                'refund_amount' => $refundAmount,
+                'status' => 'pending',
+                'note' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $made++;
+        }
+
+        $this->audit($tenantId, (int) $user->id, 'group.settlement.generate', 'period:'.$from->toDateString().'~'.$to->toDateString().' | '.$made);
+
+        if ($made === 0) {
+            $msg = $skipped ? '这个账期已经生成过：'.implode('、', $skipped) : '这个账期没有可结的订单（只结已成团与已提货的）';
+            return back()->with('flash', ['ok' => false, 'msg' => $msg]);
+        }
+
+        $msg = '已生成 '.$made.' 张结算单';
+        if ($skipped) {
+            $msg .= '；已存在跳过：'.implode('、', $skipped);
+        }
+
+        return back()->with('flash', ['ok' => true, 'msg' => $msg]);
+    }
+
+    public function confirm(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可确认结算单');
+        }
+
+        $row = DB::table('group_settlements')->where('id', $id)->first();
+        if (!$row) {
+            return back()->with('flash', ['ok' => false, 'msg' => '结算单不存在']);
+        }
+        if ($row->status !== 'pending') {
+            return back()->with('flash', ['ok' => false, 'msg' => '这张已经确认过了']);
+        }
+
+        DB::table('group_settlements')->where('id', $id)->update(['status' => 'confirmed', 'updated_at' => now()]);
+        $this->audit((int) $user->tenant_id, (int) $user->id, 'group.settlement.confirm', 'settlement:'.$id);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已确认，可以付款']);
+    }
+
+    public function pay(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可标记付款');
+        }
+
+        $row = DB::table('group_settlements')->where('id', $id)->first();
+        if (!$row) {
+            return back()->with('flash', ['ok' => false, 'msg' => '结算单不存在']);
+        }
+        if ($row->status !== 'confirmed') {
+            return back()->with('flash', ['ok' => false, 'msg' => '先确认再付款']);
+        }
+
+        DB::table('group_settlements')->where('id', $id)->update([
+            'status' => 'paid', 'paid_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->audit((int) $user->tenant_id, (int) $user->id, 'group.settlement.pay', 'settlement:'.$id);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已标记付款：¥'.number_format((float) $row->commission_amount, 2)]);
+    }
+
+    private function d($v)
+    {
+        $v = trim((string) $v);
+        if ($v === '') {
+            return null;
+        }
+        try {
+            return Carbon::parse($v)->startOfDay();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    private function audit(int $tenantId, int $userId, string $action, string $object): void
+    {
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $userId, 'action' => $action,
+            'object' => $object, 'ip' => request()->ip(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+}
+
+
+--- LoginController.php ｜ 2098 字节 ｜ sha256 37FCFAF649B7A2954C840C78A1BB182706E9056A4EFC8090F8B7B8B216483C6C ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class LoginController extends Controller
+{
+    public function form()
+    {
+        return view('login');
+    }
+
+    public function login(Request $request)
+    {
+        $request->validate([
+            'phone'      => 'required|digits:11',
+            'store_code' => 'nullable|string|max:10',
+        ]);
+
+        $user = User::where('phone', $request->input('phone'))->first();
+
+        if (!$user) {
+            return back()->withInput()->withErrors(['phone' => '手机号或门店码不正确']);
+        }
+
+        if ($user->role === User::ROLE_OPERATOR) {
+            // 平台运营方：不挂门店、不校验门店码，跨租户管理
+            $storeId = null;
+            $object = 'platform';
+        } elseif (in_array($user->role, User::STORE_ROLES, true)) {
+            $store = DB::table('stores')->where('code', $request->input('store_code'))->first();
+            if (!$store || (int) $user->store_id !== (int) $store->id) {
+                return back()->withInput()->withErrors(['phone' => '手机号或门店码不正确']);
+            }
+            $storeId = $store->id;
+            $object = 'store:' . $store->id;
+        } else {
+            return back()->withInput()->withErrors(['phone' => '该账号无权登录后台']);
+        }
+
+        $request->session()->put('uid', $user->id);
+        $request->session()->put('store_id', $storeId);
+        $request->session()->regenerate();
+
+        DB::table('audit_logs')->insert([
+            'tenant_id'  => $user->tenant_id,
+            'user_id'    => $user->id,
+            'action'     => 'admin.login',
+            'object'     => $object,
+            'ip'         => $request->ip(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return redirect('/due');
+    }
+
+    public function logout(Request $request)
+    {
+        $request->session()->flush();
+        return redirect('/login');
+    }
+}
+
+
+--- StoreController.php ｜ 9617 字节 ｜ sha256 40F8537D8E0469D854CAF789E26082BD382D967B6B2665BCD38EB3F95A77EE1C ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 门店设置（PC 后台）
+ * 功能开关按店开：洗车店默认开次卡储值，汽修/精修默认关，可在本页手改。
+ * 只有老板能改；店长/店员只读（能看到本店配置，不能动）。
+ */
+class StoreController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        $tenantId = (int) $user->tenant_id;
+
+        $query = DB::table('stores');
+        if (!$user->isOperator()) {
+            // 门店角色：只看本店；平台运营跨租户看全部
+            $query->where('tenant_id', $tenantId)->where('id', $user->store_id);
+        }
+
+        $stores = $query->orderBy('id')->get();
+
+        foreach ($stores as $s) {
+            $s->features_arr = json_decode($s->features ?? '{}', true) ?: [];
+        }
+
+        $bizLabels = ['repair' => '汽修', 'wash' => '洗车', 'fine' => '精修', 'pet' => '宠物', 'hair' => '理发', 'market' => '社区超市'];
+
+        return view('stores.index', compact('user', 'stores', 'bizLabels'));
+    }
+
+    /**
+     * 新增门店（团购要用的社区超市主要走这个入口，也可用批量导入）
+     */
+    public function store(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可新增门店');
+        }
+        $tenantId = $user->tenant_id ?: (int) DB::table('tenants')->value('id');
+
+        $name = trim((string) $request->input('name'));
+        $code = strtolower(trim((string) $request->input('code')));
+        if ($name === '' || $code === '') {
+            return back()->with('flash', ['ok' => false, 'msg' => '门店名和门店码都要填']);
+        }
+        if (!preg_match('/^[a-z0-9_-]{2,20}$/', $code)) {
+            return back()->with('flash', ['ok' => false, 'msg' => '门店码只能用字母数字，2-20 位']);
+        }
+        if (DB::table('stores')->where('code', $code)->exists()) {
+            return back()->with('flash', ['ok' => false, 'msg' => '门店码 '.$code.' 已被占用']);
+        }
+
+        // 一小区只授权一家，新增时就要拦，不能等到改设置才发现
+        $community = trim((string) $request->input('community_name'));
+        if ($community !== '') {
+            $dup = DB::table('stores')->where('tenant_id', $tenantId)->where('community_name', $community)->first();
+            if ($dup) {
+                return back()->with('flash', ['ok' => false, 'msg' => '小区「'.$community.'」已经归「'.$dup->name.'」了，一个小区只能有一家']);
+            }
+        }
+
+        $biz = (string) $request->input('biz_type', 'market');
+        if (!in_array($biz, ['repair', 'wash', 'fine', 'pet', 'hair', 'market'], true)) {
+            $biz = 'market';
+        }
+
+        $id = DB::table('stores')->insertGetId([
+            'tenant_id' => $tenantId,
+            'name' => mb_substr($name, 0, 60),
+            'code' => $code,
+            'biz_type' => $biz,
+            'address' => mb_substr(trim((string) $request->input('address')), 0, 120) ?: null,
+            'phone' => mb_substr(trim((string) $request->input('phone')), 0, 20) ?: null,
+            'community_name' => $community !== '' ? mb_substr($community, 0, 60) : null,
+            'commission_rate' => max(0, min(30, (float) $request->input('commission_rate', 5))),
+            'group_on' => $request->boolean('group_on') ? 1 : 0,
+            'features' => json_encode(['card' => 0], JSON_UNESCAPED_UNICODE),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->log($tenantId, (int) $user->id, 'store.create', 'store:'.$id.' | '.$name);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已新增门店：'.$name.'（门店码 '.$code.'）']);
+    }
+
+    /**
+     * 批量粘贴导入：一行一家，格式 门店名,小区名,电话,推广费率
+     */
+    public function import(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可批量导入');
+        }
+        $tenantId = $user->tenant_id ?: (int) DB::table('tenants')->value('id');
+
+        $text = (string) $request->input('rows', '');
+        $lines = preg_split('/\r\n|\r|\n/', $text);
+        $ok = 0;
+        $skip = [];
+        $used = DB::table('stores')->pluck('code')->map(fn ($c) => strtolower((string) $c))->all();
+
+        foreach ($lines as $ln => $line) {
+            $line = trim($line);
+            if ($line === '' || mb_strpos($line, '门店名') === 0) {
+                continue;
+            }
+            $cols = array_map('trim', preg_split('/[,\x{FF0C}\t]/u', $line));
+            $name = $cols[0] ?? '';
+            if ($name === '') {
+                continue;
+            }
+            $community = $cols[1] ?? '';
+            $phone = $cols[2] ?? '';
+            $rate = isset($cols[3]) && $cols[3] !== '' ? max(0, min(30, (float) $cols[3])) : 5.0;
+
+            // 门店码按拼音首字母不稳，这里用 sh + 序号兜底
+            $seq = count($used) + 1;
+            do {
+                $code = 'sh'.$seq;
+                $seq++;
+            } while (in_array($code, $used, true));
+            $used[] = $code;
+
+            DB::table('stores')->insert([
+                'tenant_id' => $tenantId,
+                'name' => mb_substr($name, 0, 60),
+                'code' => $code,
+                'biz_type' => 'market',
+                'phone' => $phone !== '' ? mb_substr($phone, 0, 20) : null,
+                'community_name' => $community !== '' ? mb_substr($community, 0, 60) : null,
+                'commission_rate' => $rate,
+                'group_on' => 1,
+                'features' => json_encode(['card' => 0], JSON_UNESCAPED_UNICODE),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $ok++;
+        }
+
+        $this->log($tenantId, (int) $user->id, 'store.import', 'count:'.$ok);
+
+        return back()->with('flash', [
+            'ok' => $ok > 0,
+            'msg' => $ok > 0 ? '已导入 '.$ok.' 家门店，门店码自动给了 sh 开头的编号，可在列表里改' : '没读到有效行，检查格式：门店名,小区名,电话,费率',
+        ]);
+    }
+
+    /**
+     * 团购设置：一店一小区 + 推广费率 + 开团开关
+     */
+    public function groupSettings(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可改团购设置');
+        }
+        $tenantId = $user->tenant_id ?: (int) DB::table('tenants')->value('id');
+        $store = DB::table('stores')->where('id', $id)->first();
+        if (!$store) {
+            abort(404);
+        }
+
+        $community = trim((string) $request->input('community_name'));
+        if ($community !== '') {
+            $dup = DB::table('stores')->where('id', '!=', $id)
+                ->where('community_name', $community)->first();
+            if ($dup) {
+                return back()->with('flash', ['ok' => false, 'msg' => '小区「'.$community.'」已经归「'.$dup->name.'」了，一个小区只能有一家']);
+            }
+        }
+
+        DB::table('stores')->where('id', $id)->update([
+            'community_name' => $community !== '' ? mb_substr($community, 0, 60) : null,
+            'commission_rate' => max(0, min(30, (float) $request->input('commission_rate', 5))),
+            'group_on' => $request->boolean('group_on') ? 1 : 0,
+            'updated_at' => now(),
+        ]);
+
+        $this->log($tenantId, (int) $user->id, 'store.group', 'store:'.$id.' | '.$community);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已保存「'.$store->name.'」的团购设置']);
+    }
+
+    private function log(int $tenantId, int $userId, string $action, string $object): void
+    {
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $userId, 'action' => $action,
+            'object' => $object, 'ip' => request()->ip(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function updateFeatures(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        $tenantId = (int) $user->tenant_id;
+
+        if ($user->role !== 'owner') {
+            abort(403, '只有老板能改门店开关');
+        }
+
+        $store = DB::table('stores')->where('id', $id)->where('tenant_id', $tenantId)->first();
+        if (!$store) {
+            abort(404);
+        }
+
+        $features = ['card' => $request->boolean('card') ? 1 : 0];
+
+        DB::table('stores')->where('id', $id)->update([
+            'features'   => json_encode($features, JSON_UNESCAPED_UNICODE),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('audit_logs')->insert([
+            'tenant_id'  => $tenantId,
+            'user_id'    => $user->id,
+            'action'     => 'store.features',
+            'object'     => 'store:' . $id . ' | card=' . $features['card'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('flash', [
+            'ok'  => true,
+            'msg' => $features['card'] ? '已开启次卡储值，这家店能看到入口了' : '已关闭次卡储值，入口隐藏（历史卡数据还在）',
+        ]);
+    }
+}
+
+
+--- Kernel.php ｜ 3031 字节 ｜ sha256 1900607E339F0319213DF05B0E9E2325C28D8D4741ED04A2580E55CE95BB2F3B ---
+<?php
+
+namespace App\Http;
+
+use Illuminate\Foundation\Http\Kernel as HttpKernel;
+
+class Kernel extends HttpKernel
+{
+    /**
+     * The application's global HTTP middleware stack.
+     *
+     * These middleware are run during every request to your application.
+     *
+     * @var array<int, class-string|string>
+     */
+    protected $middleware = [
+        // \App\Http\Middleware\TrustHosts::class,
+        \App\Http\Middleware\TrustProxies::class,
+        \Illuminate\Http\Middleware\HandleCors::class,
+        \App\Http\Middleware\PreventRequestsDuringMaintenance::class,
+        \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
+        \App\Http\Middleware\TrimStrings::class,
+        \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+    ];
+
+    /**
+     * The application's route middleware groups.
+     *
+     * @var array<string, array<int, class-string|string>>
+     */
+    protected $middlewareGroups = [
+        'web' => [
+            \App\Http\Middleware\EncryptCookies::class,
+            \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+            \Illuminate\Session\Middleware\StartSession::class,
+            \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+            \App\Http\Middleware\VerifyCsrfToken::class,
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        ],
+
+        'api' => [
+            // \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+            \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        ],
+    ];
+
+    /**
+     * The application's middleware aliases.
+     *
+     * Aliases may be used instead of class names to conveniently assign middleware to routes and groups.
+     *
+     * @var array<string, class-string|string>
+     */
+    protected $middlewareAliases = [
+        'auth' => \App\Http\Middleware\Authenticate::class,
+        'token' => \App\Http\Middleware\ResolveToken::class,
+        'member' => \App\Http\Middleware\ResolveMemberToken::class,
+        'web_admin' => \App\Http\Middleware\AdminSession::class,
+        'role' => \App\Http\Middleware\RequireRole::class,
+        'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
+        'auth.session' => \Illuminate\Session\Middleware\AuthenticateSession::class,
+        'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,
+        'can' => \Illuminate\Auth\Middleware\Authorize::class,
+        'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
+        'password.confirm' => \Illuminate\Auth\Middleware\RequirePassword::class,
+        'precognitive' => \Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests::class,
+        'signed' => \App\Http\Middleware\ValidateSignature::class,
+        'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
+        'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+    ];
+}
+
+
+--- AdminSession.php ｜ 898 字节 ｜ sha256 E9D87877B6A15C822855CA70054DF80F3F181361E0161E55FB30BB034325A1FC ---
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\User;
+use Closure;
+use Illuminate\Http\Request;
+
+/**
+ * PC 后台会话鉴权：session 里存 uid，不依赖 token。
+ */
+class AdminSession
+{
+    public function handle(Request $request, Closure $next)
+    {
+        $uid = $request->session()->get('uid');
+        if (!$uid) {
+            return redirect('/login');
+        }
+
+        $user = User::find($uid);
+        if (!$user) {
+            $request->session()->flush();
+            return redirect('/login');
+        }
+
+        $storeId = $request->session()->get('store_id', $user->store_id);
+
+        $request->attributes->set('user', $user);
+        $request->attributes->set('tenant_id', $user->tenant_id);
+        $request->attributes->set('store_id', $storeId !== null ? (int) $storeId : null);
+
+        view()->share('adminUser', $user);
+
+        return $next($request);
+    }
+}
+
+
+--- RequireRole.php ｜ 743 字节 ｜ sha256 D9FA4FB198A3BC5D6E33337D74D424E83E9A650024090888317DC6496D9E417C ---
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+
+/**
+ * 角色闸：路由层校验当前登录用户角色是否命中允许集合。
+ * 用法：->middleware('role:operator') 或 ->middleware('role:owner,mgr')
+ * 用户对象由 web_admin（AdminSession）或 token（ResolveToken）挂到 request attributes。
+ */
+class RequireRole
+{
+    public function handle(Request $request, Closure $next, string ...$roles)
+    {
+        $user = $request->attributes->get('user');
+
+        if (!$user) {
+            return redirect('/login');
+        }
+
+        if (!in_array($user->role, $roles, true)) {
+            abort(403, '当前角色无权访问该功能');
+        }
+
+        return $next($request);
+    }
+}
+
+
+--- User.php ｜ 1397 字节 ｜ sha256 CB30626BFA27D592DEEB3B34F76A545F5CA28514E3AE55DAE0CA1E374C39BA48 ---
+<?php
+
+namespace App\Models;
+
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+
+class User extends Authenticatable
+{
+    use HasApiTokens, Notifiable;
+
+    /** 平台运营方：跨租户管理门店建档、审核、结算，不挂具体门店 */
+    const ROLE_OPERATOR = 'operator';
+    /** 单店店主 */
+    const ROLE_OWNER = 'owner';
+    /** 店长 */
+    const ROLE_MGR = 'mgr';
+    /** 店员 */
+    const ROLE_STAFF = 'staff';
+
+    /** 门店侧角色（经营线 PC 后台可登录，挂门店数据域） */
+    const STORE_ROLES = [self::ROLE_OWNER, self::ROLE_MGR, self::ROLE_STAFF];
+
+    /** 平台侧角色 */
+    const PLATFORM_ROLES = [self::ROLE_OPERATOR];
+
+    /**
+     * 经营线 PC 后台允许登录的角色（平台 + 门店）。
+     * farmer / buyer / agent 属信息线遗留，不进经营线后台。
+     */
+    const BACKOFFICE_ROLES = [self::ROLE_OPERATOR, self::ROLE_OWNER, self::ROLE_MGR, self::ROLE_STAFF];
+
+    protected $fillable = ['tenant_id', 'store_id', 'name', 'phone', 'role', 'unionid'];
+
+    protected $hidden = ['password', 'remember_token'];
+
+    public function isOperator(): bool
+    {
+        return $this->role === self::ROLE_OPERATOR;
+    }
+
+    public function isStoreRole(): bool
+    {
+        return in_array($this->role, self::STORE_ROLES, true);
+    }
+}
+
+
+--- 2026_12_12_000001_separate_operator_role.php ｜ 1241 字节 ｜ sha256 DB36B2E53D0309BFA5D8F4C89422A0DB8426BCCD30D8DE1B6AA839F1E4B08576 ---
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * R1-① 平台运营角色拆分：把原跨店平台老板账号校正为 operator。
+ * - operator 不挂租户/门店，跨租户可见；单店店主仍为 owner。
+ * - 本迁移只改 role 与平台账号的 tenant_id/store_id，不动门店归属之外的其他数据。
+ * - 演示账号：id=1 张国强（原跨店 owner）→ operator；13/14/15 单店店主保留 owner。
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        $platform = DB::table('users')->where('id', 1)->first();
+
+        if ($platform && $platform->role === 'owner') {
+            DB::table('users')->where('id', 1)->update([
+                'role'       => 'operator',
+                'tenant_id'  => null,
+                'store_id'   => null,
+                'updated_at' => now(),
+            ]);
+        }
+    }
+
+    public function down(): void
+    {
+        // 回滚：平台账号退回 owner；租户/门店原值不强行复原，需人工核对
+        DB::table('users')->where('id', 1)->where('role', 'operator')->update([
+            'role'       => 'owner',
+            'updated_at' => now(),
+        ]);
+    }
+};
+
+
+--- app.blade.php ｜ 6872 字节 ｜ sha256 528D1EF2A70EA5A05C1B84BF12D9226E6E23B7BD5477D858E5E6969E9B6815E4 ---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@yield('title', '谷粒店掌柜 · 后台')</title>
+<style>
+  :root{
+    --ink:#111827; --ink-2:#4b5563; --ink-3:#9ca3af;
+    --line:#e6e8ec; --bg:#f6f7f9; --card:#fff;
+    --accent:#0f766e; --accent-soft:#e6f4f1;
+    --danger:#b42318; --danger-soft:#fdecea;
+    --warn:#b54708; --warn-soft:#fef4e6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+  a{color:inherit;text-decoration:none}
+  .shell{display:flex;min-height:100vh}
+  .side{width:196px;flex:none;background:#fff;border-right:1px solid var(--line);padding:18px 12px}
+  .brand{font-weight:700;font-size:15px;padding:0 8px 4px}
+  .brand small{display:block;font-weight:400;color:var(--ink-3);font-size:12px;margin-top:2px}
+  .nav{margin-top:18px}
+  .nav a{display:flex;justify-content:space-between;align-items:center;
+    padding:9px 10px;border-radius:8px;color:var(--ink-2);font-size:13.5px}
+  .nav a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .nav a.off{color:var(--ink-3);pointer-events:none}
+  .nav a span.tag{font-size:11px;color:var(--ink-3);border:1px solid var(--line);padding:0 5px;border-radius:4px}
+  .main{flex:1;min-width:0;padding:20px 24px 40px}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0 0 4px;font-weight:700}
+  .sub{color:var(--ink-3);font-size:12.5px}
+  .who{font-size:12.5px;color:var(--ink-2);text-align:right}
+  .who b{display:block;color:var(--ink)}
+  .who a{color:var(--accent);margin-left:8px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .kpi .lab{font-size:12px;color:var(--ink-3)}
+  .kpi .num{font-size:26px;font-weight:700;margin-top:4px;letter-spacing:-.5px}
+  .kpi .num small{font-size:12px;font-weight:400;color:var(--ink-3);margin-left:4px}
+  .kpi.danger .num{color:var(--danger)}
+  .kpi.warn .num{color:var(--warn)}
+  .kpi.ok .num{color:var(--accent)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);background:#fff}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip.off{opacity:.55}
+  .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .btn{padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12.5px;cursor:pointer}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.ghost{color:var(--ink-2)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:11px 14px;text-align:left;font-size:13px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{background:#fafbfc;color:var(--ink-2);font-weight:600;font-size:12.5px;white-space:nowrap}
+  tr:hover td{background:#fcfdfe}
+  .cust b{display:block;font-weight:600}
+  .cust span{color:var(--ink-3);font-size:12px}
+  .plate{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;letter-spacing:.5px;
+    background:#f3f4f6;border-radius:4px;padding:1px 6px;display:inline-block}
+  .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+  .b-insure{background:#eef2ff;color:#4338ca}
+  .b-inspect{background:#e8f5ee;color:#116149}
+  .b-maintain{background:#eef4fb;color:#1d4ed8}
+  .b-card{background:#fdf2f8;color:#9d174d}
+  .duecell{white-space:nowrap}
+  .days{font-weight:700;white-space:nowrap}
+  .days.od{color:var(--danger)}
+  .days.soon{color:var(--warn)}
+  .days.ok{color:var(--ink-3)}
+  .sent{color:var(--accent);font-size:12px}
+  .unsent{color:var(--ink-3);font-size:12px}
+  .foot{display:flex;justify-content:space-between;padding:10px 14px;color:var(--ink-3);font-size:12px}
+  .flash{margin:14px 0 0;padding:10px 14px;border-radius:8px;font-size:13px}
+  .flash.ok{background:var(--accent-soft);color:var(--accent)}
+  .flash.bad{background:var(--danger-soft);color:var(--danger)}
+  .empty{padding:56px 20px;text-align:center;color:var(--ink-3)}
+  .empty b{display:block;color:var(--ink-2);margin-bottom:6px;font-size:14px}
+  .storetabs{display:flex;gap:8px;flex-wrap:wrap}
+  .st{padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12.5px}
+  .st.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  form.inline{display:inline}
+  @media(max-width:820px){
+    .shell{display:block} .side{width:auto;border-right:0;border-bottom:1px solid var(--line)}
+    .nav{display:flex;overflow:auto;gap:6px} .nav a{white-space:nowrap}
+    .kpis{grid-template-columns:repeat(2,1fr)} .main{padding:16px}
+    table{font-size:12.5px} td,th{padding:9px 10px}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">谷粒店掌柜<small>昌乐谷粒信息科技服务中心</small></div>
+    <nav class="nav">
+      <a href="/due" class="{{ request()->is('due') ? 'on' : '' }}">到期看板</a>
+      <a href="/customers" class="{{ request()->is('customers*') ? 'on' : '' }}">客户档案</a>
+      <a href="/orders" class="{{ request()->is('orders*') ? 'on' : '' }}">工单</a>
+      <a href="/cards" class="{{ request()->is('cards*') ? 'on' : '' }}">次卡储值</a>
+      <a href="/members" class="{{ request()->is('members*') ? 'on' : '' }}">会员服务</a>
+      <a href="/coupons" class="{{ request()->is('coupons*') ? 'on' : '' }}">优惠券</a>
+      <a href="/points" class="{{ request()->is('points*') ? 'on' : '' }}">积分等级</a>
+      <a href="/member-deletions" class="{{ request()->is('member-deletions*') ? 'on' : '' }}">注销申请</a>
+      {{-- 信息线入口（信息流/基地审核/代发布）归 Fresns 侧，经营线后台本期隐藏，控制器逻辑保留未删 --}}
+      <a href="/stores" class="{{ request()->is('stores*') ? 'on' : '' }}">门店设置</a>
+      <a href="/group/products" class="{{ request()->is('group/products*') ? 'on' : '' }}">团购·商品库</a>
+      <a href="/group/campaigns" class="{{ request()->is('group/campaigns*') ? 'on' : '' }}">团购·活动</a>
+      <a href="/group/orders" class="{{ request()->is('group/orders*') ? 'on' : '' }}">团购·订单</a>
+      <a href="/group/settlements" class="{{ request()->is('group/settlements*') ? 'on' : '' }}">团购·结算</a>
+    </nav>
+  </aside>
+  <main class="main">
+    @yield('content')
+  </main>
+</div>
+</body>
+</html>
+
+
+--- login.blade.php ｜ 2137 字节 ｜ sha256 18F78F58ADA6B029D6315BBDD1DB06BCE1B6B18F13CE7215734E370DEA98F760 ---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · 谷粒店掌柜后台</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f7f9;
+    font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#111827}
+  .card{width:356px;background:#fff;border:1px solid #e6e8ec;border-radius:12px;padding:26px 24px 22px}
+  h1{font-size:18px;margin:0 0 2px}
+  p.hint{color:#9ca3af;font-size:12.5px;margin:0 0 18px}
+  label{display:block;font-size:12.5px;color:#4b5563;margin:12px 0 5px}
+  input{width:100%;padding:9px 11px;border:1px solid #dfe3e8;border-radius:8px;font-size:13.5px;outline:none}
+  input:focus{border-color:#0f766e;box-shadow:0 0 0 3px #e6f4f1}
+  button{width:100%;margin-top:18px;padding:10px;border:0;border-radius:8px;
+    background:#0f766e;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+  .err{margin-top:12px;background:#fdecea;color:#b42318;font-size:12.5px;padding:8px 10px;border-radius:7px}
+  .demo{margin-top:16px;padding-top:14px;border-top:1px dashed #e6e8ec;color:#6b7280;font-size:12px;line-height:1.9}
+  code{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:11.5px}
+</style>
+</head>
+<body>
+<form class="card" method="post" action="/login">
+  @csrf
+  <h1>谷粒店掌柜 · 后台</h1>
+  <p class="hint">门店端登录，只给本店数据</p>
+
+  <label>手机号</label>
+  <input name="phone" value="{{ old('phone') }}" placeholder="11 位手机号" autofocus>
+  <label>门店码 <small style="color:#9ca3af">（平台运营账号可留空）</small></label>
+  <input name="store_code" value="{{ old('store_code') }}" placeholder="cg / zl / xc">
+
+  @if ($errors->any())
+    <div class="err">{{ $errors->first() }}</div>
+  @endif
+
+  <button type="submit">登录</button>
+
+  <div class="demo">
+    演示账号：老板 <code>13800000001</code> + <code>cg</code><br>
+    店长 <code>13800000002</code> + <code>cg</code>；店员 <code>13800000003</code> + <code>cg</code>
+  </div>
+</form>
+</body>
+</html>
+
+
+--- web.php ｜ 8900 字节 ｜ sha256 8EDFFFBBE0E4F7B3D70377CC71BD83C104D6B2B4D931D9C82DF9E77082FB09D5 ---
+<?php
+
+use App\Http\Controllers\Web\CardsController;
+use App\Http\Controllers\Web\CouponController;
+use App\Http\Controllers\Web\CustomerController;
+use App\Http\Controllers\Web\DeletionController;
+use App\Http\Controllers\Web\DueController;
+use App\Http\Controllers\Web\FeedController;
+use App\Http\Controllers\Web\StoreController;
+use App\Http\Controllers\Web\GroupProductController;
+use App\Http\Controllers\Web\GroupCampaignController;
+use App\Http\Controllers\Web\GroupOrderController;
+use App\Http\Controllers\Web\GroupSettlementController;
+use App\Http\Controllers\Web\LoginController;
+use App\Http\Controllers\Web\MemberServiceController;
+use App\Http\Controllers\Web\OfferController;
+use App\Http\Controllers\Web\OrderController;
+use App\Http\Controllers\Web\PointController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| PC 后台（Blade）：到期看板 + 客户档案 + 工单
+*/
+
+Route::get('/login', [LoginController::class, 'form'])->name('login');
+Route::post('/login', [LoginController::class, 'login']);
+Route::get('/logout', [LoginController::class, 'logout']);
+
+Route::middleware('web_admin')->group(function () {
+    Route::get('/', [DueController::class, 'index']);
+    Route::get('/due', [DueController::class, 'index'])->name('due.index');
+    Route::post('/due/send', [DueController::class, 'send'])->name('due.send');
+    Route::post('/due/batch-send', [DueController::class, 'batchSend'])->name('due.batch');
+    Route::get('/due/export', [DueController::class, 'export'])->name('due.export');
+
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+    Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+    Route::get('/customers/export', [CustomerController::class, 'export'])->name('customers.export');
+    Route::get('/customers/{id}', [CustomerController::class, 'show'])->whereNumber('id')->name('customers.show');
+    Route::post('/customers/{id}/phone', [CustomerController::class, 'revealPhone'])->whereNumber('id');
+
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create');
+    Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+    Route::post('/orders/{id}/void', [OrderController::class, 'void'])->whereNumber('id')->name('orders.void');
+    Route::get('/orders/{id}', [OrderController::class, 'show'])->whereNumber('id')->name('orders.show');
+
+    Route::get('/feed', [FeedController::class, 'index'])->name('feed.index');
+    Route::get('/feed/farms', [FeedController::class, 'farms'])->name('feed.farms');
+    Route::post('/feed/farms/{id}/approve', [FeedController::class, 'farmApprove'])->whereNumber('id');
+    Route::post('/feed/farms/{id}/reject', [FeedController::class, 'farmReject'])->whereNumber('id');
+    Route::post('/feed/{id}/offline', [FeedController::class, 'offline'])->whereNumber('id');
+    Route::post('/feed/{id}/restore', [FeedController::class, 'restore'])->whereNumber('id');
+
+    Route::get('/members', [MemberServiceController::class, 'index'])->name('members.index');
+    Route::get('/member-deletions', [DeletionController::class, 'index'])->name('member-deletions.index');
+    Route::post('/member-deletions/{id}', [DeletionController::class, 'handle'])->whereNumber('id');
+    Route::get('/members/pets/create', [MemberServiceController::class, 'petCreate'])->name('members.pets.create');
+    Route::post('/members/pets', [MemberServiceController::class, 'petStore'])->name('members.pets.store');
+    Route::post('/members/appointments/{id}/status', [MemberServiceController::class, 'appointmentStatus'])->whereNumber('id');
+    Route::post('/members/applies/{id}/status', [MemberServiceController::class, 'applyStatus'])->whereNumber('id');
+
+    Route::get('/points', [PointController::class, 'index'])->name('points.index');
+    Route::post('/points/adjust', [PointController::class, 'adjust'])->name('points.adjust');
+    Route::post('/points/rule', [PointController::class, 'updateRule'])->name('points.rule');
+
+    Route::get('/coupons', [CouponController::class, 'index'])->name('coupons.index');
+    Route::post('/coupons', [CouponController::class, 'store'])->name('coupons.store');
+    Route::post('/coupons/{id}/use', [CouponController::class, 'markUsed'])->whereNumber('id')->name('coupons.use');
+
+    Route::get('/cards', [CardsController::class, 'index'])->name('cards.index');
+    Route::get('/cards/create', [CardsController::class, 'create'])->name('cards.create');
+    Route::post('/cards', [CardsController::class, 'store'])->name('cards.store');
+    Route::post('/cards/{id}/use', [CardsController::class, 'useTimes'])->whereNumber('id');
+    Route::post('/cards/{id}/recharge', [CardsController::class, 'recharge'])->whereNumber('id');
+    Route::get('/cards/{id}', [CardsController::class, 'show'])->whereNumber('id')->name('cards.show');
+
+    Route::get('/offers', [OfferController::class, 'index'])->name('offers.index');
+    Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
+    Route::get('/offers/kf', [OfferController::class, 'kfIndex'])->name('offers.kf');
+    Route::post('/offers/kf', [OfferController::class, 'kfStore']);
+    Route::post('/offers/kf/contact', [OfferController::class, 'kfBindContact']);
+    Route::post('/offers/kf/link', [OfferController::class, 'kfLink']);
+    Route::post('/offers/kf/{id}/toggle', [OfferController::class, 'kfToggle'])->whereNumber('id');
+    Route::get('/offers/{id}/edit', [OfferController::class, 'edit'])->whereNumber('id')->name('offers.edit');
+    Route::post('/offers/{id}/update', [OfferController::class, 'update'])->whereNumber('id');
+    Route::post('/offers/{id}/publish', [OfferController::class, 'publish'])->whereNumber('id');
+    Route::post('/offers/{id}/reject', [OfferController::class, 'reject'])->whereNumber('id');
+    Route::post('/offers/{id}/close', [OfferController::class, 'close'])->whereNumber('id');
+
+    // 团购（谷粒团购）
+    Route::get('/group/products', [GroupProductController::class, 'index'])->name('group.products');
+    Route::post('/group/products', [GroupProductController::class, 'store']);
+    Route::post('/group/products/{id}/update', [GroupProductController::class, 'update'])->whereNumber('id');
+    Route::post('/group/products/{id}/toggle', [GroupProductController::class, 'toggle'])->whereNumber('id');
+    Route::post('/group/products/{id}/delete', [GroupProductController::class, 'destroy'])->whereNumber('id');
+
+    // 团购活动（平台发 + 门店自主开团审核）
+    Route::get('/group/campaigns', [GroupCampaignController::class, 'index'])->name('group.campaigns');
+    Route::post('/group/campaigns', [GroupCampaignController::class, 'store']);
+    Route::post('/group/campaigns/{id}/review', [GroupCampaignController::class, 'review'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/settle', [GroupCampaignController::class, 'settle'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/close', [GroupCampaignController::class, 'close'])->whereNumber('id')->middleware('role:operator');
+
+    // 团购订单 / 提货清单
+    Route::get('/group/orders', [GroupOrderController::class, 'index'])->name('group.orders');
+    Route::get('/group/orders/print', [GroupOrderController::class, 'printDelivery'])->name('group.orders.print');
+    Route::post('/group/orders/{id}/pickup', [GroupOrderController::class, 'pickup'])->whereNumber('id');
+    Route::post('/group/orders/{id}/refund', [GroupOrderController::class, 'refund'])->whereNumber('id')->middleware('role:operator');
+
+    // 佣金结算（推广服务费）
+    Route::get('/group/settlements', [GroupSettlementController::class, 'index'])->name('group.settlements');
+    Route::post('/group/settlements', [GroupSettlementController::class, 'generate'])->middleware('role:operator');
+    Route::post('/group/settlements/{id}/confirm', [GroupSettlementController::class, 'confirm'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/settlements/{id}/pay', [GroupSettlementController::class, 'pay'])->whereNumber('id')->middleware('role:operator');
+
+    Route::get('/stores', [StoreController::class, 'index'])->name('stores.index');
+    Route::post('/stores', [StoreController::class, 'store'])->middleware('role:operator');
+    Route::post('/stores/import', [StoreController::class, 'import'])->middleware('role:operator');
+    Route::post('/stores/{id}/group', [StoreController::class, 'groupSettings'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/stores/{id}/features', [StoreController::class, 'updateFeatures'])->whereNumber('id');
+});
+
+
+机器核验结果（taskctl 直接读文件计算，已入证据。这部分不是给你复算的）：
+（本单未配置机器核验项）
+
+判定规则：
+1) 字数、条数、标签数、地址/电话/商品名是否逐字出现、有没有价格数字——一律以上面的机器核验结果为准。不得自行复算字数，不得以字数超限/不足驳回，也不得推翻机器已判过的项。
+2) 你只判机器判不了的三类：a) 某句能否在事实源里找到依据；b) 主观承诺或夸大（如「不费事」「更稳妥」「最好」）；c) 与事实源直接矛盾。
+3) 同一批事实同一套标准，不临时加严或放宽；新增判据必须写明对应验收标准的哪一条。
+4) 机器核验已判 FAIL 的项，直接 REJECT 并引用机器结论，不要另算。
+
+只输出一行 JSON，不要解释、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

@@ -1,0 +1,203 @@
+【工单】GULI-SEC-001 / A01
+任务：按证据包出具gl123.vip安全风险评估并排修复优先级
+验收标准：
+- 输出风险清单，按P0-P3分级
+- 每条给出可利用性与修复动作
+- 给出总体结论与最优先三件事
+数据（内联，勿读其他文件、勿访问网络）：
+[2026-12-06-安全体检-证据包.md]
+# gl123.vip 安全体检 — 证据包（供模型审计）
+
+采集时间：2026-12-06 09:20–09:30（CST）
+采集位置：服务器本机 110.41.14.119 + 外网域名
+采集方式：只读侦查，不含破坏性测试；敏感值为实际内容（内网留档，勿外发）
+
+## 1. 目标资产
+
+| 项 | 值 |
+| --- | --- |
+| 生产站 | https://gl123.vip |
+| 测试站 | https://test.gl123.vip（另有 http://110.41.14.119:8082 同源暴露） |
+| 后端 | Fresns 3.8.1 / Laravel 12 / PHP 8.4.28 |
+| 前端 | 微信小程序 wxe171ae4b8a8da774 |
+| 服务器 | 华为云 Ubuntu 24.04，1Panel v1.10.34-lts |
+| 容器 | OpenResty / MySQL / PHP8 / Redis / frps / Adminer / phpMyAdmin |
+
+## 2. HTTP 响应头（生产站实测）
+
+```
+HTTP/2 200
+server: openresty
+content-type: text/html; charset=utf-8
+cache-control: no-cache, private
+strict-transport-security: max-age=31536000
+set-cookie: XSRF-TOKEN=...; secure; samesite=lax        <- 无 HttpOnly（正常，XSRF 需 JS 读）
+set-cookie: fresns_session=...; secure; httponly; samesite=lax
+```
+
+**缺失的头**：`X-Frame-Options`、`X-Content-Type-Options`、`Referrer-Policy`、`Content-Security-Policy`。
+无 `X-Powered-By`（PHP 版本未泄露，正确）。
+
+## 3. TLS
+
+- 证书：CN=gl123.vip，Let's Encrypt，有效期 2026-11-29 → 2027-02-27（自动续期 cron 每日 4 次）
+- TLSv1.2 可协商（ECDHE-RSA-AES256-GCM-SHA384）
+- **TLSv1.0 / TLSv1.1 握手失败（已正确禁用）**
+
+## 4. 对外监听端口（ss -lntp 实测）
+
+```
+0.0.0.0:443     openresty     <- 业务
+0.0.0.0:80      openresty     <- 业务
+0.0.0.0:22      sshd          <- SSH
+0.0.0.0:18992   1Panel        <- 管理面板
+0.0.0.0:8080    frps          <- 内网穿透 vhost
+*:7000          frps          <- 内网穿透 bind
+*:7500          frps          <- 内网穿透 dashboard
+0.0.0.0:8082    openresty     <- 测试站明文入口（详见 5.3）
+127.0.0.1:3306  MySQL（仅本地，正确）
+127.0.0.1:6379  Redis（仅本地，未设密码，正确可接受）
+127.0.0.1:8081  openresty（面板反代，本地）
+127.0.0.1:9000  php-fpm（本地，正确）
+127.0.0.1:8089 / 9853  Adminer / phpMyAdmin（仅本地，正确）
+```
+
+### 防火墙状态
+
+```
+ufw: inactive
+iptables INPUT policy: ACCEPT，无任何规则
+```
+
+**结论：主机层无任何访问控制，全部依赖华为云安全组。**
+
+## 5. 具体问题
+
+### 5.1 1Panel 面板（P1）
+
+```
+ServerPort        18992
+SecurityEntrance  已设置（10 位，非空）
+SSL               disable        <- 面板走 HTTP
+MFAStatus         disable
+IpWhiteList       (空)
+AllowIPs          (空)
+BindAddress       0.0.0.0
+ComplexityVerification enable
+```
+- 面板以明文 HTTP 暴露在公网端口 18992，登录口令与 Cookie 可被中间人截获
+- 未开 MFA，未设 IP 白名单
+- 有安全入口（部分缓解，但不能替代 TLS）
+
+### 5.2 frps 内网穿透（P1）
+
+```toml
+bindAddr = "0.0.0.0"
+bindPort = 7000
+vhostHTTPPort = 8080
+auth.method = "token"
+auth.token = "tokenTBrGT5"          <- 8 位、有规律、疑似弱口令
+webServer.addr = "0.0.0.0"
+webServer.port = 7500
+webServer.user = "admin"
+webServer.password = "admin_TBrGT5" <- 用户名/口令同一后缀，弱口令
+#transport.tls.force = true         <- 未强制 TLS
+```
+- dashboard 7500 绑 0.0.0.0，口令可猜
+- token 与面板用户名同源（`TBrGT5`），一旦泄露可横向
+- 穿透通道未强制 TLS
+
+### 5.3 测试站有明文 HTTP 旁路（P1）
+
+`conf.d/gl123-test.conf`：
+```
+listen 8082;
+server_name gl123.test 110.41.14.119;
+root /www/sites/gl123-test/index/public;
+```
+- 通过 `http://110.41.14.119:8082` 可直连测试站，**绕过 test.gl123.vip 的域名限制、robots 与未来的 IP 白名单**
+- 且为明文 HTTP，登录态可被嗅探
+
+### 5.4 信息泄露（P3）
+
+- `https://gl123.vip/status.json` 返回 200，内容含 `"name":"Fresns","version":"3.x"` → 版本指纹
+- 其余敏感路径全部 404，无泄露：`.env`、`.git/config`、`storage/logs/*.log`、`fresns.json`、`composer.json`、`composer.lock`、`database/`、`install.lock`、`phpinfo.php`
+- `APP_ENV=production`、`APP_DEBUG=false`（正确，报错不吐堆栈）
+
+### 5.5 接口层
+
+- `GET /api/fresns/v1/post/list`、`/user/list`、`/api/marketquote/categories`、`/api/farm/farms` 均返回 200 且**无需签名头**
+  - 这是 Fresns "公开站点可匿名读" 的设计，符合站点定位（public）
+  - 但**未见任何限流**，nginx 无 `limit_req`，Laravel 侧仅登录/注册有节流
+- `/fresns/login` 返回 200（后台登录页可达，属正常）
+- `/fresns`、`/panel`、`/admin` 均 404
+
+### 5.6 应用层代码（自研插件，需人工/模型复核）
+
+`plugins/Recycle/app/Http/Controllers/RecycleController.php`：
+
+```php
+public function clearall(Request $request){
+    $type = $request->type === 'comment' ? 2 : 1;
+    $items = $type === 1 ? Post::onlyTrashed()->get() : Comment::onlyTrashed()->get();
+    $count = 0;
+    foreach ($items as $item) { /* physicalDeletionContent 逐条物理删除 */ $count++; }
+    return response()->json(['code'=>0,'message'=>'已彻底清除 '.$count.' 条']);
+}
+```
+
+- 路由中间件：仅 `web` + `App\Fresns\Panel\Http\Middleware\Authenticate`（后台登录用户）
+- **无归属过滤**：任何能进后台的账号调用该接口会清空**全站**回收站
+- 无 `type` 白名单校验以外的二次确认，无 CSRF 之外的防误触
+
+`app/Utilities/IpRegionLocation.php`、`app/Fresns/Words/Content/Content.php`（IP 记录）、
+`app/Fresns/Api/Http/Controllers/EditorController.php`：本轮已在测试站验证写入正常，
+但**未做安全审计**（重点是 IP 字段是否被用户可控参数污染、是否有 SQL 拼接）。
+
+### 5.7 小程序侧（已采集）
+
+`common/globalMethod.js` 第 48–56 行：
+
+```js
+app.config.globalProperties.$_appKey = () => {
+    return {
+        "appID": "vvl32lv3",
+        "appSecret": "HyY4ZtApCDDvWw7VPXfK3SHoPvz7lshG",   // 明文硬编码在客户端
+        "platform": 4,
+        "contentFormat": "html"
+    }
+};
+```
+
+签名逻辑：`X-Fresns-App-Id + Platform-Id + Version + Timestamp + AppKey=<appSecret>` → SHA256。
+即 **appSecret 参与签名且在客户端明文存在**，反编译小程序包即可拿到。
+
+- 这是 Fresns 小程序方案的固有设计（签名必须在端上算），但意味着该密钥**不能视为机密**
+- 后果：任何人可伪造合法签名直接调 API，绕过"只有小程序能调"的假设
+- 缓解手段应落在服务端：Key 权限最小化（只读/角色范围）、频次限制、敏感接口二次校验
+- `fs_session_keys` 中该 key：`id=2, app_id=vvl32lv3, is_read_only=0`（**非只读**）
+- 明文 `http://` 请求：仅出现在第三方库注释（HTML5Parser），业务代码无明文请求
+- 业务接口全部走 `https://gl123.vip`
+- Token 存储：`uni.setStorageSync('accountAuthToken')`，属小程序标准做法（沙箱内），未做额外加密
+
+## 6. 已确认的安全基线（正面结论）
+
+- TLS 1.0/1.1 已禁用，HSTS 已开（1 年）
+- Session Cookie 具备 `Secure` + `HttpOnly` + `SameSite=Lax`
+- 生产 `APP_DEBUG=false`，无异常堆栈外泄
+- 数据库、Redis、Adminer、phpMyAdmin 均仅监听 127.0.0.1
+- 无 `.env` / `.git` / 日志 / 备份文件泄露
+- 后台按钮操作全部经 `Authenticate` 中间件
+- App 存储使用 S3，未直连本地磁盘
+
+## 7. 待审计问题清单（送模型）
+
+1. 5.1–5.3 三个暴露面的真实风险等级与修复优先级
+2. 5.5 匿名读接口无限流，对县域小站是否必须限流
+3. 5.6 `clearall` 无归属过滤，是否构成越权（同一后台多账号场景）
+4. 安全响应头缺失的实际可利用性（点击劫持对 Fresns 面板）
+5. 是否需要引入 WAF / fail2ban / 端口收敛，以及最小代价方案
+输出要求：
+1) 只输出一个 JSON 对象，不要代码块标记，不要解释。
+2) JSON 必须包含字段：task_id、findings、verdict、top_actions。
+4) 数值必须从数据真实计算，保留两位小数；算不出来就写 null，不要编造。

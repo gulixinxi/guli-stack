@@ -1,0 +1,66 @@
+{
+  "task_id": "GULI-BRIDGE-003",
+  "project_id": "GULI-BRIDGE",
+  "task_type": "design",
+  "title": "供货/求购两视角原型视图规格（GPT 模型直连半）",
+  "assigned_agent": "谷粒·GPT",
+  "executor": "codex",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-BRIDGE\\gpt-brief.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-BRIDGE\\gpt-brief.md": "EEF2EAFE255D2725AF69809481576CBEDF83745D22EC5B1FB584ABF2B613344C"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "只产出 supply 供货方、demand 求购方两视角；不做代办视角，不改 HTML 骨架/CSS，不落盘最终 HTML 文件",
+    "字段对齐 brief 真实表与接口，不编造表外字段；拿不准填 null",
+    "行情卡不留电话不可拨号；货源/基地/活动货主电话优先、代发备选；全稿无支付/成团/购买/钱包入口",
+    "回执为单一 JSON，顶层含 task_id/supply/demand/open_questions"
+  ],
+  "execution_status": "FAILED",
+  "approval_status": "none",
+  "attempt_id": "A02",
+  "created_at": "2026-12-01T02:21:50+08:00",
+  "updated_at": "2026-12-01T02:26:22+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "result_from_executor.json",
+      "keys": [
+        "task_id",
+        "supply",
+        "demand",
+        "open_questions"
+      ],
+      "type": "json_has_keys"
+    },
+    {
+      "type": "json_has_keys",
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "supply",
+        "demand",
+        "open_questions"
+      ]
+    }
+  ],
+  "review_required": 1,
+  "review_verdict": "REJECT",
+  "review_by": "谷粒·复审-DS",
+  "review_at": "2026-12-01T02:25:38+08:00",
+  "depends_on": [],
+  "weight": "standard",
+  "parent_attempt": "A01"
+}

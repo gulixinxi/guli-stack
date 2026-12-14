@@ -1,0 +1,184 @@
+{
+  "version": "1.0",
+  "generatedAt": "2026-11-26T14:05:00.000Z",
+  "sample": true,
+  "projects": [
+    {
+      "id": "DEMO",
+      "name": "汽修门店一页式展示站（演示单）",
+      "status": "active",
+      "owner": "Owner",
+      "groupId": "session-demo-001",
+      "contractRef": "docs/projects/DEMO/CONTRACT.md",
+      "weightPolicy": {
+        "light": "POLICY-LIGHT",
+        "standard": "POLICY-STANDARD",
+        "heavy": "POLICY-HEAVY"
+      },
+      "createdAt": "2026-11-25T11:10:22.000Z"
+    },
+    {
+      "id": "GATE",
+      "name": "协议闸门验证",
+      "status": "active",
+      "owner": "Owner",
+      "groupId": "session-gate-demo-001",
+      "contractRef": "docs/projects/GATE/CONTRACT.md",
+      "weightPolicy": {
+        "light": "POLICY-LIGHT",
+        "standard": "POLICY-STANDARD",
+        "heavy": "POLICY-HEAVY"
+      },
+      "createdAt": "2026-11-25T09:00:00.000Z"
+    }
+  ],
+  "pendingItems": [
+    {
+      "id": "pi-demo-001",
+      "projectId": "DEMO",
+      "taskId": "DEMO-001",
+      "kind": "question",
+      "weight": "standard",
+      "sourceBotId": "bot-product",
+      "groupId": "session-demo-001",
+      "title": "首屏先放价格区间还是先放门店照片？",
+      "detail": "两种都能上线；标准单，先确认优先级再开工。",
+      "options": ["先放价格区间", "先放门店照片"],
+      "defaultOption": "先放门店照片",
+      "blockingSince": "2026-11-26T14:00:00.000Z",
+      "createdAt": "2026-11-26T14:00:00.000Z",
+      "updatedAt": "2026-11-26T14:00:00.000Z",
+      "status": "open",
+      "gateStatus": "running",
+      "answerEndpoint": "dsh://group/session-demo-001",
+      "contractRef": "docs/projects/DEMO/CONTRACT.md",
+      "planRef": "docs/projects/DSH-OPS/contracts/samples/PLAN-DEMO-001.md",
+      "dedupeRef": "search:demo:first-screen",
+      "capabilityRef": "capabilities:demo:v1",
+      "dependsOn": [],
+      "parallelGroup": "demo-frontend",
+      "reviewRef": null,
+      "preReviewRef": null,
+      "evidenceRefs": ["ev-demo-contract"],
+      "supersededBy": null
+    },
+    {
+      "id": "pi-gate-002",
+      "projectId": "GATE",
+      "taskId": "GATE-002",
+      "kind": "approval",
+      "weight": "heavy",
+      "sourceBotId": "bot-arch",
+      "groupId": "session-gate-demo-001",
+      "title": "是否允许进入迁移演练？",
+      "detail": "迁移演练会写临时库；只在 staging 执行，不碰生产。",
+      "options": ["允许", "暂缓"],
+      "defaultOption": "暂缓",
+      "blockingSince": "2026-11-26T14:02:00.000Z",
+      "createdAt": "2026-11-26T14:02:00.000Z",
+      "updatedAt": "2026-11-26T14:02:00.000Z",
+      "status": "open",
+      "gateStatus": "running",
+      "answerEndpoint": "dsh://group/session-gate-demo-001",
+      "contractRef": "docs/projects/GATE/CONTRACT.md",
+      "planRef": "docs/projects/DSH-OPS/contracts/samples/PLAN-GATE-002.md",
+      "dedupeRef": "search:gate:migration-drill",
+      "capabilityRef": "capabilities:gate:v1",
+      "dependsOn": [],
+      "parallelGroup": null,
+      "reviewRef": null,
+      "preReviewRef": null,
+      "evidenceRefs": ["ev-gate-contract"],
+      "supersededBy": null
+    }
+  ],
+  "decisions": [
+    {
+      "projectId": "DEMO",
+      "decisionKey": "DEMO:scope:01",
+      "value": "只做一页式展示站；不做支付、会员、后台、多语言。",
+      "decidedBy": "Owner",
+      "decidedAt": "2026-11-25T11:20:00.000Z",
+      "status": "active",
+      "supersededBy": null,
+      "evidenceRefs": ["ev-demo-contract"],
+      "source": "owner"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-demo-contract",
+      "type": "file",
+      "ref": "docs/projects/DEMO/CONTRACT.md",
+      "sha256": null,
+      "capturedAt": "2026-11-25T11:10:22.000Z"
+    },
+    {
+      "id": "ev-gate-contract",
+      "type": "file",
+      "ref": "docs/projects/GATE/CONTRACT.md",
+      "sha256": null,
+      "capturedAt": "2026-11-25T09:00:00.000Z"
+    },
+    {
+      "id": "ev-gate-review",
+      "type": "review",
+      "ref": "evidence/GATE-001/A01/review.json",
+      "sha256": null,
+      "capturedAt": "2026-11-25T09:40:00.000Z",
+      "reviewVerdict": "PASS",
+      "reviewerModel": "MiniMax-M3.1-Flash",
+      "executorModel": "deepseek-flash"
+    }
+  ],
+  "gatePolicies": [
+    {
+      "id": "POLICY-LIGHT",
+      "weight": "light",
+      "contractRequired": false,
+      "capabilityRequired": false,
+      "planRequired": false,
+      "reviewRequired": false,
+      "lessonsRequired": false,
+      "requiredGates": ["Critical", "Execution", "Verification"]
+    },
+    {
+      "id": "POLICY-STANDARD",
+      "weight": "standard",
+      "contractRequired": true,
+      "capabilityRequired": true,
+      "planRequired": true,
+      "reviewRequired": true,
+      "lessonsRequired": true,
+      "requiredGates": [
+        "Critical",
+        "Fetch",
+        "Thinking",
+        "Execution",
+        "Review",
+        "MetaReview",
+        "Verification",
+        "Evolution"
+      ]
+    },
+    {
+      "id": "POLICY-HEAVY",
+      "weight": "heavy",
+      "contractRequired": true,
+      "capabilityRequired": true,
+      "planRequired": true,
+      "reviewRequired": true,
+      "lessonsRequired": true,
+      "requiredGates": [
+        "Critical",
+        "Fetch",
+        "Thinking",
+        "Execution",
+        "Review",
+        "MetaReview",
+        "Verification",
+        "Evolution"
+      ]
+    }
+  ]
+}

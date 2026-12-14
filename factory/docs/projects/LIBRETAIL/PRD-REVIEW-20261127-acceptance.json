@@ -1,0 +1,182 @@
+{
+  "review_id": "PRD-LIBRETAIL-PILOT-01-ACCEPTANCE",
+  "project_id": "LIBRETAIL",
+  "prd_id": "PRD-LIBRETAIL-PILOT-01",
+  "source_hash": "b99e219035ca98c8da0f17b9f8cbc75ae495fb8cf4989b82a06fc75130ce2f01",
+  "model": "openai-codex/gpt-6.2-sol",
+  "sent_at": "2026-11-27T05:43:32+08:00",
+  "finished_at": "2026-11-27T05:44:21+08:00",
+  "pass": "acceptance",
+  "pass_label": "验收标准",
+  "channel": "/side",
+  "session": {
+    "bot_id": "session-899ec67e-995a-4ac5-a7d9-e234f76416d2",
+    "side_entry_id": "a3b43274-ecda-44d7-a63c-9ca81fd4fc54",
+    "isolation_note": "三次 /side 查询复用同一侧会话缓存；上下文未完全隔离，token 输入逐遍递增可证。"
+  },
+  "usage": {
+    "call_key": "live:dc522ebe-ad14-407f-b3df-239a4166f8d1",
+    "input_tokens": 13991,
+    "cache_read_tokens": 40192,
+    "cache_write_tokens": 0,
+    "output_tokens": 2273,
+    "source": "C:\\Users\\Administrator\\.dsh\\bot\\usage.sqlite calls(time, kind='side')"
+  },
+  "findings": [
+    {
+      "finding_id": "ACCEPTANCE-001",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§1.1.1 库存隔离目标；§3.2 本期不做；§8.1 库存不串",
+      "evidence": "§8.1 只检查零售出库后馆配池不变，以及两池余额各自等于流水合计。即使零售扣减完全没发生，这两项断言也可能通过；馆配出库不影响零售池也未单列。本期可用的零售出库入口信息不足。",
+      "question": "零售侧走现有出库路径，还是仅用测试夹具验证隔离？如何证明目标池确实扣了指定数量？",
+      "acceptance": "对同一 ISBN 分别验证馆配和零售扣减；保留按池键查询的前后余额、预期扣减量和新增流水。每次只允许目标池按指定数量减少，其他池余额和流水不变。若零售侧只用夹具，证据只计为数据隔离，不计为零售出库链路已验证。",
+      "human_screen": {
+        "decision": "merge",
+        "group": "G-01 零售池隔离验收入口",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "ACCEPTANCE-002",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§1.1.2 批次强约束目标；§5.2 出库；§7 缺批次失败；§8.2 批次强约束",
+      "evidence": "§8.2 以通用 `4xx` 判断拒绝，未区分业务校验与鉴权等其他失败，也未断言拒绝后没有库存副作用。§7 仅为缺 `batch_id` 明列审计证据。",
+      "question": "缺批次、缺订单类型、订单类型错误、批次与订单行分配不匹配，各用什么证据证明是对应校验拦截？",
+      "acceptance": "在其余前置条件均有效的情况下，逐项断言约定的业务错误；拒绝后库存流水、池余额、订单状态不变，缺批次用例留审计。正例必须核对目标池、扣减数量、新增流水及订单状态，不能只看请求成功。",
+      "human_screen": {
+        "decision": "keep",
+        "group": "G-14 出库拒绝证据",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "ACCEPTANCE-003",
+      "severity": "minor",
+      "severity_raw": "medium",
+      "sourceSection": "§1.1.3 单据追溯目标；§5.3 主链路；§6.1 核心对象；§8.3 单据可追溯",
+      "evidence": "§8.3 要求“每跳都有 `ref_type + ref_id`”，但 §6.1 仅在 `StockMovement` 明列该字段对。逐跳取证方式和预期关联对象信息不足；查到一组记录不等于查到同一条单据链。",
+      "question": "哪几跳必须用 `ref_type + ref_id`，哪些允许用外键？每一跳的预期记录是什么？",
+      "acceptance": "从指定订单行出发，逐跳保留查询条件、引用键和预期记录标识；核对批次、到货单、库存流水与应收草稿。加入同 ISBN 的其他订单作为对照，断言其记录不会被纳入；断链或错链时用例必须失败。",
+      "human_screen": {
+        "decision": "merge",
+        "group": "G-07 单据追溯引用",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "ACCEPTANCE-004",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§1.1.4 MARC 目标；§3.1.2 `MarcRecord`；§4.5 书目源依赖；§7 MARC 失败；§8.4 MARC 可下发；§9 D3",
+      "evidence": "§8.4 的正例只检查 `READY`，不能证明完整记录实际导出，也不能证明输出来自主数据而非零售字段。负例要求拒绝，但未写明输出证据；`sha256` 的核验对象也未定义。",
+      "question": "正例以哪个导出产物和来源记录为准？`sha256` 对哪份内容计算？D3 未确认时，样例验收能证明到哪一步？",
+      "acceptance": "预先标注 20 条样例各自的预期结果。完整记录实际导出，指定字段与主数据一致，并保留来源、版本、导出产物及按约定对象复算的 `sha256`；缺字段记录留下缺项清单且不出现在产物中，即使零售侧有对应字段也不补齐。D3 未确认时，不以样例结果证明试点书目源可用。",
+      "human_screen": {
+        "decision": "merge",
+        "group": "G-04 MARC 样例与试点下发",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "ACCEPTANCE-005",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§3.1.8 只读查询；§6.2 权限矩阵；§8.6 权限隔离",
+      "evidence": "§8.6 已有跨组织 `403` 和审计要求，但只点名订单与库存，未明确覆盖按批次或 ISBN 查询、无显式授权的管理员，以及同组织但只有读权限的角色。状态码也不能证明响应未带出他组织数据。",
+      "question": "哪些查询入口、角色和授权状态纳入负例？如何断言响应和审计均不带出未授权的业务数据？",
+      "acceptance": "对跨组织直接查询和写入断言 `403`、有对应审计、无他组织业务数据或写入副作用；对列表及按批次、ISBN 查询，断言结果和汇总均不含他组织数据。另覆盖无显式授权的管理员及同组织只读角色越权写入，并用有权角色的正例排除入口整体不可用。",
+      "human_screen": {
+        "decision": "merge",
+        "group": "G-10 跨组织查询隔离",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "ACCEPTANCE-006",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§5.1 到货／出库状态；§7 重复到货；§8.7 幂等",
+      "evidence": "§8.7 只统计流水条数，不能证明余额只变一次、批次不重复创建、状态只推进一次，或到货重放返回原结果。未列并发重放、同键不同内容和中途失败后重试的判据。",
+      "question": "如何区分正常重放与同键冲突？部分写入后重试，哪些对象必须恢复一致？",
+      "acceptance": "对到货与出库分别验证重复提交、并发重放、同键不同内容和中断后重试。保留请求与响应、相关单据标识、前后池余额、流水和状态；相同操作只产生一次业务效果，到货重放返回原结果，同键异内容不会被当作成功重放。",
+      "human_screen": {
+        "decision": "merge",
+        "group": "G-11 幂等与中断恢复",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "ACCEPTANCE-007",
+      "severity": "minor",
+      "severity_raw": "medium",
+      "sourceSection": "§5.1 订单状态；§5.3 分配失败；§7 批次余额不足；§8.2 批次强约束",
+      "evidence": "§7 已定义余额不足时的错误码和状态不变，但 §8 未把它列为用例，也未覆盖缺批次分配、不静默换批次或未完成分配就请求出库。",
+      "question": "如何证明分配失败后既没推进状态，也没在其他批次留下占用？",
+      "acceptance": "分别验证余额不足、批次缺失和未分配即出库。前两种断言订单仍为 `received`、无新分配或占用、未切换批次；余额不足时核对提示的缺口数量。未分配即出库须拒绝，且无出库流水或余额变化。",
+      "human_screen": {
+        "decision": "keep",
+        "group": "G-15 分配失败验收",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "ACCEPTANCE-008",
+      "severity": "minor",
+      "severity_raw": "medium",
+      "sourceSection": "§5.3 应收草稿；§7 应收差异；§8.5 应收可对平",
+      "evidence": "§8.5 给出了公式和差异处理，但未指定有独立预期金额的样例。§7 只列 `variance_ref` 作为证据；引用非空不能证明它指向正确差异单，也不能证明原单金额未变。",
+      "question": "用什么输入和读回结果，分别证明应收算对、差异单关联正确、原单未被覆盖？",
+      "acceptance": "至少用一笔多行订单，以已知数量和价格快照独立计算预期总额；另准备一笔预期不一致的样例，读回原单金额前后值、草稿金额及 `variance_ref` 指向的差异单，逐项比对。",
+      "human_screen": {
+        "decision": "merge",
+        "group": "G-06 价格快照与应收",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    },
+    {
+      "finding_id": "ACCEPTANCE-009",
+      "severity": "major",
+      "severity_raw": "high",
+      "sourceSection": "§3.2 迁移范围；§7 迁移失败及回滚原则；§8.8 迁移安全",
+      "evidence": "§8.8 只检查正常回填和关闭双写后可读，未覆盖实际失败后的回滚。§7 一处要求回滚 migration，另一处限制只回滚代码或配置；“对账差异 0”也未说明按什么维度计算。回滚对象和预期数据状态信息不足。",
+      "question": "staging 中回填中断或双写单边失败后，哪些对象回滚、哪些保留？旧路径应读到什么值，按什么维度对账？",
+      "acceptance": "在 staging 分别验证回填中断和双写单边失败，保留故障及回滚动作输出、旧读路径的预期与实际结果、按约定粒度生成的对账明细。差异不能靠总额抵消；未达到约定恢复状态时判失败，并保留审计与差异单。",
+      "human_screen": {
+        "decision": "merge",
+        "group": "G-13 迁移回滚与对账",
+        "duplicate_of": "",
+        "status": "confirmed",
+        "confirmed_by": "user",
+        "confirmed_at": "2026-11-27T06:00:00+08:00"
+      }
+    }
+  ],
+  "raw_answer_sha256": "86b5ebc6f9ad5135517f7a4a71309984054c8a6f6592e6e96da8d379a9680428",
+  "answer_chars": 3351
+}

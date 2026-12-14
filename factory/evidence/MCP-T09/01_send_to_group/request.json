@@ -1,0 +1,12 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "send_to_group",
+    "arguments": {
+      "group": "GULI-PILOT-001 隔离试点",
+      "text": "MCP 回执验证 GULI-MCP-VERIFY-001 / A01：@试点审查 请只回一行 ACK GULI-MCP-VERIFY-001，不要执行任何任务、不要读写文件。"
+    }
+  }
+}

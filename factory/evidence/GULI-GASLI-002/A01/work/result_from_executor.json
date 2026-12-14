@@ -1,0 +1,132 @@
+{
+  "task_id": "GULI-GASLI-002",
+  "attempt_id": "A01",
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "代码由 MainAgent（豆包）在云主机沙箱工位仓落地并提交推送；本机仓经 GitHub main 同步到同一提交。未走直连执行器进程，身份以工单登记 executor=doubao 为准。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "270f636",
+  "baseline_commit": "fb68871",
+  "changed_files": [
+    {"path": "gasli-server/app/Models/User.php", "change": "modified", "role": "收口角色常量与判定方法"},
+    {"path": "gasli-server/app/Http/Middleware/RequireRole.php", "change": "added", "role": "参数化角色闸中间件"},
+    {"path": "gasli-server/app/Http/Middleware/AdminSession.php", "change": "modified", "role": "User::find 返回模型、share adminUser、store_id 允许 null"},
+    {"path": "gasli-server/app/Http/Kernel.php", "change": "modified", "role": "注册 role 中间件别名"},
+    {"path": "gasli-server/app/Http/Controllers/Web/LoginController.php", "change": "modified", "role": "operator 放行且免门店码，门店角色维持门店码校验"},
+    {"path": "gasli-server/app/Http/Controllers/Web/StoreController.php", "change": "modified", "role": "index 跨租户/本店域；store/import/groupSettings 转 operator 闸"},
+    {"path": "gasli-server/app/Http/Controllers/Web/GroupCampaignController.php", "change": "modified", "role": "review/close/settle 转 operator；index 跨租户适配；store 放宽 operator/owner"},
+    {"path": "gasli-server/app/Http/Controllers/Web/GroupSettlementController.php", "change": "modified", "role": "generate/confirm/pay 转 operator；index 跨租户适配"},
+    {"path": "gasli-server/app/Http/Controllers/Web/GroupOrderController.php", "change": "modified", "role": "refund 转 operator；index/printDelivery 跨租户适配；pickup 保留 owner/mgr"},
+    {"path": "gasli-server/database/migrations/2026_12_12_000001_separate_operator_role.php", "change": "added", "role": "平台角色数据校正迁移"},
+    {"path": "gasli-server/resources/views/layouts/app.blade.php", "change": "modified", "role": "隐藏信息流/基地审核/代发布三个信息线导航入口"},
+    {"path": "gasli-server/resources/views/login.blade.php", "change": "modified", "role": "门店码加注『平台运营账号可留空』"},
+    {"path": "gasli-server/routes/web.php", "change": "modified", "role": "平台写操作路由叠加 role:operator 第二道闸"}
+  ],
+  "migration": {
+    "name": "2026_12_12_000001_separate_operator_role",
+    "driver": "sqlite",
+    "status": "executed",
+    "scope": "仅校正 role；不动 tenant_id / store_id 归属",
+    "result_rows": [
+      {"id": 1, "role": "operator", "tenant_id": null, "store_id": null, "note": "平台运营账号"},
+      {"id": 2, "role": "mgr", "tenant_id": 1, "store_id": 1, "note": "未改动"},
+      {"id": 3, "role": "staff", "tenant_id": 1, "store_id": 1, "note": "未改动"},
+      {"id": 4, "role": "staff", "tenant_id": 1, "store_id": 1, "note": "未改动"},
+      {"id": 5, "role": "mgr", "tenant_id": 1, "store_id": 2, "note": "未改动"},
+      {"id": 6, "role": "mgr", "tenant_id": 1, "store_id": 3, "note": "未改动"},
+      {"id": 7, "role": "farmer", "tenant_id": 1, "store_id": null, "note": "信息线遗留，不进经营线后台"},
+      {"id": 8, "role": "buyer", "tenant_id": null, "store_id": null, "note": "信息线遗留"},
+      {"id": 9, "role": "buyer", "tenant_id": null, "store_id": null, "note": "信息线遗留"},
+      {"id": 10, "role": "farmer", "tenant_id": null, "store_id": null, "note": "信息线遗留"},
+      {"id": 11, "role": "buyer", "tenant_id": null, "store_id": null, "note": "信息线遗留"},
+      {"id": 12, "role": "buyer", "tenant_id": null, "store_id": null, "note": "信息线遗留"},
+      {"id": 13, "role": "owner", "tenant_id": 1, "store_id": 6, "note": "保留 owner（华府便利店）"},
+      {"id": 14, "role": "owner", "tenant_id": 1, "store_id": 9, "note": "保留 owner（龙泉小卖部）"},
+      {"id": 15, "role": "owner", "tenant_id": 1, "store_id": 4, "note": "保留 owner（阳光超市）"}
+    ]
+  },
+  "middleware": {
+    "class": "App\\Http\\Middleware\\RequireRole",
+    "registration": "Kernel::$routeMiddleware 注册别名 role",
+    "usage": "->middleware('role:operator')，支持逗号多角色 role:owner,mgr",
+    "chain_verified": [
+      {"route": "POST /stores/import", "middleware": "web|web_admin|role:operator"},
+      {"route": "POST /group/settlements/{id}/pay", "middleware": "web|web_admin|role:operator"},
+      {"route": "POST /group/orders/{id}/refund", "middleware": "web|web_admin|role:operator"},
+      {"route": "POST /stores/{id}/features", "middleware": "web|web_admin", "note": "门店配置，未挂 operator"}
+    ],
+    "operator_gated_routes": [
+      "POST /stores",
+      "POST /stores/import",
+      "POST /stores/{id}/group",
+      "POST /group/campaigns/{id}/review",
+      "POST /group/campaigns/{id}/settle",
+      "POST /group/campaigns/{id}/close",
+      "POST /group/settlements",
+      "POST /group/settlements/{id}/confirm",
+      "POST /group/settlements/{id}/pay",
+      "POST /group/orders/{id}/refund"
+    ],
+    "store_domain_routes_kept": [
+      "POST /stores/{id}/features（owner，门店功能开关）",
+      "POST /group/campaigns（operator/owner，自主开团）",
+      "POST /group/orders/{id}/pickup（owner/mgr，核销提货）"
+    ]
+  },
+  "role_constants": {
+    "model": "App\\Models\\User",
+    "constants": {
+      "ROLE_OPERATOR": "operator",
+      "ROLE_OWNER": "owner",
+      "ROLE_MGR": "mgr",
+      "ROLE_STAFF": "staff"
+    },
+    "role_lists": {
+      "STORE_ROLES": ["owner", "mgr", "staff"],
+      "PLATFORM_ROLES": ["operator"],
+      "BACKOFFICE_ROLES": ["operator", "owner", "mgr", "staff"]
+    },
+    "methods": ["isOperator()", "isStoreRole()"],
+    "verification": {
+      "user_1_isOperator": true,
+      "user_1_isStoreRole": false,
+      "user_13_isOperator": false,
+      "user_13_isStoreRole": true
+    },
+    "not_introduced": ["角色字典表", "Gate/Policy"]
+  },
+  "data_migration": {
+    "changed_role": [{"id": 1, "from": "owner", "to": "operator", "tenant_id": null, "store_id": null}],
+    "kept_owner": [13, 14, 15],
+    "kept_mgr_staff": [2, 3, 4, 5, 6],
+    "legacy_not_backoffice": ["farmer", "buyer", "agent"],
+    "tenant_store_untouched": true
+  },
+  "verification": {
+    "php_lint": "10 个改动 PHP 文件 php -l 全部 No syntax errors detected",
+    "migrate": "2026_12_12_000001_separate_operator_role 迁移执行成功",
+    "http": [
+      {"case": "GET /login", "status": 200},
+      {"case": "GET / 未登录", "status": 302, "to": "/login"},
+      {"case": "operator 登录 13800000001（门店码留空）", "status": 302},
+      {"case": "operator GET /group/campaigns 跨店列表", "status": 200},
+      {"case": "门店账号 13800000066/sh6 登录", "status": 302},
+      {"case": "门店角色 POST /stores", "status": 403, "message": "无权访问该功能"}
+    ],
+    "cross_tenant_lists": "Campaign/Settlement/Order 的 index 与提货打印对 operator 放开租户过滤；门店角色仍按 tenant_id/store_id 限本店域"
+  },
+  "boundary_respected": [
+    "结算打款/退款本期仅加角色闸，链路仍 demo，未接真实支付/原路退/对账分账",
+    "Feed 审核内部角色闸保留未改，仅隐藏后台导航入口",
+    "未做多级分销/拉人头",
+    "未改动信息线 Fresns，两线无内容互推、无账号互通"
+  ],
+  "open_items_next": [
+    "席位统计与套餐台账（R1-②）",
+    "行业字典与模板配置化（R1-③）",
+    "汽修/宠物字段与提醒补齐（R1-④）",
+    "前端按业态渲染（R1-⑤）",
+    "资金动作真实支付/对账/分账留待 R3"
+  ]
+}

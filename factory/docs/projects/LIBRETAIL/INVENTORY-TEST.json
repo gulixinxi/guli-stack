@@ -1,0 +1,15 @@
+{
+  "status": "INVENTORY_TEST_PASS",
+  "orderNo": "INV-T-1795740878695",
+  "batchNo": "B-INV-1795740878695",
+  "poolType": "LIB_BATCH",
+  "inboundQty": 5,
+  "outboundQty": 2,
+  "balanceQty": 3,
+  "bookStockDelta": 3,
+  "idempotentSecondCall": true,
+  "insufficientRejected": true,
+  "movementInbound": 5,
+  "movementOutbound": -2,
+  "note": "测试后清理 batch / receipt / order / 测试池和流水，并还原 book.stock_qty"
+}

@@ -1,0 +1,58 @@
+{
+  "task": "DSH-OPS Step 03 P1 prototype",
+  "reviewer": "MiniMax independent API review",
+  "reviewer_model": "MiniMax-M3.1-Flash",
+  "verdict": "REJECT",
+  "blocking": [
+    "Task 2 的项目过滤不完整：侧栏「队列概览」固定使用 projectStats('ALL')，「群行聚合」行仍渲染两个项目且只高亮当前项，主区聚合的证据数又固定为 DATA.evidence.length，因此 DEMO 虽仅有 2 份证据、GATE 仅有 4 份证据，切换后均显示 6 份，未完全做到群行聚合随项目过滤。",
+    "Task 4 与 Verification 3 不满足「没有 evidence 的 stage 标红」：三张待处理卡的 Fetch 阶段均为 state='ref' 且只有 capabilityRef、没有 evidenceId，页面将其渲染为黄色 .gate-row.ref，而 gateStats 和聚合缺证据计数只统计 state==='missing'，导致无落盘证据的阶段未标红且缺证据数量被低估。",
+    "GATE 当前审批的证据时间线自相矛盾：被用作 Execution/Review 通过依据的 ev-gate-result 与 ev-gate-review 捕获于 2026-11-25T10:03:45+08、2026-11-25T10:04:10+08，既早于 GATE 项目创建时间 2026-11-25T17:00:00+08，也远早于 ev-gate-plan 的 2026-11-26T22:00:00+08 和审批创建时间 2026-11-26T14:01:00Z。",
+    "Task 6 与 Verification 5 缺少验收所需的关键比对证据：输入未提供 P0 原型或视觉基线、1600×1000 与 390×844 截图、P0 未覆盖及备份的可核验记录，因而无法独立证明保留了原有视觉语言并完成两种尺寸下的视觉与无溢出检查；执行记录中的「截图已生成」不能替代截图内容核验。",
+    "Step 03 的 Exit criteria 仍包含 Owner 目视确认，而审查记录明确该项尚未完成，因此当前不能声明 Step 03 已完成。"
+  ],
+  "suggestions": [
+    "搜索框当前承诺可搜索「引用」，但实际搜索字段未覆盖 evidenceId、dedupeRef、capabilityRef 等引用字段，可补齐搜索范围或收窄占位文案。",
+    "「待我处理」当前直接取 DATA.items；若后续快照包含非 open 状态记录，应与 projectStats.pending 的 status==='open' 口径统一。",
+    "证据时间目前通过 toLocaleString('zh-CN') 依赖浏览器本地时区，可改为明确使用 Asia/Shanghai 或在页面标明时区，避免同一快照显示不同时间。"
+  ],
+  "checked": [
+    "Task 1：已静态核对内嵌数据，包含 DEMO、GATE 两个项目，2 条 question、1 条 approval、1 条 decision、6 条 evidence，并使用合成名称与路径；未发现 fetch 或外部 JSON 依赖。",
+    "Task 2：已核对项目选择器、setProject、filteredRecords、项目统计和 kind 筛选代码；项目切换会改变待处理卡片数量，审批类型筛选也存在，但聚合过滤存在上述阻断缺陷。",
+    "Task 3：已核对 question、approval、decision 三类标签渲染；审批详情显示来源 Bot、群组、blockingSince、options、defaultOption 与 answerEndpoint。",
+    "Task 4：已核对证据区能够显示 ref、sha12 和 capturedAt，普通 missing 阶段具有红色样式；Fetch 引用未被计为 PASS，但被标黄且未计入缺证据数量。",
+    "Task 5：已静态核对页面不存在 form、submit 提交或写回业务状态的逻辑，dsh:// 端点只是文本，复制功能仅调用 Clipboard API 或 execCommand fallback，并辅以临时 DOM 与提示状态。",
+    "Task 6：已核对 CSS 与 JavaScript 均内联，未发现外部资源引用；单文件和无外部依赖可由源码确认，保留 P0 视觉语言无法确认。",
+    "Verification 1：已核对源码中的项目切换与过滤路径，执行记录也声称切换后卡片数由 3 变为 2，但未独立运行浏览器。",
+    "Verification 2：已通过源码路径核对审批卡及详情中的 Bot、群组、阻塞时长、选项、默认值和回跳端点。",
+    "Verification 3：已逐项检查 stage 状态样式与统计函数；普通 missing 状态标红，但无 evidence 的 Fetch ref 状态标黄，构成阻断。",
+    "Verification 4：已静态检查源码，未发现 fetch、XMLHttpRequest、WebSocket、EventSource、Beacon、外链脚本或样式请求；实际网络请求计数仍只有执行记录中的自报结果。",
+    "已核对空状态、筛选重置、审批默认项 B、决策卡类型以及 980px、560px 响应式断点；未发现明显的筛选或移动端布局实现缺失。",
+    "已核对 GATE 审批及四条 GATE 证据的 capturedAt、createdAt、dependsOn 和闸门引用关系，并识别出当前通过证据早于项目、计划及审批创建的时序冲突。"
+  ],
+  "evidence_limits": [
+    "本次仅依据所提供的 P1 HTML 源码和执行方验收记录进行静态整理，未独立启动浏览器或重放操作。",
+    "未提供 P0 原型、P0 视觉基线及文件哈希，无法核对视觉语言是否保持、P0 是否未被覆盖或是否已按要求备份。",
+    "未提供 1600×1000、390×844 截图及其内容，无法核验 Verification 5，也无法确认两种尺寸下不存在遮挡或溢出。",
+    "未提供 Playwright 原始输出、网络日志或其他独立运行轨迹；执行记录中的测试结论只能交叉参考，不能直接采信为已独立验证。",
+    "内嵌快照本身不能证明其与真实源数据逐项对应，脱敏结果及数据真实性无法独立核验。"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.minimaxi.com/v1/chat/completions",
+  "review_stage": "structured summary of same model review draft",
+  "draft_file": "D:\\guli\\projects\\guli-factory\\docs\\projects\\DSH-OPS\\STEP-03-MINIMAX-REVIEW.analysis.txt",
+  "response_id": "0757740f30e6e79d47bd4b3404a2a7ad",
+  "finish_reason": "stop",
+  "usage": {
+    "total_tokens": 13606,
+    "total_characters": 0,
+    "prompt_tokens": 10412,
+    "completion_tokens": 3194,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1989
+    },
+    "prompt_tokens_details": {
+      "cached_tokens": 10240
+    }
+  },
+  "prompt_sha256": "17d319cc15471900ca62f9da91b1e9e90ac37fbf70ed640476ca835db257ef45"
+}

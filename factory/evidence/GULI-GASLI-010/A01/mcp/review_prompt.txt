@@ -1,0 +1,1705 @@
+【本机直连复审】GULI-GASLI-010 / A01
+你只做复审：不执行任务、不改写产物、不调用其他工具。你无法访问文件系统，判定只依据下面内联的原文。
+
+原始目标：R2-④ 营销素材/文案库：行业+场景文案模板、内置/私有归属、提醒与活动文本回填
+验收标准：
+- 新建 marketing_templates 表：scope(builtin/store)/tenant_id/store_id/biz_type/scene/title/body/placeholders_json/status/sort/creator_id/image/media_json/timestamps；内置 tenant_id/store_id 为空，私有挂 tenant_id+store_id；owner/mgr 可写私有模板，staff 只读；内置只读可另存；被引用项停用不物理删除
+- 内置种子：迁移种入内置初稿，首批 repair/wash/fine/pet/hair/market + generic，覆盖开业/促销/节日/召回/会员日/邀约/新品/公告八场景；门店不可改写内置原稿，只能另存为私有副本
+- 归类筛选：按 biz_type + scene 双维度筛选，通用挂 generic；场景键 opening/promo/festival/recall/member_day/invite/new/notice
+- 取用链路：PC 素材库列表/筛选/查看/复制；提醒登记页挂模板选择器一键回填文本(reminder_logs.content 或团购 note)；回填后门店人工确认发出，本步不代发、不群发
+- 占位变量：七固定占位 {店名}{客户称呼}{项目/服务}{优惠内容}{有效期}{地址}{电话}；店名/地址/电话自动回填，称呼/项目/优惠/有效期手填；行业专属变量(车牌/宠物名)留后续
+- 权限与审计：模板写操作路由挂 role:owner,mgr，index 保留 staff 只读；审计 material.create/material.update/material.toggle/material.copy(对齐 007/008/009 同构惯例)
+- 边界：本期纯文本，不上传图片、不做海报/视频富媒体(image/media_json 仅预留空列)；不做群发/批量推送/短信(R2-⑤)；不动积分/卡券/优惠券/团购交易/退款/对账/结算；不做分销拉人头佣金；不动信息线 Fresns，两线无互推互通；小程序端本步不做，会员端取用留二阶段；企微 ISV、便民模块不动
+明确不做的事：（按验收标准边界）
+
+事实源（原文内联，逐字核对用）：
+--- R2-04-营销素材文案库-设计稿.md ｜ 11664 字节 ｜ sha256 DB1F2B242894BFE54887ACC5838A979B12767CFF9C36A01241B85383A77AD0B3 ---
+# R2-④ 营销素材/文案库 · 设计稿（已定案）
+
+> 项目：GULI-GASLI（经营线 / gasli-server）｜基线 `20d9bb8`（main，R2-③ 009 已签收 OWNER_APPROVED）
+> 状态：**口径已定案（Owner 默认口径 + 第 2 项单独拍板），未改业务代码**；据此建单执行。
+> 依据清单：`docs/handover/店掌柜-汽修宠物模板-功能清单与二期顺序.md` §六 行 90（营销素材/文案库 ⬜）、§十 R2 第四条（行 131）。
+> 上游依赖：GULI-GASLI-009（R2-③ 预约排班与时段容量，已签收）；本步与预约弱关联，不强制。
+> 下游：R2-⑤ 短信通道接通；R3 团购交易链路、企微 ISV、便民模块。
+
+## 一、要解决什么
+
+门店老板/店员想做一次促销、召回老客、节日问候，往往卡在「不会写文案」：现有的提醒与活动内容都是逐条手填，没有可复用、按行业和场景归类的话术模板。
+
+1. **没有文案模板库**：开业、促销、节日、保养召回、会员日、到店邀约等常用场景，没有现成话术；每次都从零写，质量参差、耗时间。
+2. **模板与行业脱节**：汽修、宠物、理发等行业话术不一样，需要能按业态挑到对口模板；通用话术也要能套用。
+3. **取用链路没打通**：即便有句子，也没有入口把模板带进提醒登记或活动说明；复制完还得手工粘贴。
+
+本步补一套**可复用的营销文案/素材模板库**：按行业 + 场景归类，PC 后台可查看、复制、另存，套用后带入提醒/活动文本。计分、抵扣、卡券、团购交易、既有推送与提醒流转全部沿用现状。
+
+## 二、现状盘点（证据：基线 20d9bb8，vm 工位仓 + SQLite 演示库直连）
+
+### 2.1 旧 `campaigns` 骨架表（未接线）
+
+- 迁移 `2026_11_19_000001_create_core_tables.php` 定义了 `campaigns`：`id, tenant_id, store_id, name, audience(受众), channel(渠道), scheduled_at(计划时间), status, timestamps`。
+- **现状：无控制器、无视图、无路由读写；演示库实际未建该表**（属早期死骨架）。清单 §六 行 90 说的「`campaigns` 有活动名/受众/渠道/计划时间/状态，但无素材内容模板、文案库」即指此表。
+- 本步不复用该死骨架表，按新库表结构落地；旧表是否废弃/改名留后续清理，本步不删不改历史迁移。
+
+### 2.2 团购活动 `group_campaigns`（独立线，不混用）
+
+- `group_campaigns`：`title, cover, threshold, limit_per_user, stock, start_at, end_at, deliver_at, status(draft/pending/active/ended/cancelled), created_from, note`。
+- 这是**团购商品活动**，有成团门槛/限购/库存/提货日期，属团购增值包线；本步文案库不与其合并，仅可把模板文本带入其 `note` 做参考，不改动团购交易链路。
+
+### 2.3 提醒与推送现状（可复用底座）
+
+- `reminder_rules`：按 `biz_type`（maintain/inspect/insure/card…）配 `advance_days`、`channel(subscribe/sms/manual)`、`enabled`。
+- `reminder_logs`：提醒/营销内容逐条登记，`content` 为手工填写文本；有营销频控口径——每客户每周营销类最多 1 条，到期类不占额度（当前仅记录，不做硬拦截）。
+- `MemberPushService`：订阅消息，模板 key `due / appointment / group_formed / group_refund`；未配 AppID/Secret 或模板时静默跳过记日志，不重试、不群发、一次授权发一条。
+- 短信通道 `SMS_DRIVER=none`，未接通（R2-⑤）。
+
+### 2.4 行业字典 `biz_types`（可关联归类）
+
+- `biz_types`：`code, name, icon, profile_kind, fields_json, reminders_json, items_json, default_features_json, sort, status`；首批 `repair / wash / fine / pet / hair / market`。
+- 文案模板按 `biz_type` 对口归类，通用模板挂 `generic`。
+
+### 2.5 与本步相关的既有口径
+
+- 第一阶段以 PC SCRM 为主；顾客自助端（小程序）完整能力留第二阶段。
+- 角色：`owner / mgr` 可管理门店模板，`staff` 只读引用；沿用既有 `ctx/stores/resolveStore/audit` 辅助与门店隔离口径。
+- 后台导航当前有：到期看板、客户档案、工单、项目目录、次卡储值、会员服务、预约时段、优惠券、积分等级、注销申请、门店设置、套餐台账、团购四页；**无素材/文案入口**。
+
+## 三、方案（推荐默认口径）
+
+### 3.1 模板归属：平台内置 + 门店私有
+
+- **内置模板**（`scope=builtin`）：平台侧维护，`tenant_id/store_id` 为空，全门店可见可用；本期由迁移种入各行业/场景初稿话术。
+- **门店私有模板**（`scope=store`）：挂 `tenant_id + store_id`，门店自建或「由内置另存」的副本，仅本店可见。
+- 门店**不可改写内置原模板**；觉得不合适可「另存为私有副本」再改，内置稿保持统一基线。
+
+### 3.2 文案模板表（新表 `marketing_templates`）
+
+| 列 | 口径 |
+|---|---|
+| `id` | 主键 |
+| `scope` | `builtin`（平台内置）/ `store`（门店私有） |
+| `tenant_id` | 租户隔离；内置为空 |
+| `store_id` | 门店归属；内置为空 |
+| `biz_type` | 关联 `biz_types.code`；`generic` = 跨行业通用 |
+| `scene` | 场景：`opening` 开业 / `promo` 促销折扣 / `festival` 节日 / `recall` 保养到期召回 / `member_day` 会员日 / `invite` 到店邀约 / `new` 新品上新 / `notice` 通知公告 |
+| `title` | 模板名（≤40） |
+| `body` | 话术正文（≤500），内含占位变量 |
+| `placeholders_json` | 本模板用到的占位变量清单（如 `["店名","项目","有效期"]`） |
+| `status` | `active / off` |
+| `sort` | 列表排序 |
+| `creator_id` | 私有模板创建人；内置为平台种子 |
+| `image` | 可空，封面图/海报图地址；本期不写不展示，供下次海报富媒体升级 |
+| `media_json` | 可空，富媒体清单（图/视频/海报模板参数）；本期留空，下次升级启用 |
+| `timestamps` | 创建/更新时间 |
+
+> 富媒体（海报/配图/视频）本期不做上传与展示；`image`/`media_json` 为**下次海报富媒体升级**预留，本期迁移即建列、不回填、页面不设入口。
+
+### 3.3 占位变量与套用
+
+- 固定占位：`{店名}` `{客户称呼}` `{项目/服务}` `{优惠内容}` `{有效期}` `{地址}` `{电话}`。
+- 套用时把门店已有信息（店名、地址、电话）自动带入，客户称呼/项目/优惠/有效期由门店在选用时手填微调；不做复杂变量规则引擎。
+- 模板正文在选用页可见，复制前可预览替换后的样子（推荐最小实现：先展示原文 + 已自动回填的店名/地址/电话，其余占位保留待填）。
+
+### 3.4 取用链路（本期深度）
+
+- PC 素材库页：按行业（biz_type）+ 场景（scene）筛选，按排序列出模板卡片；展示模板名、场景、行业标签、正文摘要、内置/私有标识。
+- 操作：查看正文 → 复制文本；私有模板可新增/编辑/启停/另存；内置只读可另存。
+- 带入既有链路：在提醒登记（`reminder_logs.content`）或团购活动 `note` 填写处，可选模板回填文本；**回填后仍由门店人工确认发出**，本步不代发、不群发。
+
+### 3.5 不改动的链路
+
+- 积分抵扣、结算得积分、作废退积分、审计写入口径全部沿用现状。
+- 提醒/订阅消息推送语义、频控口径沿用；`MemberPushService` 不新增群发能力。
+- 卡券、优惠券、项目目录、预约时段、团购活动与订单/结算链路不改。
+
+## 四、定案口径（Owner 默认口径 + 第 2 项单独拍板）
+
+1. **素材归属（定）**：平台内置初稿 + 门店私有另存/自建；内置稿门店不可改写，只能「另存为私有副本」再改。
+2. **素材类型（定）**：本期**纯文本文案**，不开放图片上传入口；表内预留 `image`/`media_json` 可空列，**下次升级做海报富媒体素材**（海报模板/配图），本次结构预留避免返工。
+3. **归类维度（定）**：按 `biz_type + scene` 双维度筛选，通用挂 `generic`；场景用 §3.2 这八类（开业/促销/节日/召回/会员日/邀约/新品/公告）。
+4. **取用深度（定）**：查看 + 复制 + 回填到提醒/活动文本；提醒登记页挂模板选择器一键回填，回填后门店人工确认发出。
+5. **占位变量（定）**：支持 §3.3 七个固定占位，店名/地址/电话自动回填，称呼/项目/优惠/有效期手填；行业专属变量（车牌/宠物名等）留后续。
+6. **小程序端范围（定）**：本步只做 PC 后台素材库；会员端/小程序查看取用留第二阶段。
+
+## 五、工程改动面（拍板后据此建单）
+
+### 迁移（database/migrations）
+
+- 新建 `marketing_templates` 表（字段见 3.2）；种子脚本/迁移种入内置初稿（首批行业 repair/wash/fine/pet/hair/market + generic，覆盖 §3.2 场景）。
+- 不改动 `campaigns` 旧骨架、`group_campaigns`、`reminder_rules/logs` 既有结构。
+
+### Web 控制器（app/Http/Controllers/Web）
+
+- 新增素材模板后台：列表/筛选/查看/另存/新增/编辑/启停；`owner/mgr` 可写私有模板，`staff` 只读；内置只读。
+- 写操作审计 `material.create / material.update / material.toggle / material.copy`（对齐 008 `item.*`、009 `slot.*` 同构惯例）。
+- 提醒登记/活动说明填写处按 §四.4 拍板范围挂模板回填入口。
+
+### API 控制器（app/Http/Controllers/MemberAppController）
+
+- 本步推荐**不动小程序 API**；若 §四.6 拍板会员端可取用，再补只读列表/详情接口。
+
+### 视图（resources/views）
+
+- 新增素材库列表/详情页；提醒登记页（或活动 note 处）按拍板范围接模板选择/回填。
+- 后台导航加入口（与「项目目录」「预约时段」同区）。
+
+### 路由（routes/web.php、routes/api.php）
+
+- 后台素材模板路由（与 `/items*`、`/slots*` 风格对齐）；写操作按 `role` 限 `owner/mgr`。
+- API 本期沿用既有会员接口，不新增素材端别。
+
+### 服务与审计
+
+- 复用既有审计 `audit()/log()`、`MemberPushService`、门店隔离辅助；不新增支付/短信/群发通道。
+
+## 六、本期不做（边界）
+
+- 不做主动群发、批量推送、一键发短信；短信通道留 R2-⑤（`SMS_DRIVER=none` 维持）。
+- 本期不做海报生成、配图设计、视频/图片素材库、素材点赞收藏转发；富媒体列（`image`/`media_json`）已预留不上传，海报/富媒体素材列入下次升级，本期不开放上传入口。
+- 不做素材内容审核流、不做跨店模板共享编辑；内置模板门店不可改写。
+- 不做在线定金/支付、不接营销收费墙；素材作为店掌柜基础能力，增值包计费口径后续再定。
+- 不动积分/卡券/优惠券/团购交易/退款/对账/结算链路；不新增分销、拉人头、佣金相关代码。
+- 不动信息线 Fresns；两线无内容互推、无账号互通。
+- 企微 ISV、便民信息模块、小程序端完整自助取用留 R3/第二阶段。
+
+## 七、依赖与顺序
+
+- 上游：GULI-GASLI-009（已 OWNER_APPROVED）；本步不阻塞于预约细节。
+- 下游：R2-⑤ 短信接通；R3 增值包与对外接入。
+- 下次迭代（本步预留列基础上）：海报/富媒体素材库（海报模板、配图/视频素材、素材点赞收藏转发）。
+- 建议顺序：口径已定案 → 建单 → 迁移与内置种子 → 素材库后台 → 回填入口 → 自测补档走复审/核验/签收。
+
+
+--- 店掌柜-汽修宠物模板-功能清单与二期顺序.md ｜ 9610 字节 ｜ sha256 E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81 ---
+# 店掌柜 · 汽修/宠物模板功能清单与二期顺序
+
+> 状态：只读评估后落档（2026-12-12）。本文只做现状核对与排期，未改业务代码、未动线上配置。
+> 模式定案：系统商，多租户 SaaS，一套系统服务多家纯线下门店，门店轻维护；不做个人团长。
+> 收费：按店月付起步、年付优惠档，不买断；基础店费 + 席位加价；**团购模块单独做增值包**；短信条数、营销素材为其他增值包。
+> 首批行业：**汽修（含洗车、精修）、宠物**。
+
+## 一、现状核对依据
+
+- 后端：`D:\guli\projects\gasli-server\gasli-server\`（Laravel）
+- 前端：`D:\guli\projects\gasli-server\mp-member\`（uni-app Vue3）
+- 核心迁移：
+  - `2026_11_19_000001_create_core_tables.php`：租户、门店、账号、会员、车辆、工单、卡、券、提醒、活动等底座表
+  - `2026_11_19_000002_add_features_to_stores.php`：门店功能开关 `features`
+  - `2026_11_26_000001_create_member_app_tables.php`：会员端登录凭据、宠物档案、预约、服务包
+  - `2026_11_26_000004/000005`：积分表、积分兑换规则
+  - `2026_11_28_100001_group_buy_core.php`：团购一套表（增值包，本期冻结）
+
+图例：✅ 已有　🟡 占位/半成品　⬜ 待建
+
+## 二、底座（多租户与账号）
+
+| 能力 | 状态 | 表 / 接口 / 说明 |
+|---|---|---|
+| 租户 | ✅ | `tenants`：`plan`（basic/standard/flagship）、`status` |
+| 门店 | ✅ | `stores`：`name`、`code`（一店一码）、`biz_type`、`address`、`phone`、`pay_mch_id`（门店商户号预留）、`features`（功能开关 JSON） |
+| 门店员工账号 | ✅ | `users`：`role`（owner 店主 / mgr 店长 / staff 店员 / farmer / buyer），`api_tokens` 登录凭据 |
+| 数据域隔离 | ✅ | 业务表带 `tenant_id`（租户）+ `store_id`（门店）；`staff` 只见本人名下客户（`owner_user_id`） |
+| 平台运营方角色 | ⬜ | 现有 `users` 角色体系里没有平台管理员/审核/财务角色 |
+| 席位计数与套餐开通 | ⬜ | 无按员工席位数统计、无套餐开通/到期台账（收费要用到） |
+
+## 三、会员档案（通用，两行业共用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 客户档案 | ✅ | `customers`：称呼、手机、`level`（high/potential/sleep/lost/new）、`tags`、`source`、`last_visit_at`、归属店员、`openid`、`phone_hash`（脱敏） |
+| 会员端登录 | ✅ | `member_tokens`，与门店后台 token 完全分开，带过期校验 |
+| 等级/标签规则 | 🟡 | 字段已有，分级规则、标签字典未配置 |
+| 会员自助编辑档案 | ⬜ | 现档案由门店后台建档，会员端只读 |
+
+## 四、汽修模板（repair 维修 / wash 洗车 / fine 精修）
+
+### 4.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 车辆档案 | ✅ | `vehicles`：`plate_no`（车牌）、`brand`/`model`（品牌车型）、`mileage`（里程）、`last_service_at`（上次到店）、`inspect_due`（年检到期）、`insure_due`（保险到期） |
+| 到店工单 | ✅ | `service_orders`：`vehicle_id`、`items_json`（项目明细 JSON）、`amount`、`status`（draft 草稿 / done 完成 / void 作废）、`created_by` |
+| 到期提醒规则 | ✅ | `reminder_rules`：`maintain` 保养、`inspect` 年检、`insure` 保险；含 `advance_days`（提前天数）、`channel`（subscribe 订阅消息 / sms 短信 / manual 手动） |
+| 到期清单 | ✅ | 会员端 `dueList`：车年检、保险 60 天内到期项 |
+| 业态文案 | ✅ | 前端映射：repair 汽车维修、wash 洗车养护、fine 精修 |
+
+### 4.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 行业项目字典 | ⬜ | 工单 `items_json` 是自由文本，没有保养/维修/钣喷/美容/洗车的项目模板与定价目录 |
+| 车型扩展字段 | ⬜ | 缺排量、发动机、颜色、购车年份等可选属性 |
+| 洗车/精修/维修区分模板 | 🟡 | 三个 `biz_type` 已区分，但项目、提醒、卡种模板未分别带出 |
+| 历史回看 | 🟡 | 有工单流水，但无里程曲线、上次项目/用料的连贯回看 |
+| 多车管理 | ✅ | 一个客户可挂多辆车（`vehicles.customer_id`），未做数量限制 |
+
+## 五、宠物模板（pet）
+
+### 5.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 宠物档案 | ✅ | `pets`：`name`、`breed`（品种）、`birthday`（生日）、`vaccine_due`（疫苗到期）、`wash_due`（洗澡/美容套餐到期）、`remark` |
+| 到期提醒 | ✅ | 疫苗到期、套餐到期进入会员端 60 天清单 |
+
+### 5.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 宠物扩展字段 | ⬜ | 缺性别、体重、绝育、驱虫日期、宠物体型等 |
+| 驱虫/美容提醒 | ⬜ | 现仅疫苗、套餐两项；驱虫提醒、美容洗护次数未纳入 |
+| 品种字典 | ⬜ | `breed` 自由填写，无品种字典与常用品种下拉 |
+| 套餐次数挂钩 | 🟡 | 次卡走通用 `cards`，宠物专属洗护套餐次数未与档案绑定 |
+| 前端混排文案 | 🟡 | 页面标题写死"我的车与宠物"，需按业态只显示对应卡片 |
+
+## 六、卡券、储值、积分（通用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 次卡/储值卡 | ✅ | `cards`：`type`（times 次卡 / balance 储值）、`total_times`/`used_times`、`balance`、`expire_at`、`status`；有卡流水台账 |
+| 优惠券 | ✅ | `coupons`：`template_name`、`face_value`、`status`（issued/used/expired）、`expire_at` |
+| 积分 | ✅ | 积分表 + 兑换规则表；`MemberPointService` |
+| 门店端配卡/发券 | 🟡 | Web 后台有 `CardsController`、`CouponController`，模板与规则配置待补齐 |
+| 营销素材/文案库 | ⬜ | `campaigns` 有活动名/受众/渠道/计划时间/状态，但无素材内容模板、文案库 |
+
+## 七、预约与消息触达
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 到店预约 | ✅ | `member_appointments`：手机、车牌/宠物名、期望日期、时段（上午/下午/全天）、项目备注、状态、店员备注；线上只登记、门店回电确认、不收款 |
+| 订阅消息推送 | ✅ | `MemberPushService`：模板 id、授权回报、频控、发送日志；`reminder_logs` 去重 |
+| 短信通道 | 🟡 | `SmsCodeService` 有 provider 抽象；`SMS_DRIVER=none` 时 503，营销/提醒短信未接通 |
+| 企业微信对接 | 🟡 | 仅有 `WeComBotController`（机器人回调）、`WeComKfController`（企微客服）；**未做 ISV 第三方授权流程**（`suite_id` 应用编号、`suite_ticket` 票据、`permanent_code` 永久授权码、可见范围同步） |
+| 预约排班/时段容量 | ⬜ | 无门店排班、时段可约数量控制 |
+
+## 八、团购（增值包，本期冻结占位）
+
+- 表骨架：`group_products`、`group_campaigns`、`group_orders`、`group_payments`、`group_refunds`、`group_settlements`、`group_store_activities`。
+- 现状：下单为 demo 支付（直接记已付，`out_trade_no`/`transaction_id` 为空）；退款写流水非原路真退；无支付回调、退款审核、对账分账打款。
+- 定性：团购作为**单独增值包**，真实交易链路等公司主体、商户号、资质到位后再接，本期不改。
+
+## 九、待建：行业模板配置化（本期改造核心）
+
+现状问题：车辆、宠物字段和文案写死在 `vehicles`/`pets` 表与前端页面里，新增行业要改代码。改造方向：
+
+1. **行业字典表**：`biz_type` 编码、行业名、图标、默认档案字段集、默认提醒项、默认项目模板、默认 `features`、排序。
+2. **档案属性可扩展**：通用扩展属性（JSON 或扩展表），新车/宠物之外的行业不用改主表结构。
+3. **前端按业态渲染**：根据门店 `biz_type` 渲染对应档案卡片与提醒项，去掉"车与宠物"写死文案。
+4. **提醒规则按模板带出**：新门店建档时，按行业模板写入默认提前天数与渠道。
+
+## 十、二期迭代顺序建议
+
+### R1 基础通用层（先把地基和两行业补齐）
+- 平台运营方角色与权限；
+- 席位数统计、套餐开通/到期台账（支撑月付/年付计费）；
+- 行业字典与模板配置化（第九节 1–4）；
+- 汽修：车辆扩展字段、工单项目字典初稿；
+- 宠物：扩展字段、驱虫/美容提醒项、品种字典；
+- 前端业态文案泛化，档案卡片按行业渲染。
+
+### R2 门店经营层
+- 门店端卡/券/积分模板配置；
+- 工单项目模板与定价目录、历史回看；
+- 预约排班与时段容量；
+- 营销素材/文案库；
+- 短信通道接通（driver 从 none 切换到真实服务商）。
+
+### R3 增值包与对外接入
+- 团购增值包：真实支付回调、退款审核原路退、对账分账打款；
+- 企微 ISV 第三方应用：扫码授权安装、通讯录同步、应用上架（需公司主体 + 商户号）；
+- 便民信息模块（常用电话/服务网点/本地新闻）——归属经营线还是信息线待拍板。
+
+## 十一、待拍板事项
+
+1. 基础版含几个店员席位（建议 2–3 席，超出加价）；
+2. 月费/年费/团购增值包具体金额（需先核算服务器分摊、企微接口许可费、短信、运维成本再加毛利）；
+3. 首批目标门店是否已在用企业微信（决定先走企微入口还是自有小程序/H5）；
+4. 便民信息模块归属哪条线；
+5. 团购增值包的功能边界（门店自用卖次卡套餐，还是平台统一运营）。
+
+
+交付物（原文内联）：
+--- 2026_12_13_000006_marketing_templates.php ｜ 8797 字节 ｜ sha256 DD6E3AFF6647EA44E5405D87B2A3F20B2421224B094B12EEEF489D60E601F435 ---
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * R2-④ 营销素材/文案库。
+ *
+ * - marketing_templates：按行业(biz_type) + 场景(scene) 归类的文案模板。
+ *   scope=builtin 平台内置初稿（tenant_id/store_id 为空，全门店可见，只读可另存）；
+ *   scope=store 门店私有副本/自建（挂 tenant_id+store_id，仅本店可见，owner/mgr 可写）。
+ *   本期纯文本；image/media_json 仅建可空列预留下次海报富媒体升级，不回填、页面不设入口。
+ *   被引用/停用项置 off，不物理删除。
+ * - 不改动旧 campaigns 死骨架、group_campaigns、reminder_rules/logs 既有结构。
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('marketing_templates', function (Blueprint $t) {
+            $t->id();
+            $t->string('scope', 10)->default('store');          // builtin / store
+            $t->foreignId('tenant_id')->nullable()->index();     // 内置为空；私有挂租户
+            $t->foreignId('store_id')->nullable()->index();      // 内置为空；私有挂门店
+            $t->string('biz_type', 20)->default('generic');      // 关联 biz_types.code；generic=通用
+            $t->string('scene', 20)->default('notice');          // opening/promo/festival/recall/member_day/invite/new/notice
+            $t->string('title', 40);                              // 模板名
+            $t->text('body');                                     // 话术正文(≤500)，含占位变量
+            $t->text('placeholders_json')->nullable();            // 用到的占位变量清单 JSON 数组
+            $t->string('status', 10)->default('active');          // active / off
+            $t->integer('sort')->default(0);
+            $t->foreignId('creator_id')->nullable();              // 私有创建人；内置为平台种子
+            $t->string('image')->nullable();                      // 预留：封面/海报图地址，本期不写不展示
+            $t->text('media_json')->nullable();                   // 预留：富媒体清单，本期留空
+            $t->timestamps();
+
+            $t->index(['biz_type', 'scene']);
+        });
+
+        // 内置初稿：generic 覆盖八场景；各行业给对口场景初稿。tenant_id/store_id 为空。
+        $seed = $this->builtinSeed();
+        $sort = 1;
+        foreach ($seed as $row) {
+            DB::table('marketing_templates')->insert([
+                'scope'            => 'builtin',
+                'tenant_id'        => null,
+                'store_id'         => null,
+                'biz_type'         => $row['biz_type'],
+                'scene'            => $row['scene'],
+                'title'            => $row['title'],
+                'body'             => $row['body'],
+                'placeholders_json' => json_encode($row['placeholders'], JSON_UNESCAPED_UNICODE),
+                'status'           => 'active',
+                'sort'             => $sort++,
+                'creator_id'       => null,
+                'image'            => null,
+                'media_json'       => null,
+                'created_at'       => now(),
+                'updated_at'       => now(),
+            ]);
+        }
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('marketing_templates');
+    }
+
+    /**
+     * 内置初稿。占位变量：{店名} {客户称呼} {项目/服务} {优惠内容} {有效期} {地址} {电话}。
+     * 店名/地址/电话由门店信息自动回填；称呼/项目/优惠/有效期选用时手填微调。
+     */
+    private function builtinSeed(): array
+    {
+        $g = 'generic';
+
+        return [
+            // —— 通用（generic）覆盖八场景 ——
+            ['biz_type' => $g, 'scene' => 'opening', 'title' => '开业通用',
+                'body' => '{店名}新张开业啦！{地址}恭候光临，开业期间{优惠内容}，欢迎到店体验。',
+                'placeholders' => ['店名', '地址', '优惠内容']],
+            ['biz_type' => $g, 'scene' => 'promo', 'title' => '促销通用',
+                'body' => '{店名}限时{优惠内容}，{项目/服务}享活动价，{有效期}前到店均可参与，地址{地址}。',
+                'placeholders' => ['店名', '优惠内容', '项目/服务', '有效期', '地址']],
+            ['biz_type' => $g, 'scene' => 'festival', 'title' => '节日问候通用',
+                'body' => '{店名}恭祝{客户称呼}节日愉快！节日期间到店有暖心安排，{地址}欢迎您。',
+                'placeholders' => ['店名', '客户称呼', '地址']],
+            ['biz_type' => $g, 'scene' => 'recall', 'title' => '到期召回通用',
+                'body' => '{客户称呼}，您上次在{店名}做的{项目/服务}已到复查/保养时间，欢迎近期到店，电话{电话}。',
+                'placeholders' => ['客户称呼', '店名', '项目/服务', '电话']],
+            ['biz_type' => $g, 'scene' => 'member_day', 'title' => '会员日通用',
+                'body' => '{店名}会员日到啦！{客户称呼}凭会员身份到店享{优惠内容}，{有效期}前有效。',
+                'placeholders' => ['店名', '客户称呼', '优惠内容', '有效期']],
+            ['biz_type' => $g, 'scene' => 'invite', 'title' => '到店邀约通用',
+                'body' => '{客户称呼}，{店名}近期有{项目/服务}活动，邀您到店看看，地址{地址}，电话{电话}。',
+                'placeholders' => ['客户称呼', '店名', '项目/服务', '地址', '电话']],
+            ['biz_type' => $g, 'scene' => 'new', 'title' => '新品上新通用',
+                'body' => '{店名}上新啦！{项目/服务}现已上线，欢迎到店体验，详情电话{电话}。',
+                'placeholders' => ['店名', '项目/服务', '电话']],
+            ['biz_type' => $g, 'scene' => 'notice', 'title' => '通知公告通用',
+                'body' => '{店名}通知：{地址}营业安排如有调整以店内为准，咨询电话{电话}。',
+                'placeholders' => ['店名', '地址', '电话']],
+
+            // —— 汽修对口 ——
+            ['biz_type' => 'repair', 'scene' => 'recall', 'title' => '保养召回·汽修',
+                'body' => '{客户称呼}，您的爱车上次{项目/服务}已到保养期，{店名}提醒您按时养护，预约电话{电话}。',
+                'placeholders' => ['客户称呼', '项目/服务', '店名', '电话']],
+            ['biz_type' => 'repair', 'scene' => 'promo', 'title' => '保养套餐·汽修',
+                'body' => '{店名}保养套餐{优惠内容}，{项目/服务}工时费活动价，{有效期}前到店有效。',
+                'placeholders' => ['店名', '优惠内容', '项目/服务', '有效期']],
+
+            // —— 洗车对口 ——
+            ['biz_type' => 'wash', 'scene' => 'promo', 'title' => '洗车特惠·洗车',
+                'body' => '{店名}洗车特惠{优惠内容}，{项目/服务}清爽出行，{地址}随到随洗。',
+                'placeholders' => ['店名', '优惠内容', '项目/服务', '地址']],
+
+            // —— 精修对口 ——
+            ['biz_type' => 'fine', 'scene' => 'promo', 'title' => '精修预约·精修',
+                'body' => '{店名}精修{项目/服务}接受预约，{优惠内容}名额有限，电话{电话}。',
+                'placeholders' => ['店名', '项目/服务', '优惠内容', '电话']],
+
+            // —— 宠物对口 ——
+            ['biz_type' => 'pet', 'scene' => 'recall', 'title' => '护理疫苗召回·宠物',
+                'body' => '{客户称呼}，您家宠物上次{项目/服务}已到护理/疫苗时间，欢迎回{店名}看看，电话{电话}。',
+                'placeholders' => ['客户称呼', '项目/服务', '店名', '电话']],
+
+            // —— 理发对口 ——
+            ['biz_type' => 'hair', 'scene' => 'promo', 'title' => '造型特惠·理发',
+                'body' => '{店名}理发/造型{优惠内容}，{客户称呼}欢迎提前预约，地址{地址}。',
+                'placeholders' => ['店名', '优惠内容', '客户称呼', '地址']],
+
+            // —— 社区超市对口 ——
+            ['biz_type' => 'market', 'scene' => 'promo', 'title' => '到店选购·超市',
+                'body' => '{店名}社区超市{优惠内容}，{项目/服务}现货充足，{地址}欢迎到店选购。',
+                'placeholders' => ['店名', '优惠内容', '项目/服务', '地址']],
+        ];
+    }
+};
+
+
+--- MaterialController.php ｜ 11215 字节 ｜ sha256 4919D0430CE3311BE45B65C007D221DA2B4E0F8C9AB36AA1AD02DBD36BF21EB0 ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 营销素材/文案库（PC 后台）。
+ * 口径：
+ * - scope=builtin 平台内置初稿，tenant_id/store_id 为空，全门店可见，只读，门店只能「另存为私有副本」再改；
+ * - scope=store 门店私有模板，挂 tenant_id+store_id，仅本店可见；owner/mgr 可新增/编辑/启停/另存，staff 只读引用。
+ * - 停用置 off，不物理删除；本期纯文本，image/media_json 预留不写不展示。
+ * - 回填后由门店人工确认发出；本步不代发、不群发、不接短信通道。
+ */
+class MaterialController extends Controller
+{
+    /** 通用 + 首批行业编码（与 biz_types 字典对齐） */
+    private const BIZ_TYPES = ['generic', 'repair', 'wash', 'fine', 'pet', 'hair', 'market'];
+
+    /** 场景：开业/促销/节日/召回/会员日/邀约/新品/公告 */
+    private const SCENES = ['opening', 'promo', 'festival', 'recall', 'member_day', 'invite', 'new', 'notice'];
+
+    public function index(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $store = $this->findStore($tenantId, $storeId);
+
+        $biz   = (string) $request->input('biz', '');
+        $scene = (string) $request->input('scene', '');
+
+        $q = DB::table('marketing_templates')
+            ->where(function ($w) use ($tenantId, $storeId) {
+                $w->where('scope', 'builtin')
+                  ->orWhere(function ($w2) use ($tenantId, $storeId) {
+                      $w2->where('scope', 'store')
+                         ->where('tenant_id', $tenantId)
+                         ->where('store_id', $storeId);
+                  });
+            });
+        if (in_array($biz, self::BIZ_TYPES, true)) {
+            $q->where('biz_type', $biz);
+        }
+        if (in_array($scene, self::SCENES, true)) {
+            $q->where('scene', $scene);
+        }
+
+        $templates = $q->orderBy('scope', 'asc')->orderBy('sort')->orderBy('id')->get();
+        $canEdit = in_array($user->role, ['owner', 'mgr'], true);
+
+        return view('materials.index', compact(
+            'user', 'stores', 'storeId', 'store', 'templates', 'canEdit',
+            'biz', 'scene'
+        ));
+    }
+
+    /** 门店自建私有模板 */
+    public function store(Request $request)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了文案模板，找店长']);
+        }
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $data = $this->validateMaterial($request);
+
+        $id = DB::table('marketing_templates')->insertGetId([
+            'scope'             => 'store',
+            'tenant_id'         => $tenantId,
+            'store_id'          => $storeId,
+            'biz_type'          => $data['biz_type'],
+            'scene'             => $data['scene'],
+            'title'             => $data['title'],
+            'body'              => $data['body'],
+            'placeholders_json' => json_encode($this->extractPlaceholders($data['body']), JSON_UNESCAPED_UNICODE),
+            'status'            => 'active',
+            'sort'              => (int) ($data['sort'] ?? 0),
+            'creator_id'        => $user->id,
+            'image'             => null,
+            'media_json'        => null,
+            'created_at'        => now(),
+            'updated_at'        => now(),
+        ]);
+
+        $this->audit($tenantId, $user->id, 'material.create', 'material:' . $id . ' | 新建私有 | ' . $data['title']);
+
+        return redirect('/materials?store=' . $storeId)->with('flash', ['ok' => true, 'msg' => '私有文案已保存']);
+    }
+
+    /** 编辑私有模板（内置原稿不可改写） */
+    public function update(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了文案模板，找店长']);
+        }
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $tpl = $this->ownPrivate($tenantId, $storeId, $id);
+        if (!$tpl) {
+            abort(403);
+        }
+        $data = $this->validateMaterial($request);
+
+        DB::table('marketing_templates')->where('id', $id)->update([
+            'biz_type'          => $data['biz_type'],
+            'scene'             => $data['scene'],
+            'title'             => $data['title'],
+            'body'              => $data['body'],
+            'placeholders_json' => json_encode($this->extractPlaceholders($data['body']), JSON_UNESCAPED_UNICODE),
+            'sort'              => (int) ($data['sort'] ?? 0),
+            'updated_at'        => now(),
+        ]);
+
+        $this->audit($tenantId, $user->id, 'material.update', 'material:' . $id . ' | 编辑私有 | ' . $data['title']);
+
+        return redirect('/materials?store=' . $storeId)->with('flash', ['ok' => true, 'msg' => '文案已更新']);
+    }
+
+    /** 停用 / 启用私有模板（不物理删除；内置不参与门店启停） */
+    public function toggle(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了文案模板，找店长']);
+        }
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+        $tpl = $this->ownPrivate($tenantId, $storeId, $id);
+        if (!$tpl) {
+            abort(403);
+        }
+        $next = $tpl->status === 'active' ? 'off' : 'active';
+        DB::table('marketing_templates')->where('id', $id)->update(['status' => $next, 'updated_at' => now()]);
+        $this->audit($tenantId, $user->id, 'material.toggle', 'material:' . $id . ' | ' . ($next === 'off' ? '停用' : '启用') . ' | ' . $tpl->title);
+
+        return back()->with('flash', ['ok' => true, 'msg' => $next === 'off' ? '已停用，新选用不再出现，历史文案保留' : '已启用']);
+    }
+
+    /** 另存为私有副本：内置只读不可改，门店可复制一份到本店再编辑 */
+    public function copy(Request $request, int $id)
+    {
+        [$user, $tenantId] = $this->ctx($request);
+        if ($user->role === 'staff') {
+            return back()->with('flash', ['ok' => false, 'msg' => '店员改不了文案模板，找店长']);
+        }
+        $stores = $this->stores($user, $tenantId);
+        $storeId = $this->resolveStore($request, $user, $stores);
+
+        $source = DB::table('marketing_templates')->where('id', $id)
+            ->where(function ($w) use ($tenantId, $storeId) {
+                $w->where('scope', 'builtin')
+                  ->orWhere(function ($w2) use ($tenantId, $storeId) {
+                      $w2->where('scope', 'store')
+                         ->where('tenant_id', $tenantId)
+                         ->where('store_id', $storeId);
+                  });
+            })->first();
+        if (!$source) {
+            abort(404);
+        }
+
+        $copyTitle = mb_substr($source->title, 0, 30) . ' 副本';
+        $newId = DB::table('marketing_templates')->insertGetId([
+            'scope'             => 'store',
+            'tenant_id'         => $tenantId,
+            'store_id'          => $storeId,
+            'biz_type'          => $source->biz_type,
+            'scene'             => $source->scene,
+            'title'             => $copyTitle,
+            'body'              => $source->body,
+            'placeholders_json' => $source->placeholders_json,
+            'status'            => 'active',
+            'sort'              => 0,
+            'creator_id'        => $user->id,
+            'image'             => null,
+            'media_json'        => null,
+            'created_at'        => now(),
+            'updated_at'        => now(),
+        ]);
+
+        $this->audit($tenantId, $user->id, 'material.copy', 'material:' . $source->id . ' -> ' . $newId . ' | 另存私有副本 | ' . $copyTitle);
+
+        return redirect('/materials?store=' . $storeId)->with('flash', ['ok' => true, 'msg' => '已另存为本店私有副本，可再编辑']);
+    }
+
+    private function validateMaterial(Request $request): array
+    {
+        return $request->validate([
+            'biz_type' => 'required|in:' . implode(',', self::BIZ_TYPES),
+            'scene'    => 'required|in:' . implode(',', self::SCENES),
+            'title'    => 'required|string|max:40',
+            'body'     => 'required|string|max:500',
+            'sort'     => 'nullable|integer|min:0|max:999',
+        ], [], [
+            'biz_type' => '行业', 'scene' => '场景', 'title' => '模板名',
+            'body' => '话术正文', 'sort' => '排序',
+        ]);
+    }
+
+    /** 从正文中抽取 {占位} 变量清单 */
+    private function extractPlaceholders(string $body): array
+    {
+        preg_match_all('/\{([^}]+)\}/u', $body, $m);
+        return array_values(array_unique($m[1] ?? []));
+    }
+
+    /** 取归属本店的私有模板；内置或他店记录返回 null */
+    private function ownPrivate(int $tenantId, int $storeId, int $id): ?object
+    {
+        return DB::table('marketing_templates')
+            ->where('id', $id)->where('scope', 'store')
+            ->where('tenant_id', $tenantId)->where('store_id', $storeId)
+            ->first();
+    }
+
+    private function findStore(int $tenantId, int $storeId): ?object
+    {
+        return DB::table('stores')->where('tenant_id', $tenantId)->where('id', $storeId)->first();
+    }
+
+    private function audit(int $tenantId, int $userId, string $action, string $object): void
+    {
+        DB::table('audit_logs')->insert([
+            'tenant_id'  => $tenantId,
+            'user_id'    => $userId,
+            'action'     => $action,
+            'object'     => $object,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function ctx(Request $request): array
+    {
+        $user = $request->attributes->get('user');
+        return [$user, (int) $user->tenant_id];
+    }
+
+    private function stores(object $user, int $tenantId): array
+    {
+        $q = DB::table('stores')->where('tenant_id', $tenantId);
+        if ($user->role !== 'owner') {
+            $q->where('id', $user->store_id);
+        }
+        return $q->get()->toArray();
+    }
+
+    private function resolveStore(Request $request, object $user, array $stores): int
+    {
+        if ($user->role !== 'owner') {
+            return (int) $user->store_id;
+        }
+        $sid = (int) $request->input('store', 0);
+        foreach ($stores as $s) {
+            if ((int) $s->id === $sid) {
+                return $sid;
+            }
+        }
+        return (int) ($stores[0]->id ?? 0);
+    }
+}
+
+
+--- materials__index.blade.php ｜ 10717 字节 ｜ sha256 6EFDCE62F5AB960CF242A2ACFBB260BC8AA01B4DCFA0DF94888E468D756A3C9B ---
+@extends('layouts.app')
+
+@section('title', '营销素材 · 谷粒店掌柜')
+
+@php
+  $bizLabels = ['generic' => '通用', 'repair' => '汽修', 'wash' => '洗车', 'fine' => '精修', 'pet' => '宠物', 'hair' => '理发', 'market' => '社区超市'];
+  $sceneLabels = ['opening' => '开业', 'promo' => '促销', 'festival' => '节日', 'recall' => '召回', 'member_day' => '会员日', 'invite' => '邀约', 'new' => '新品', 'notice' => '公告'];
+  $bizList = array_keys($bizLabels);
+  $sceneList = array_keys($sceneLabels);
+@endphp
+
+@section('content')
+<style>
+  .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+  .tbl th{text-align:left;font-weight:600;color:#5b6472;background:#fbfcfd;padding:9px 16px;border-bottom:1px solid #eef0f3;white-space:nowrap}
+  .tbl td{padding:11px 16px;border-bottom:1px solid #f2f4f6;vertical-align:top}
+  .panel{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;overflow:hidden}
+  .ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #eef0f3;background:#fafbfc}
+  .ph b{font-size:14px}
+  .form{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;padding:16px}
+  .form .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .form label{display:block;font-size:12px;color:#5b6472;margin-bottom:5px}
+  .form input,.form select,.form textarea{border:1px solid #dfe3e8;border-radius:8px;font-size:13px}
+  .form input,.form select{height:34px;padding:0 10px}
+  .form textarea{width:100%;padding:10px;min-height:84px;resize:vertical;box-sizing:border-box}
+  .body-preview{margin-top:10px;padding:10px 12px;background:#f7f8fa;border-radius:8px;font-size:12.5px;color:#4b5563;white-space:pre-wrap;line-height:1.7}
+  .tag2{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;background:#eef4fb;color:#1d4ed8;margin-right:4px}
+  .tag3{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;background:#e8f5ee;color:#116149;margin-right:4px}
+  .tag4{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;background:#f3f4f6;color:#6b7280}
+</style>
+<div class="topbar">
+  <div>
+    <h1>营销素材 · 文案库</h1>
+    <div class="sub">按行业 + 场景挑话术模板，复制后带回提醒或活动文本；回填仍需人工确认发出，本库不代发、不群发</div>
+  </div>
+  <div class="who">
+    <b>{{ $user->name }}</b>
+    {{ ['owner' => '老板', 'mgr' => '店长', 'staff' => '店员'][$user->role] ?? $user->role }}
+    <a href="/logout">退出</a>
+  </div>
+</div>
+
+@if (session('flash'))
+  <div class="flash {{ session('flash.ok') ? 'ok' : 'bad' }}">{{ session('flash.msg') }}</div>
+@endif
+
+@if ($user->role === 'owner')
+  <div class="storetabs" style="margin-top:14px">
+    @foreach ($stores as $s)
+      <a class="st {{ (int)$s->id === $storeId ? 'on' : '' }}"
+         href="{{ request()->fullUrlWithQuery(['store' => $s->id]) }}">{{ $s->name }}</a>
+    @endforeach
+  </div>
+@endif
+
+{{-- 行业筛选 --}}
+<div class="chips" style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">
+  <a class="chip {{ $biz === '' ? 'on' : '' }}" href="{{ request()->fullUrlWithQuery(['biz' => '', 'scene' => $scene]) }}">全部行业</a>
+  @foreach ($bizList as $b)
+    <a class="chip {{ $biz === $b ? 'on' : '' }}" href="{{ request()->fullUrlWithQuery(['biz' => $b, 'scene' => $scene]) }}">{{ $bizLabels[$b] }}</a>
+  @endforeach
+</div>
+{{-- 场景筛选 --}}
+<div class="chips" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+  <a class="chip {{ $scene === '' ? 'on' : '' }}" href="{{ request()->fullUrlWithQuery(['scene' => '', 'biz' => $biz]) }}">全部场景</a>
+  @foreach ($sceneList as $sc)
+    <a class="chip {{ $scene === $sc ? 'on' : '' }}" href="{{ request()->fullUrlWithQuery(['scene' => $sc, 'biz' => $biz]) }}">{{ $sceneLabels[$sc] }}</a>
+  @endforeach
+</div>
+
+@if ($canEdit)
+<div class="form">
+  <form id="tplForm" method="post" action="/materials?store={{ $storeId }}">
+    @csrf
+    <input type="hidden" name="tpl_id" id="tplId" value="">
+    <div class="row">
+      <div style="width:130px"><label>行业</label>
+        <select name="biz_type" id="fBiz">
+          @foreach ($bizList as $b)<option value="{{ $b }}">{{ $bizLabels[$b] }}</option>@endforeach
+        </select>
+      </div>
+      <div style="width:130px"><label>场景</label>
+        <select name="scene" id="fScene">
+          @foreach ($sceneList as $sc)<option value="{{ $sc }}">{{ $sceneLabels[$sc] }}</option>@endforeach
+        </select>
+      </div>
+      <div style="width:220px"><label>模板名</label><input name="title" id="fTitle" maxlength="40" placeholder="如 保养召回·本店"></div>
+      <div style="width:90px"><label>排序</label><input name="sort" id="fSort" type="number" min="0" max="999" value="0"></div>
+    </div>
+    <div style="margin-top:12px"><label>话术正文（≤500，可用占位 {店名} {客户称呼} {项目/服务} {优惠内容} {有效期} {地址} {电话}）</label>
+      <textarea name="body" id="fBody" maxlength="500" placeholder="写上话术，店名/地址/电话选用时自动带入"></textarea>
+    </div>
+    <div class="body-preview" id="bodyPreview">预览：店名/地址/电话会按本店信息自动填入，其余占位保留待填。</div>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="btn primary" type="submit" id="submitBtn">保存私有文案</button>
+      <button class="btn ghost" type="button" onclick="resetForm()">清空</button>
+    </div>
+  </form>
+</div>
+@endif
+
+<div class="panel">
+  <div class="ph"><b>文案模板（{{ $templates->count() }}）</b><span class="sub">内置稿全门店通用、只读；觉得不合适可另存为本店副本再改</span></div>
+  @if ($templates->isEmpty())
+    <div class="empty">
+      <b>这个筛选下没有文案模板</b>
+      换个行业或场景看看；也可由店长自建一条私有文案。
+    </div>
+  @else
+    <table class="tbl">
+      <thead><tr><th>模板</th><th>行业 · 场景</th><th>话术摘要</th><th>占位</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+      @foreach ($templates as $t)
+        @php
+          $phs = $t->placeholders_json ? json_decode($t->placeholders_json, true) : [];
+          $isBuiltin = $t->scope === 'builtin';
+        @endphp
+        <tr>
+          <td>
+            <b>{{ $t->title }}</b>
+            <div style="font-size:11.5px;color:#9ca3af">
+              {{ $isBuiltin ? '平台内置' : '本店私有' }} · ID {{ $t->id }}
+            </div>
+          </td>
+          <td>
+            <span class="tag2">{{ $bizLabels[$t->biz_type] ?? $t->biz_type }}</span>
+            <span class="tag3">{{ $sceneLabels[$t->scene] ?? $t->scene }}</span>
+          </td>
+          <td style="max-width:320px">
+            <div style="color:#4b5563;font-size:12.5px">{{ mb_substr($t->body, 0, 60) }}{{ mb_strlen($t->body) > 60 ? '…' : '' }}</div>
+          </td>
+          <td style="font-size:11.5px;color:#6b7280">
+            @foreach ($phs as $p)<span class="tag4">{{ $p }}</span>@endforeach
+          </td>
+          <td>
+            @if ($t->status === 'active')
+              <span class="badge b-inspect">启用</span>
+            @else
+              <span class="badge b-card">停用</span>
+            @endif
+          </td>
+          <td style="white-space:nowrap">
+            <button class="btn sm" type="button" onclick="pickTpl({{ $t->id }})">查看/复制</button>
+            @if ($canEdit)
+              @if ($isBuiltin)
+                <form method="post" action="/materials/{{ $t->id }}/copy?store={{ $storeId }}" style="display:inline">
+                  @csrf
+                  <button class="btn sm" type="submit">另存副本</button>
+                </form>
+              @else
+                <button class="btn sm" type="button" onclick='editTpl(@json($t))'>编辑</button>
+                <form method="post" action="/materials/{{ $t->id }}/toggle?store={{ $storeId }}" style="display:inline">
+                  @csrf
+                  <button class="btn sm" type="submit">{{ $t->status === 'active' ? '停用' : '启用' }}</button>
+                </form>
+              @endif
+            @endif
+          </td>
+        </tr>
+      @endforeach
+      </tbody>
+    </table>
+  @endif
+</div>
+
+<script>
+  const storeInfo = {
+    name: @js($store->name ?? ''),
+    address: @js($store->address ?? ''),
+    phone: @js($store->phone ?? '')
+  };
+  const tplMap = @json($templates->mapWithKeys(fn ($t) => [$t->id => ['body' => $t->body, 'title' => $t->title]]));
+
+  function fill(body) {
+    return (body || '')
+      .replace(/\{店名\}/g, storeInfo.name)
+      .replace(/\{地址\}/g, storeInfo.address)
+      .replace(/\{电话\}/g, storeInfo.phone);
+  }
+
+  function pickTpl(id) {
+    const t = tplMap[id];
+    if (!t) return;
+    const text = fill(t.body);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        alert('已复制选用文案（店名/地址/电话已自动带入）：\n\n' + text + '\n\n请到提醒登记或活动说明处粘贴，人工确认后再发出。');
+      }).catch(function () {
+        prompt('长按复制以下文案：', text);
+      });
+    } else {
+      prompt('长按复制以下文案：', text);
+    }
+  }
+
+  function refreshPreview() {
+    const body = document.getElementById('fBody').value;
+    document.getElementById('bodyPreview').textContent = body ? fill(body) : '预览：店名/地址/电话会按本店信息自动填入，其余占位保留待填。';
+  }
+  document.getElementById('fBody').addEventListener('input', refreshPreview);
+
+  function resetForm() {
+    document.getElementById('tplForm').action = '/materials?store={{ $storeId }}';
+    document.getElementById('tplId').value = '';
+    document.getElementById('fBody').value = '';
+    document.getElementById('fSort').value = 0;
+    document.getElementById('submitBtn').textContent = '保存私有文案';
+    refreshPreview();
+  }
+
+  function editTpl(t) {
+    document.getElementById('tplForm').action = '/materials/' + t.id + '?store={{ $storeId }}';
+    document.getElementById('tplId').value = t.id;
+    document.getElementById('fBiz').value = t.biz_type;
+    document.getElementById('fScene').value = t.scene;
+    document.getElementById('fTitle').value = t.title;
+    document.getElementById('fBody').value = t.body;
+    document.getElementById('fSort').value = t.sort || 0;
+    document.getElementById('submitBtn').textContent = '保存修改';
+    refreshPreview();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+</script>
+@endsection
+
+
+--- GroupCampaignController.php ｜ 10862 字节 ｜ sha256 E1CEF40D521986A5083C79FB1BCB8A0F49B44DA4B16DAA267614C05C501A32A7 ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 团购活动（PC 后台）
+ *
+ * 口径：
+ *  - 平台可以按小区发活动；门店也能自己提交开团，但要平台审
+ *  - 一单只含一个活动商品，门槛按件数算（如 100 瓶）
+ *  - 到期判定：已付件数 >= 门槛就成团，否则全部原路退
+ */
+class GroupCampaignController extends Controller
+{
+    private const STATUS = [
+        'draft' => '草稿', 'pending' => '待审', 'active' => '进行中',
+        'ended' => '已结束', 'cancelled' => '已取消',
+    ];
+
+    public function index(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        $isOp = $user->isOperator();
+        $tenantId = $user->tenant_id !== null ? (int) $user->tenant_id : null;
+
+        $tab = (string) $request->input('tab', 'all');
+        $stores = DB::table('stores')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->orderBy('id')->get();
+        $products = DB::table('group_products')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->where('status', 1)->orderBy('id')->get();
+
+        $q = DB::table('group_campaigns')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId));
+        if ($tab === 'pending') {
+            $q->where('status', 'pending');
+        } elseif ($tab === 'active') {
+            $q->where('status', 'active');
+        } elseif ($tab === 'ended') {
+            $q->whereIn('status', ['ended', 'cancelled']);
+        }
+        $rows = $q->orderByDesc('id')->get();
+
+        // 进度：已付 + 已成团 + 已提货的件数都算进门槛
+        $progress = [];
+        foreach ($rows as $r) {
+            $progress[$r->id] = (int) DB::table('group_orders')->where('campaign_id', $r->id)
+                ->whereIn('status', ['paid', 'formed', 'picked'])->sum('quantity');
+        }
+
+        $stats = [
+            'all' => DB::table('group_campaigns')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->count(),
+            'pending' => DB::table('group_campaigns')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->where('status', 'pending')->count(),
+            'active' => DB::table('group_campaigns')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->where('status', 'active')->count(),
+        ];
+
+        $productMap = DB::table('group_products')->when(!$isOp, fn ($q) => $q->where('tenant_id', $tenantId))->get()->keyBy('id');
+        $storeMap = $stores->keyBy('id');
+
+        // 可选文案模板：平台内置 + 本店私有；仅回填到活动备注，发出前人工确认
+        $materials = DB::table('marketing_templates')->where('status', 'active')
+            ->where(function ($w) use ($tenantId, $user, $isOp) {
+                $w->where('scope', 'builtin');
+                if (!$isOp) {
+                    $w->orWhere(function ($w2) use ($tenantId, $user) {
+                        $w2->where('scope', 'store')
+                           ->where('tenant_id', $tenantId)
+                           ->where('store_id', $user->store_id);
+                    });
+                }
+            })->orderBy('scope')->orderBy('sort')->get(['id', 'title', 'body', 'biz_type', 'scene']);
+
+        return view('group.campaigns', compact('user', 'rows', 'stores', 'products', 'progress', 'stats', 'tab', 'productMap', 'storeMap', 'materials'))
+            ->with('statusLabels', self::STATUS);
+    }
+
+    public function store(Request $request)
+    {
+        $user = $request->attributes->get('user');
+        $tenantId = (int) $user->tenant_id;
+        if (!in_array($user->role, [\App\Models\User::ROLE_OPERATOR, \App\Models\User::ROLE_OWNER], true)) {
+            abort(403, '仅平台或店主可发布活动');
+        }
+
+        $productId = (int) $request->input('product_id');
+        $product = DB::table('group_products')->where('id', $productId)->where('tenant_id', $tenantId)->first();
+        if (!$product) {
+            return back()->with('flash', ['ok' => false, 'msg' => '先选一个商品库里的商品']);
+        }
+
+        $storeId = (int) $request->input('store_id') ?: null;
+        $store = null;
+        if ($storeId) {
+            $store = DB::table('stores')->where('id', $storeId)->where('tenant_id', $tenantId)->first();
+            if (!$store) {
+                return back()->with('flash', ['ok' => false, 'msg' => '门店不存在']);
+            }
+            if (trim((string) $store->community_name) === '') {
+                return back()->with('flash', ['ok' => false, 'msg' => '「'.$store->name.'」还没填提货小区，去门店设置里补']);
+            }
+            if ((int) $store->group_on !== 1) {
+                return back()->with('flash', ['ok' => false, 'msg' => '「'.$store->name.'」团购是关着的']);
+            }
+        }
+
+        $price = (float) $request->input('price');
+        if ($price <= 0) {
+            return back()->with('flash', ['ok' => false, 'msg' => '团购价要大于 0']);
+        }
+        $threshold = max(1, (int) $request->input('threshold', 1));
+        $origin = (float) $request->input('origin_price') ?: null;
+        if ($origin !== null && $origin < $price) {
+            $origin = null;
+        }
+
+        $start = $this->dt($request->input('start_at')) ?: now();
+        $end = $this->dt($request->input('end_at'));
+        if (!$end || $end->lte($start)) {
+            return back()->with('flash', ['ok' => false, 'msg' => '结束时间要晚于开始时间']);
+        }
+
+        $id = DB::table('group_campaigns')->insertGetId([
+            'tenant_id' => $tenantId,
+            'product_id' => $product->id,
+            'store_id' => $store?->id,
+            'title' => mb_substr(trim((string) $request->input('title')) ?: $product->name, 0, 80),
+            'price' => $price,
+            'origin_price' => $origin,
+            'threshold' => $threshold,
+            'limit_per_user' => max(1, (int) $request->input('limit_per_user', 10)),
+            'stock' => max(0, (int) $request->input('stock', 0)),
+            'start_at' => $start,
+            'end_at' => $end,
+            'deliver_at' => $this->dt($request->input('deliver_at')),
+            'status' => 'active',
+            'created_from' => 'platform',
+            'note' => mb_substr(trim((string) $request->input('note')), 0, 200) ?: null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->audit($tenantId, (int) $user->id, 'group.campaign.create', 'campaign:'.$id);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '活动已发布：'.$product->name.' · '.($store?->community_name ?: '全部门店').' · 门槛 '.$threshold]);
+    }
+
+    /** 门店自主开团：通过 / 驳回 */
+    public function review(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可审核活动');
+        }
+        $tenantId = (int) $user->tenant_id;
+
+        $row = DB::table('group_campaigns')->where('id', $id)->first();
+        if (!$row) {
+            return back()->with('flash', ['ok' => false, 'msg' => '活动不存在']);
+        }
+        if ($row->status !== 'pending') {
+            return back()->with('flash', ['ok' => false, 'msg' => '这条已经审过了']);
+        }
+
+        $act = (string) $request->input('act');
+        if ($act === 'approve') {
+            DB::table('group_campaigns')->where('id', $id)->update(['status' => 'active', 'updated_at' => now()]);
+            $this->audit($tenantId, (int) $user->id, 'group.campaign.approve', 'campaign:'.$id);
+            return back()->with('flash', ['ok' => true, 'msg' => '已通过，活动上线']);
+        }
+
+        $reason = mb_substr(trim((string) $request->input('reason')), 0, 100) ?: '不符合社区团购口径';
+        DB::table('group_campaigns')->where('id', $id)->update([
+            'status' => 'cancelled', 'note' => $reason, 'updated_at' => now(),
+        ]);
+        $this->audit($tenantId, (int) $user->id, 'group.campaign.reject', 'campaign:'.$id.' | '.$reason);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已驳回：'.$reason]);
+    }
+
+    public function close(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可结束活动');
+        }
+        $row = DB::table('group_campaigns')->where('id', $id)->first();
+        if (!$row) {
+            return back()->with('flash', ['ok' => false, 'msg' => '活动不存在']);
+        }
+        DB::table('group_campaigns')->where('id', $id)->update(['status' => 'ended', 'updated_at' => now()]);
+        $this->audit((int) $user->tenant_id, (int) $user->id, 'group.campaign.close', 'campaign:'.$id);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '活动已结束，未成团的订单去「成团判定」里退']);
+    }
+
+    /**
+     * 到期判定：进度到门槛就成团，不到就整单退
+     */
+    public function settle(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可做成团判定');
+        }
+        $tenantId = (int) $user->tenant_id;
+
+        $row = DB::table('group_campaigns')->where('id', $id)->first();
+        if (!$row) {
+            return back()->with('flash', ['ok' => false, 'msg' => '活动不存在']);
+        }
+        if (!in_array($row->status, ['active', 'ended'], true)) {
+            return back()->with('flash', ['ok' => false, 'msg' => '这个状态不能判定']);
+        }
+
+        $res = app(\App\Services\GroupSettleService::class)->settle($id);
+        if (!$res['ok']) {
+            return back()->with('flash', ['ok' => false, 'msg' => $res['msg']]);
+        }
+        $this->audit($tenantId, (int) $user->id, $res['formed'] ? 'group.campaign.formed' : 'group.campaign.refund', 'campaign:'.$id.' | qty:'.$res['qty']);
+
+        return back()->with('flash', ['ok' => true, 'msg' => $res['msg']]);
+    }
+
+    private function dt($v)
+    {
+        $v = trim((string) $v);
+        if ($v === '') {
+            return null;
+        }
+        try {
+            return Carbon::parse(str_replace('T', ' ', $v));
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    private function audit(int $tenantId, int $userId, string $action, string $object): void
+    {
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $userId, 'action' => $action,
+            'object' => $object, 'ip' => request()->ip(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+}
+
+
+--- group__campaigns.blade.php ｜ 10853 字节 ｜ sha256 404CAF693E70CC37F643B74CCCC5FA690460752183F0129149D5E5C397AA8952 ---
+@extends('layouts.app')
+
+@section('title', '团购活动 · 谷粒店掌柜')
+
+@section('content')
+<style>
+  .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+  .tbl th{text-align:left;font-weight:600;color:#5b6472;background:#fbfcfd;padding:9px 14px;border-bottom:1px solid #eef0f3;white-space:nowrap}
+  .tbl td{padding:10px 14px;border-bottom:1px solid #f2f4f6;vertical-align:middle}
+  .panel{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;overflow:hidden}
+  .panel2{margin-top:16px;background:#fff;border:1px solid #e9ecf0;border-radius:10px;padding:16px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .grid label{display:block;font-size:12px;color:#5b6472;margin-bottom:5px}
+  .grid input,.grid select{width:100%;box-sizing:border-box;height:34px;padding:0 10px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px}
+  .muted{color:#9aa3ae}
+  .btn{height:32px;padding:0 14px;border:1px solid #dfe3e8;background:#fff;border-radius:8px;font-size:13px;cursor:pointer}
+  .btn-main{background:#14223d;color:#fff;border-color:#14223d}
+  .btn-sm{height:26px;padding:0 9px;font-size:12px}
+  .tagc{display:inline-block;font-size:11px;padding:2px 7px;border-radius:5px;background:#f2f4f6;color:#5b6472}
+  .tagc.on{background:#e8f5ee;color:#1e7a50}
+  .tagc.warn{background:#fdf1e2;color:#a5670d}
+  .tagc.bad{background:#fdeaea;color:#b83232}
+  .tabs{display:flex;gap:8px;margin-top:14px}
+  .tabs a{font-size:12.5px;padding:6px 12px;border:1px solid #e9ecf0;border-radius:8px;color:#5b6472;text-decoration:none;background:#fff}
+  .tabs a.act{background:#14223d;color:#fff;border-color:#14223d}
+  .bar{height:6px;background:#eef0f3;border-radius:3px;overflow:hidden;width:110px;margin-top:4px}
+  .bar i{display:block;height:100%;background:#1e7a50}
+</style>
+
+<div class="topbar">
+  <div>
+    <h1>团购活动</h1>
+    <div class="sub">按小区发 · 门槛按件数算 · 到期不成团全退</div>
+  </div>
+  <div class="who"><b>{{ $user->name }}</b><a href="/logout">退出</a></div>
+</div>
+
+@if (session('flash'))
+  <div class="flash {{ session('flash.ok') ? 'ok' : 'bad' }}">{{ session('flash.msg') }}</div>
+@endif
+
+<div class="stats" style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+  <span class="tagc">全部 {{ $stats['all'] }}</span>
+  <span class="tagc warn">待审 {{ $stats['pending'] }}</span>
+  <span class="tagc on">进行中 {{ $stats['active'] }}</span>
+</div>
+
+<form class="panel2" method="post" action="/group/campaigns">
+  @csrf
+  <div style="font-weight:600;margin-bottom:12px">发一场活动</div>
+  <div class="grid">
+    <div>
+      <label>商品 *</label>
+      <select name="product_id" required>
+        <option value="">选商品库里的货</option>
+        @foreach ($products as $p)
+          <option value="{{ $p->id }}">{{ $p->name }} {{ $p->spec }}</option>
+        @endforeach
+      </select>
+    </div>
+    <div>
+      <label>投放到哪个小区</label>
+      <select name="store_id">
+        <option value="">不指定（全部门店）</option>
+        @foreach ($stores as $s)
+          <option value="{{ $s->id }}">{{ $s->community_name ?: '未设小区' }}{{ $s->community_name ? '' : '（'.$s->name.'）' }} · {{ $s->name }}</option>
+        @endforeach
+      </select>
+    </div>
+    <div><label>团购价 *</label><input name="price" type="number" step="0.01" min="0.01" required placeholder="6.90"></div>
+    <div><label>划线价</label><input name="origin_price" type="number" step="0.01" min="0" placeholder="9.90"></div>
+    <div><label>成团门槛（件）*</label><input name="threshold" type="number" min="1" value="100" required></div>
+    <div><label>每人限购</label><input name="limit_per_user" type="number" min="1" value="10"></div>
+    <div><label>总量上限（0=不限）</label><input name="stock" type="number" min="0" value="0"></div>
+    <div><label>预计到货日</label><input name="deliver_at" type="date"></div>
+    <div><label>开始时间 *</label><input name="start_at" type="datetime-local" required value="{{ now()->format('Y-m-d\TH:i') }}"></div>
+    <div><label>结束时间 *</label><input name="end_at" type="datetime-local" required value="{{ now()->addDays(3)->format('Y-m-d\TH:i') }}"></div>
+    <div style="grid-column:span 2"><label>标题（留空用商品名）</label><input name="title" maxlength="80" placeholder="如 海天生抽 · 阳光花园专场"></div>
+  </div>
+  <div style="margin-top:12px;display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+    <div style="flex:1;min-width:220px"><label style="display:block;font-size:12px;color:#5b6472;margin-bottom:5px">备注</label><input name="note" id="campaignNote" maxlength="200" placeholder="如 整箱到货，仅限本小区自提" style="width:100%;box-sizing:border-box;height:34px;padding:0 10px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px"></div>
+    <div style="width:210px"><label style="display:block;font-size:12px;color:#5b6472;margin-bottom:5px">套用文案模板</label>
+      <select id="materialPick" onchange="pickMaterial()" style="width:100%;height:34px;padding:0 10px;border:1px solid #dfe3e8;border-radius:8px;font-size:13px;background:#fff">
+        <option value="">不套用（手写备注）</option>
+        @foreach ($materials ?? [] as $m)
+          <option value="{{ $m->id }}">{{ $m->title }}</option>
+        @endforeach
+      </select>
+    </div>
+    <button class="btn btn-main" type="submit">发布并上线</button>
+  </div>
+</form>
+
+@if ($stats['pending'] > 0)
+  <div class="panel" style="border-color:#f3d9b5">
+    <div style="padding:13px 16px;border-bottom:1px solid #f6e7d2;background:#fffdf8;display:flex;justify-content:space-between">
+      <div><b style="font-size:13px">门店自主开团待审</b><div class="muted" style="margin-top:3px">门店自己找的货、自己定的价，平台只做口径审核，不拦生意</div></div>
+      <span class="tagc warn">{{ $stats['pending'] }} 条待办</span>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>门店 / 小区</th><th>活动</th><th>价格</th><th>门槛</th><th>时间</th><th style="width:230px">处理</th></tr></thead>
+      <tbody>
+      @foreach ($rows->where('status', 'pending') as $r)
+        <tr>
+          <td>{{ $r->store_id ? (($storeMap[$r->store_id]->community_name ?? '') ?: '—') : '平台' }}</td>
+          <td><b>{{ $r->title }}</b></td>
+          <td>¥{{ $r->price }}</td>
+          <td>{{ $r->threshold }} 件</td>
+          <td class="muted">{{ substr($r->start_at, 5, 11) }} 起</td>
+          <td>
+            <div style="display:flex;gap:6px;align-items:center">
+              <form method="post" action="/group/campaigns/{{ $r->id }}/review">@csrf<input type="hidden" name="act" value="approve"><button class="btn btn-sm opt" type="submit">通过</button></form>
+              <form method="post" action="/group/campaigns/{{ $r->id }}/review" style="display:flex;gap:4px">@csrf<input type="hidden" name="act" value="reject">
+                <input name="reason" placeholder="驳回理由" style="width:96px;height:26px;padding:0 8px;border:1px solid #dfe3e8;border-radius:6px;font-size:12px">
+                <button class="btn btn-sm" type="submit">驳回</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      @endforeach
+      </tbody>
+    </table>
+  </div>
+@endif
+
+<div class="tabs">
+  <a href="/group/campaigns?tab=all" class="{{ $tab === 'all' ? 'act' : '' }}">全部</a>
+  <a href="/group/campaigns?tab=active" class="{{ $tab === 'active' ? 'act' : '' }}">进行中</a>
+  <a href="/group/campaigns?tab=pending" class="{{ $tab === 'pending' ? 'act' : '' }}">待审</a>
+  <a href="/group/campaigns?tab=ended" class="{{ $tab === 'ended' ? 'act' : '' }}">已结束</a>
+</div>
+
+<div class="panel">
+  <table class="tbl">
+    <thead>
+      <tr><th>商品</th><th>小区 / 门店</th><th>团购价</th><th>门槛</th><th>进度</th><th>时间窗</th><th>来源</th><th>状态</th><th style="width:180px">操作</th></tr>
+    </thead>
+    <tbody>
+    @forelse ($rows as $r)
+      @php
+        $p = $productMap[$r->product_id] ?? null;
+        $st = $r->store_id ? ($storeMap[$r->store_id] ?? null) : null;
+        $done = $progress[$r->id] ?? 0;
+        $pct = $r->threshold > 0 ? min(100, round($done / $r->threshold * 100)) : 0;
+        $badge = ['active' => 'on', 'pending' => 'warn', 'ended' => '', 'cancelled' => 'bad', 'draft' => ''][$r->status] ?? '';
+      @endphp
+      <tr>
+        <td><b>{{ $p->name ?? '商品已删' }}</b><div class="muted">{{ $p->spec ?? '' }}</div></td>
+        <td>
+          {{ $st->community_name ?? '全部门店' }}
+          <div class="muted">{{ $st->name ?? '' }}</div>
+        </td>
+        <td><b>¥{{ $r->price }}</b><div class="muted" style="text-decoration:line-through">¥{{ $r->origin_price }}</div></td>
+        <td>{{ $r->threshold }} {{ $p->unit ?? '件' }}</td>
+        <td>
+          <div>{{ $done }} / {{ $r->threshold }}</div>
+          <div class="bar"><i style="width:{{ $pct }}%"></i></div>
+        </td>
+        <td class="muted">{{ substr($r->start_at, 5, 11) }} → {{ substr($r->end_at, 5, 11) }}</td>
+        <td><span class="tagc">{{ $r->created_from === 'store' ? '门店' : '平台' }}</span></td>
+        <td><span class="tagc {{ $badge }}">{{ $statusLabels[$r->status] ?? $r->status }}</span></td>
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            @if ($r->status === 'active')
+              <form method="post" action="/group/campaigns/{{ $r->id }}/settle">@csrf<button class="btn btn-sm opt" type="submit">成团判定</button></form>
+              <form method="post" action="/group/campaigns/{{ $r->id }}/close">@csrf<button class="btn btn-sm" type="submit">结束</button></form>
+            @elseif ($r->status === 'ended')
+              <form method="post" action="/group/campaigns/{{ $r->id }}/settle">@csrf<button class="btn btn-sm" type="submit">补判定</button></form>
+            @endif
+          </div>
+        </td>
+      </tr>
+    @empty
+      <tr><td colspan="9" class="muted" style="padding:24px 14px">还没有活动，用上面的表单发一场</td></tr>
+    @endforelse
+    </tbody>
+  </table>
+  <div style="padding:12px 16px;border-top:1px solid #eef0f3;color:#9aa3ae;font-size:12px">
+    判定规则：已付件数 ≥ 门槛 → 订单转「已成团待提货」；不足 → 全部原路退，并写一条退款流水
+  </div>
+</div>
+
+<script>
+  const materialMap = @json(($materials ?? collect())->mapWithKeys(fn ($m) => [$m->id => $m->body]));
+  function pickMaterial() {
+    const sel = document.getElementById('materialPick');
+    const note = document.getElementById('campaignNote');
+    const body = materialMap[sel.value] || '';
+    note.value = body ? body.slice(0, 200) : '';
+  }
+</script>
+@endsection
+
+
+--- layouts__app.blade.php ｜ 7256 字节 ｜ sha256 204B89BBD18918913C9F20396A2DC16D241C96C4F9D5FBE82A967B0FCA9E9B47 ---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@yield('title', '谷粒店掌柜 · 后台')</title>
+<style>
+  :root{
+    --ink:#111827; --ink-2:#4b5563; --ink-3:#9ca3af;
+    --line:#e6e8ec; --bg:#f6f7f9; --card:#fff;
+    --accent:#0f766e; --accent-soft:#e6f4f1;
+    --danger:#b42318; --danger-soft:#fdecea;
+    --warn:#b54708; --warn-soft:#fef4e6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+  a{color:inherit;text-decoration:none}
+  .shell{display:flex;min-height:100vh}
+  .side{width:196px;flex:none;background:#fff;border-right:1px solid var(--line);padding:18px 12px}
+  .brand{font-weight:700;font-size:15px;padding:0 8px 4px}
+  .brand small{display:block;font-weight:400;color:var(--ink-3);font-size:12px;margin-top:2px}
+  .nav{margin-top:18px}
+  .nav a{display:flex;justify-content:space-between;align-items:center;
+    padding:9px 10px;border-radius:8px;color:var(--ink-2);font-size:13.5px}
+  .nav a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .nav a.off{color:var(--ink-3);pointer-events:none}
+  .nav a span.tag{font-size:11px;color:var(--ink-3);border:1px solid var(--line);padding:0 5px;border-radius:4px}
+  .main{flex:1;min-width:0;padding:20px 24px 40px}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0 0 4px;font-weight:700}
+  .sub{color:var(--ink-3);font-size:12.5px}
+  .who{font-size:12.5px;color:var(--ink-2);text-align:right}
+  .who b{display:block;color:var(--ink)}
+  .who a{color:var(--accent);margin-left:8px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .kpi .lab{font-size:12px;color:var(--ink-3)}
+  .kpi .num{font-size:26px;font-weight:700;margin-top:4px;letter-spacing:-.5px}
+  .kpi .num small{font-size:12px;font-weight:400;color:var(--ink-3);margin-left:4px}
+  .kpi.danger .num{color:var(--danger)}
+  .kpi.warn .num{color:var(--warn)}
+  .kpi.ok .num{color:var(--accent)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);background:#fff}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip.off{opacity:.55}
+  .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .btn{padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12.5px;cursor:pointer}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.ghost{color:var(--ink-2)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:11px 14px;text-align:left;font-size:13px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{background:#fafbfc;color:var(--ink-2);font-weight:600;font-size:12.5px;white-space:nowrap}
+  tr:hover td{background:#fcfdfe}
+  .cust b{display:block;font-weight:600}
+  .cust span{color:var(--ink-3);font-size:12px}
+  .plate{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;letter-spacing:.5px;
+    background:#f3f4f6;border-radius:4px;padding:1px 6px;display:inline-block}
+  .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+  .b-insure{background:#eef2ff;color:#4338ca}
+  .b-inspect{background:#e8f5ee;color:#116149}
+  .b-maintain{background:#eef4fb;color:#1d4ed8}
+  .b-card{background:#fdf2f8;color:#9d174d}
+  .duecell{white-space:nowrap}
+  .days{font-weight:700;white-space:nowrap}
+  .days.od{color:var(--danger)}
+  .days.soon{color:var(--warn)}
+  .days.ok{color:var(--ink-3)}
+  .sent{color:var(--accent);font-size:12px}
+  .unsent{color:var(--ink-3);font-size:12px}
+  .foot{display:flex;justify-content:space-between;padding:10px 14px;color:var(--ink-3);font-size:12px}
+  .flash{margin:14px 0 0;padding:10px 14px;border-radius:8px;font-size:13px}
+  .flash.ok{background:var(--accent-soft);color:var(--accent)}
+  .flash.bad{background:var(--danger-soft);color:var(--danger)}
+  .empty{padding:56px 20px;text-align:center;color:var(--ink-3)}
+  .empty b{display:block;color:var(--ink-2);margin-bottom:6px;font-size:14px}
+  .storetabs{display:flex;gap:8px;flex-wrap:wrap}
+  .st{padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12.5px}
+  .st.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  form.inline{display:inline}
+  @media(max-width:820px){
+    .shell{display:block} .side{width:auto;border-right:0;border-bottom:1px solid var(--line)}
+    .nav{display:flex;overflow:auto;gap:6px} .nav a{white-space:nowrap}
+    .kpis{grid-template-columns:repeat(2,1fr)} .main{padding:16px}
+    table{font-size:12.5px} td,th{padding:9px 10px}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">谷粒店掌柜<small>昌乐谷粒信息科技服务中心</small></div>
+    <nav class="nav">
+      <a href="/due" class="{{ request()->is('due') ? 'on' : '' }}">到期看板</a>
+      <a href="/customers" class="{{ request()->is('customers*') ? 'on' : '' }}">客户档案</a>
+      <a href="/orders" class="{{ request()->is('orders*') ? 'on' : '' }}">工单</a>
+      <a href="/items" class="{{ request()->is('items*') ? 'on' : '' }}">项目目录</a>
+      <a href="/cards" class="{{ request()->is('cards*') ? 'on' : '' }}">次卡储值</a>
+      <a href="/members" class="{{ request()->is('members*') ? 'on' : '' }}">会员服务</a>
+      <a href="/slots" class="{{ request()->is('slots*') ? 'on' : '' }}">预约时段</a>
+      <a href="/materials" class="{{ request()->is('materials*') ? 'on' : '' }}">营销素材</a>
+      <a href="/coupons" class="{{ request()->is('coupons*') ? 'on' : '' }}">优惠券</a>
+      <a href="/points" class="{{ request()->is('points*') ? 'on' : '' }}">积分等级</a>
+      <a href="/member-deletions" class="{{ request()->is('member-deletions*') ? 'on' : '' }}">注销申请</a>
+      {{-- 信息线入口（信息流/基地审核/代发布）归 Fresns 侧，经营线后台本期隐藏，控制器逻辑保留未删 --}}
+      <a href="/stores" class="{{ request()->is('stores*') ? 'on' : '' }}">门店设置</a>
+      <a href="/subscriptions" class="{{ request()->is('subscriptions*') ? 'on' : '' }}">套餐台账</a>
+      <a href="/group/products" class="{{ request()->is('group/products*') ? 'on' : '' }}">团购·商品库</a>
+      <a href="/group/campaigns" class="{{ request()->is('group/campaigns*') ? 'on' : '' }}">团购·活动</a>
+      <a href="/group/orders" class="{{ request()->is('group/orders*') ? 'on' : '' }}">团购·订单</a>
+      <a href="/group/settlements" class="{{ request()->is('group/settlements*') ? 'on' : '' }}">团购·结算</a>
+    </nav>
+  </aside>
+  <main class="main">
+    @yield('content')
+  </main>
+</div>
+</body>
+</html>
+
+
+--- routes__web.php ｜ 13237 字节 ｜ sha256 E93FD89A57F22D16C3E4A3523231D327ACA7512F3F132E9536F05F8F09DA6E60 ---
+<?php
+
+use App\Http\Controllers\Web\CardsController;
+use App\Http\Controllers\Web\CouponController;
+use App\Http\Controllers\Web\CustomerController;
+use App\Http\Controllers\Web\DeletionController;
+use App\Http\Controllers\Web\DueController;
+use App\Http\Controllers\Web\FeedController;
+use App\Http\Controllers\Web\StoreController;
+use App\Http\Controllers\Web\SubscriptionController;
+use App\Http\Controllers\Web\GroupProductController;
+use App\Http\Controllers\Web\GroupCampaignController;
+use App\Http\Controllers\Web\GroupOrderController;
+use App\Http\Controllers\Web\GroupSettlementController;
+use App\Http\Controllers\Web\ItemController;
+use App\Http\Controllers\Web\LoginController;
+use App\Http\Controllers\Web\MaterialController;
+use App\Http\Controllers\Web\MemberServiceController;
+use App\Http\Controllers\Web\OfferController;
+use App\Http\Controllers\Web\OrderController;
+use App\Http\Controllers\Web\PointController;
+use App\Http\Controllers\Web\SlotController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| PC 后台（Blade）：到期看板 + 客户档案 + 工单
+*/
+
+Route::get('/login', [LoginController::class, 'form'])->name('login');
+Route::post('/login', [LoginController::class, 'login']);
+Route::get('/logout', [LoginController::class, 'logout']);
+
+Route::middleware('web_admin')->group(function () {
+    Route::get('/', [DueController::class, 'index']);
+    Route::get('/due', [DueController::class, 'index'])->name('due.index');
+    Route::post('/due/send', [DueController::class, 'send'])->name('due.send');
+    Route::post('/due/batch-send', [DueController::class, 'batchSend'])->name('due.batch');
+    Route::get('/due/export', [DueController::class, 'export'])->name('due.export');
+
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+    Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+    Route::get('/customers/export', [CustomerController::class, 'export'])->name('customers.export');
+    Route::get('/customers/{id}', [CustomerController::class, 'show'])->whereNumber('id')->name('customers.show');
+    Route::post('/customers/{id}/phone', [CustomerController::class, 'revealPhone'])->whereNumber('id');
+
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create');
+    Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+    Route::post('/orders/{id}/void', [OrderController::class, 'void'])->whereNumber('id')->name('orders.void');
+    Route::get('/orders/{id}', [OrderController::class, 'show'])->whereNumber('id')->name('orders.show');
+
+    Route::get('/items', [ItemController::class, 'index'])->name('items.index');
+    Route::post('/items', [ItemController::class, 'store'])->name('items.store')->middleware('role:owner,mgr');
+    Route::post('/items/{id}', [ItemController::class, 'update'])->whereNumber('id')->name('items.update')->middleware('role:owner,mgr');
+    Route::post('/items/{id}/toggle', [ItemController::class, 'toggle'])->whereNumber('id')->name('items.toggle')->middleware('role:owner,mgr');
+
+    Route::get('/slots', [SlotController::class, 'index'])->name('slots.index');
+    Route::post('/slots', [SlotController::class, 'store'])->name('slots.store')->middleware('role:owner,mgr');
+    Route::post('/slots/{id}', [SlotController::class, 'update'])->whereNumber('id')->name('slots.update')->middleware('role:owner,mgr');
+    Route::post('/slots/{id}/toggle', [SlotController::class, 'toggle'])->whereNumber('id')->name('slots.toggle')->middleware('role:owner,mgr');
+
+    // 营销素材/文案库：index 只读可达（staff 引用）；写操作限 owner/mgr
+    Route::get('/materials', [MaterialController::class, 'index'])->name('materials.index');
+    Route::post('/materials', [MaterialController::class, 'store'])->name('materials.store')->middleware('role:owner,mgr');
+    Route::post('/materials/{id}', [MaterialController::class, 'update'])->whereNumber('id')->name('materials.update')->middleware('role:owner,mgr');
+    Route::post('/materials/{id}/toggle', [MaterialController::class, 'toggle'])->whereNumber('id')->name('materials.toggle')->middleware('role:owner,mgr');
+    Route::post('/materials/{id}/copy', [MaterialController::class, 'copy'])->whereNumber('id')->name('materials.copy')->middleware('role:owner,mgr');
+
+    // 信息线遗留 Feed：仅门店角色 owner/mgr 可达，不挂平台 operator；控制器内部逻辑保留未改
+    Route::get('/feed', [FeedController::class, 'index'])->name('feed.index')->middleware('role:owner,mgr');
+    Route::get('/feed/farms', [FeedController::class, 'farms'])->name('feed.farms')->middleware('role:owner,mgr');
+    Route::post('/feed/farms/{id}/approve', [FeedController::class, 'farmApprove'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/farms/{id}/reject', [FeedController::class, 'farmReject'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/{id}/offline', [FeedController::class, 'offline'])->whereNumber('id')->middleware('role:owner,mgr');
+    Route::post('/feed/{id}/restore', [FeedController::class, 'restore'])->whereNumber('id')->middleware('role:owner,mgr');
+
+    Route::get('/members', [MemberServiceController::class, 'index'])->name('members.index');
+    Route::get('/member-deletions', [DeletionController::class, 'index'])->name('member-deletions.index');
+    Route::post('/member-deletions/{id}', [DeletionController::class, 'handle'])->whereNumber('id');
+    Route::get('/members/pets/create', [MemberServiceController::class, 'petCreate'])->name('members.pets.create');
+    Route::post('/members/pets', [MemberServiceController::class, 'petStore'])->name('members.pets.store');
+    Route::post('/members/appointments/{id}/status', [MemberServiceController::class, 'appointmentStatus'])->whereNumber('id');
+    Route::post('/members/applies/{id}/status', [MemberServiceController::class, 'applyStatus'])->whereNumber('id');
+
+    Route::get('/points', [PointController::class, 'index'])->name('points.index');
+    Route::post('/points/adjust', [PointController::class, 'adjust'])->name('points.adjust');
+    Route::post('/points/rule', [PointController::class, 'updateRule'])->name('points.rule');
+    Route::post('/points/levels', [PointController::class, 'levelStore'])->name('points.level.store');
+    Route::post('/points/levels/{id}', [PointController::class, 'levelUpdate'])->whereNumber('id')->name('points.level.update');
+    Route::post('/points/levels/{id}/toggle', [PointController::class, 'levelToggle'])->whereNumber('id')->name('points.level.toggle');
+
+    Route::get('/coupons', [CouponController::class, 'index'])->name('coupons.index');
+    Route::post('/coupons', [CouponController::class, 'store'])->name('coupons.store');
+    Route::post('/coupons/{id}/use', [CouponController::class, 'markUsed'])->whereNumber('id')->name('coupons.use');
+    Route::get('/coupons/templates', [CouponController::class, 'templates'])->name('coupons.templates');
+    Route::post('/coupons/templates', [CouponController::class, 'templateStore'])->name('coupons.templates.store');
+    Route::post('/coupons/templates/{id}', [CouponController::class, 'templateUpdate'])->whereNumber('id')->name('coupons.templates.update');
+    Route::post('/coupons/templates/{id}/toggle', [CouponController::class, 'templateToggle'])->whereNumber('id')->name('coupons.templates.toggle');
+
+    Route::get('/cards', [CardsController::class, 'index'])->name('cards.index');
+    Route::get('/cards/create', [CardsController::class, 'create'])->name('cards.create');
+    Route::get('/cards/templates', [CardsController::class, 'templates'])->name('cards.templates');
+    Route::post('/cards', [CardsController::class, 'store'])->name('cards.store');
+    Route::post('/cards/templates', [CardsController::class, 'templateStore'])->name('cards.templates.store');
+    Route::post('/cards/templates/{id}', [CardsController::class, 'templateUpdate'])->whereNumber('id')->name('cards.templates.update');
+    Route::post('/cards/templates/{id}/toggle', [CardsController::class, 'templateToggle'])->whereNumber('id')->name('cards.templates.toggle');
+    Route::post('/cards/{id}/use', [CardsController::class, 'useTimes'])->whereNumber('id');
+    Route::post('/cards/{id}/recharge', [CardsController::class, 'recharge'])->whereNumber('id');
+    Route::get('/cards/{id}', [CardsController::class, 'show'])->whereNumber('id')->name('cards.show');
+
+    Route::get('/offers', [OfferController::class, 'index'])->name('offers.index');
+    Route::post('/offers', [OfferController::class, 'store'])->name('offers.store');
+    Route::get('/offers/kf', [OfferController::class, 'kfIndex'])->name('offers.kf');
+    Route::post('/offers/kf', [OfferController::class, 'kfStore']);
+    Route::post('/offers/kf/contact', [OfferController::class, 'kfBindContact']);
+    Route::post('/offers/kf/link', [OfferController::class, 'kfLink']);
+    Route::post('/offers/kf/{id}/toggle', [OfferController::class, 'kfToggle'])->whereNumber('id');
+    Route::get('/offers/{id}/edit', [OfferController::class, 'edit'])->whereNumber('id')->name('offers.edit');
+    Route::post('/offers/{id}/update', [OfferController::class, 'update'])->whereNumber('id');
+    Route::post('/offers/{id}/publish', [OfferController::class, 'publish'])->whereNumber('id');
+    Route::post('/offers/{id}/reject', [OfferController::class, 'reject'])->whereNumber('id');
+    Route::post('/offers/{id}/close', [OfferController::class, 'close'])->whereNumber('id');
+
+    // 团购（谷粒团购）
+    Route::get('/group/products', [GroupProductController::class, 'index'])->name('group.products');
+    Route::post('/group/products', [GroupProductController::class, 'store']);
+    Route::post('/group/products/{id}/update', [GroupProductController::class, 'update'])->whereNumber('id');
+    Route::post('/group/products/{id}/toggle', [GroupProductController::class, 'toggle'])->whereNumber('id');
+    Route::post('/group/products/{id}/delete', [GroupProductController::class, 'destroy'])->whereNumber('id');
+
+    // 团购活动（平台发 + 门店自主开团审核）
+    Route::get('/group/campaigns', [GroupCampaignController::class, 'index'])->name('group.campaigns');
+    Route::post('/group/campaigns', [GroupCampaignController::class, 'store']);
+    Route::post('/group/campaigns/{id}/review', [GroupCampaignController::class, 'review'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/settle', [GroupCampaignController::class, 'settle'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/campaigns/{id}/close', [GroupCampaignController::class, 'close'])->whereNumber('id')->middleware('role:operator');
+
+    // 团购订单 / 提货清单
+    Route::get('/group/orders', [GroupOrderController::class, 'index'])->name('group.orders');
+    Route::get('/group/orders/print', [GroupOrderController::class, 'printDelivery'])->name('group.orders.print');
+    Route::post('/group/orders/{id}/pickup', [GroupOrderController::class, 'pickup'])->whereNumber('id');
+    Route::post('/group/orders/{id}/refund', [GroupOrderController::class, 'refund'])->whereNumber('id')->middleware('role:operator');
+
+    // 佣金结算（推广服务费）
+    Route::get('/group/settlements', [GroupSettlementController::class, 'index'])->name('group.settlements');
+    Route::post('/group/settlements', [GroupSettlementController::class, 'generate'])->middleware('role:operator');
+    Route::post('/group/settlements/{id}/confirm', [GroupSettlementController::class, 'confirm'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/group/settlements/{id}/pay', [GroupSettlementController::class, 'pay'])->whereNumber('id')->middleware('role:operator');
+
+    Route::get('/stores', [StoreController::class, 'index'])->name('stores.index');
+    Route::post('/stores', [StoreController::class, 'store'])->middleware('role:operator');
+    Route::post('/stores/import', [StoreController::class, 'import'])->middleware('role:operator');
+    Route::post('/stores/{id}/group', [StoreController::class, 'groupSettings'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/stores/{id}/features', [StoreController::class, 'updateFeatures'])->whereNumber('id')->middleware('role:operator');
+
+    // 套餐与订阅台账（平台 operator 写；门店角色只读本店租户占用）
+    Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
+    Route::post('/subscriptions', [SubscriptionController::class, 'store'])->middleware('role:operator');
+    Route::post('/subscriptions/{id}/renew', [SubscriptionController::class, 'renew'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/subscriptions/{id}/pause', [SubscriptionController::class, 'pause'])->whereNumber('id')->middleware('role:operator');
+    Route::post('/subscriptions/{id}/invoice', [SubscriptionController::class, 'invoice'])->whereNumber('id')->middleware('role:operator');
+});
+
+
+机器核验结果（taskctl 直接读文件计算，已入证据。这部分不是给你复算的）：
+（本单未配置机器核验项）
+
+判定规则：
+1) 字数、条数、标签数、地址/电话/商品名是否逐字出现、有没有价格数字——一律以上面的机器核验结果为准。不得自行复算字数，不得以字数超限/不足驳回，也不得推翻机器已判过的项。
+2) 你只判机器判不了的三类：a) 某句能否在事实源里找到依据；b) 主观承诺或夸大（如「不费事」「更稳妥」「最好」）；c) 与事实源直接矛盾。
+3) 同一批事实同一套标准，不临时加严或放宽；新增判据必须写明对应验收标准的哪一条。
+4) 机器核验已判 FAIL 的项，直接 REJECT 并引用机器结论，不要另算。
+
+只输出一行 JSON，不要解释、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

@@ -1,0 +1,31 @@
+> 仓库级忽略规则：三个子项目共用。
+> 子项目自带的 .gitignore 仍然生效（例如 factory/.gitignore）。
+
+# 依赖与虚拟环境
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# 运行时产物
+logs/
+graphify-out/
+dist/
+out/
+build/
+*.log
+*.tgz
+
+# 凭据与本地状态
+.workbench-token
+.env
+.env.local
+*.pem
+.scratch*/
+.eval-tmp/
+_archive/
+
+# 系统
+Thumbs.db
+.DS_Store

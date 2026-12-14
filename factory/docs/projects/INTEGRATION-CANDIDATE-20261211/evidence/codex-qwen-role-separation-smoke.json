@@ -1,0 +1,15 @@
+{
+  "scope": "synthetic only",
+  "generation_provider": "local Codex CLI",
+  "review_provider": "local Ollama",
+  "positive": {
+    "review_model": "qwen2.5:7b",
+    "verdict": "PASS",
+    "evidence_ref": "GULI-TEST-ADAPTER-001"
+  },
+  "negative": {
+    "review_model": "qwen2.5:7b",
+    "verdict": "REJECT",
+    "evidence_ref": "GULI-TEST-ADAPTER-001"
+  }
+}

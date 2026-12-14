@@ -1,0 +1,65 @@
+{
+  "task_id": "GULI-LOCAL-007",
+  "attempt_id": "A01",
+  "executor": "minimax-api",
+  "exit_code": 0,
+  "started_at": "2026-11-25T16:35:27+08:00",
+  "finished_at": "2026-11-25T16:35:52+08:00",
+  "outputs": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-007\\A01\\work\\result_from_executor.json",
+      "bytes": 1820,
+      "sha256": "7B87D11EE96CEE0F0022BE31D0585A67DD9666C1D7F67529AE90CB8666DEDFD3"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-007\\A01\\work\\raw_reply.txt",
+      "bytes": 1820,
+      "sha256": "7B87D11EE96CEE0F0022BE31D0585A67DD9666C1D7F67529AE90CB8666DEDFD3"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-007\\A01\\work\\prompt.txt",
+      "bytes": 10130,
+      "sha256": "5E2023DF520CFE04825FA6FE20BDE594A2FB875FE74B157F685F97B54F119095"
+    }
+  ],
+  "source": "executor-emitted",
+  "observed_identity": {
+    "pid": 22860,
+    "ppid": 19932,
+    "machine_fp": "e911561fdc68425d",
+    "host_fp": "f3e3da1688a66876",
+    "user_fp": "4a6b4f39dfb2b7ca",
+    "python_version": "3.13.18",
+    "cwd": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-007\\A01\\work",
+    "model_provider": "api.minimaxi.com",
+    "model_identity_unverified": false,
+    "executor_declared": "minimax-api",
+    "collected_at": "2026-11-25T16:35:27+08:00",
+    "extra": {
+      "response_model": "MiniMax-M3.1-Flash",
+      "response_id": "0755d0cd0d991cf19b1a8ab1e7e6a1d3",
+      "elapsed_s": 25.02,
+      "usage": {
+        "total_tokens": 5668,
+        "total_characters": 0,
+        "prompt_tokens": 2805,
+        "completion_tokens": 2863,
+        "completion_tokens_details": {
+          "reasoning_tokens": 2360
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 188
+        }
+      },
+      "note": "模型身份来自响应回显，不是执行器自报"
+    }
+  },
+  "claimed_identity": {
+    "agent": "谷粒·执行01-MMX",
+    "model": "MiniMax-M3.1-Flash",
+    "endpoint": "https://api.minimaxi.com/v1/chat/completions",
+    "declared_executor": "minimax-api"
+  },
+  "stdout_sha256": null,
+  "stderr_sha256": null
+}

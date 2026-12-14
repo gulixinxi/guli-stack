@@ -1,0 +1,50 @@
+{
+  "protocol_version": "0.1",
+  "task_id": "GULI-BOT-002",
+  "attempt_id": "A02",
+  "executor": "dsh-agent",
+  "exit_code": 0,
+  "source": "mcp-relay",
+  "observer": "factory-relay",
+  "transport": {
+    "endpoint": "http://127.0.0.1:8797/mcp",
+    "token_fp": "ce751620ba0c005e",
+    "evidence_dir": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BOT-002\\A02\\mcp",
+    "sent_at": "2026-11-25T14:11:23+08:00",
+    "reply_at": "2026-11-25T14:11:28+08:00",
+    "after": 1795587083183,
+    "reply_from": "谷粒MiniMax"
+  },
+  "outputs": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BOT-002\\A02\\result_from_executor.json",
+      "bytes": 824,
+      "sha256": "F0BC4AC4BF729624CA15BF68061AB00D0B1131CCAE2AA3D388E10FC895F962D7"
+    }
+  ],
+  "stdout_sha256": "EEED1CC65EB3291BA859C62FE0EF6C2859E94739C9355A5B4D35345CFA305156",
+  "stderr_sha256": null,
+  "observed_identity": {
+    "pid": 46620,
+    "ppid": 50160,
+    "machine_fp": "e911561fdc68425d",
+    "host_fp": "f3e3da1688a66876",
+    "user_fp": "4a6b4f39dfb2b7ca",
+    "python_version": "3.13.18",
+    "cwd": "D:\\guli\\projects\\guli-factory",
+    "model_provider": null,
+    "model_identity_unverified": true,
+    "executor_declared": "relay:dsh-agent",
+    "collected_at": "2026-11-25T14:11:38+08:00",
+    "observer": "factory-relay",
+    "note": "pid 为工厂中继进程，非执行器进程；执行器模型身份由 MCP 通道回传，未经签名"
+  },
+  "claimed_identity": {
+    "executor": "dsh-agent",
+    "agent": "谷粒MiniMax",
+    "model": null,
+    "declared_by": "task-envelope"
+  },
+  "failure_reason": null,
+  "created_at": "2026-11-25T14:11:38+08:00"
+}

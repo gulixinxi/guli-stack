@@ -1,0 +1,29 @@
+{
+  "task_id": "GULI-MMX-001",
+  "attempt_id": "A01",
+  "reviewer": "谷粒 DeepSeek",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [
+    "交付物为单条 JSON，含 item_count=2、total_qty=7.0、total_amount=25.0、currency=\"CNY\"，字段齐全，无解释文字",
+    "按 item 汇总可复算：apple 5×3.2=16.00，pear 2×4.5=9.00，qty 合计 5+2=7，金额合计 16+9=25.00，与交付数值逐项一致，无编造",
+    "数据仅 2 个 item，item_count=2 与输入一致，无遗漏或重复计入",
+    "currency 严格等于 \"CNY\"，符合输出要求",
+    "result_from_executor.json 与 raw_reply.txt 的四个业务数值一致；raw_reply.txt 未含 task_id、result_from_executor.json 的 task_id 为 \"GULI-MMX-001\"，但工单仅要求 item_count/total_qty/total_amount/currency 四字段，未强制 task_id，不构成缺项"
+  ],
+  "checked": [
+    "验收标准逐条比对（按 item 汇总数量与金额）",
+    "输出为单条 JSON 且无解释",
+    "四字段 item_count/total_qty/total_amount/currency 完整性",
+    "currency 等于 CNY",
+    "数值真实性：apple=16.00、pear=9.00、qty=7、amount=25.00 内存复算",
+    "与输入 m3_orders.csv 数据一致性",
+    "result_from_executor.json 与 raw_reply.txt 一致性"
+  ],
+  "raw_reply": "{\"verdict\":\"PASS\",\"reasons\":[\"交付物为单条 JSON，含 item_count=2、total_qty=7.0、total_amount=25.0、currency=\\\"CNY\\\"，字段齐全，无解释文字\",\"按 item 汇总可复算：apple 5×3.2=16.00，pear 2×4.5=9.00，qty 合计 5+2=7，金额合计 16+9=25.00，与交付数值逐项一致，无编造\",\"数据仅 2 个 item，item_count=2 与输入一致，无遗漏或重复计入\",\"currency 严格等于 \\\"CNY\\\"，符合输出要求\",\"result_from_executor.json 与 raw_reply.txt 的四个业务数值一致；raw_reply.txt 未含 task_id、result_from_executor.json 的 task_id 为 \\\"GULI-MMX-001\\\"，但工单仅要求 item_count/total_qty/total_amount/currency 四字段，未强制 task_id，不构成缺项\"],\"checked\":[\"验收标准逐条比对（按 item 汇总数量与金额）\",\"输出为单条 JSON 且无解释\",\"四字段 item_count/total_qty/total_amount/currency 完整性\",\"currency 等于 CNY\",\"数值真实性：apple=16.00、pear=9.00、qty=7、amount=25.00 内存复算\",\"与输入 m3_orders.csv 数据一致性\",\"result_from_executor.json 与 raw_reply.txt 一致性\"]}",
+  "sent_at": "2026-11-25T12:33:59+08:00",
+  "reply_at": "2026-11-25T12:34:05+08:00",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "ce751620ba0c005e",
+  "prompt_sha256": "EB814BE27E7612B27D00633648AEB1E17D894F788FEC4A3DF1F8832C52F74DB9"
+}

@@ -1,0 +1,52 @@
+{
+  "task_id": "GULI-SQD-001",
+  "project_id": "DEMO",
+  "task_type": "content",
+  "title": "同城推广三渠道首图文案",
+  "assigned_agent": "谷粒MiniMax",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-SQD-001\\A01\\work\\LOCAL-PROMO.md"
+  ],
+  "input_hashes": {
+    "LOCAL-PROMO.md": "D31789EB5DCD429F93F02962B313FE5FF8BE10FEED00FEF6B287391789AB7C8B"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "抖音/小红书/朋友圈三渠道各给一条首图文案",
+    "不得承诺客流或排名",
+    "只输出 JSON"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-11-25T13:22:35+08:00",
+  "updated_at": "2026-11-25T13:22:35+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "douyin",
+        "xiaohongshu",
+        "wechat_group"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 0,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": []
+}

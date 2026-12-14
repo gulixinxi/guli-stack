@@ -1,0 +1,61 @@
+{
+  "task_id": "GULI-GASLI-014",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "R3-③ 档案扩展字段回显：车辆排量/发动机/颜色/购车年份、宠物性别/体重/绝育/体型已在 R1-④ 收参落库到 profile_extra，本步只补 PC 后台详情页回显断点——按字典 fields_json 标签在车辆/宠物表格追加扩展列，取值自 profile_extra，空值显「—」，体重数值带 kg 后缀；不改表结构、不改收参落库与提醒链路。代码由 MainAgent（豆包）在云主机沙箱提交推送，本机仓经 GitHub main 同步到同一提交 ebdc26f。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "ebdc26f",
+  "parent_commit": "6562eb7",
+  "changed_files": [
+    {
+      "path": "gasli-server/resources/views/customers/show.blade.php",
+      "change": "modified",
+      "role": "车辆段：按字典 vehicle fields_json 过滤主表列后追加扩展列，遍历 $extra(kind=vehicle) 回显排量/发动机/颜色/购车年份；宠物段：按字典 pet fields_json 过滤主表列(含 breed 品种取主表)后追加扩展列，遍历 $extra(kind=pet) 回显性别/体重/绝育/体型，闭包对 number 且标签含 kg 的字段补 kg 后缀；空值回落「—」。控制器、迁移、路由、表结构均未改动。"
+    }
+  ],
+  "vehicle_extra_display": {
+    "fields": ["displacement 排量", "engine 发动机", "color 颜色", "purchase_year 购车年份"],
+    "source": "profile_extra.extra_json，profile_kind=vehicle（客户级，沿用既有存储粒度，本步不按单车隔离）",
+    "render": "表头按字典 fields_json 的 label 出列；单元格取 $extra[key]，无值显「—」",
+    "self_test": "本地 serve 登录 mgr 13800000002/store cg，给客户 1 临时写入 vehicle extra（2.0T / 1.5L 混动 / 白色 / 2021），GET /customers/1 返回 200，页面回显四项值"
+  },
+  "pet_extra_display": {
+    "fields": ["gender 性别", "weight 体重(kg)", "neutered 绝育", "size 体型"],
+    "breed_note": "breed 品种仍取 pets 主表列，不读 extra；fields_json 中 breed 被主表列白名单过滤",
+    "source": "profile_extra.extra_json，profile_kind=pet",
+    "weight_suffix": "weight 类型 number 且标签含 kg，单元格渲染为「8.5 kg」；其余扩展值原样展示",
+    "self_test": "临时宠物门店/客户/宠物（豆豆·泰迪）+ pet extra（公 / 8.5 / 已绝育 / 中型），店长登录 GET 详情返回 200，页面回显性别 公、体重 8.5 kg、绝育 已绝育、体型 中型，品种泰迪取主表列"
+  },
+  "empty_fallback": {
+    "rule": "extra 键为 null 或空字符串时单元格显「—」；字典外键、缺键均不抛 500",
+    "self_test": "无 extra 的车辆客户 2、3 详情返回 200，四个扩展列均显「—」；Blade 全量 view:cache 编译通过无错"
+  },
+  "regression_ok": {
+    "compiler": "php artisan view:cache 全量 Blade 编译成功，无语法错误",
+    "pages": "车辆客户 1/2/3 详情 GET 200；临时宠物客户详情 200；到期事项、最近工单、次卡储值、优惠券、提醒记录等既有面板未改代码，正常渲染",
+    "untouched_paths": "未改控制器(CustomerController/MemberServiceController)、未改迁移与表结构、未改收参与校验、未改 DueService/MemberPushService 提醒链路、未改 generic 段回显、未改会员端 uni-app 接口",
+    "cleanup": "自测临时门店 10、客户 166、宠物豆豆、两条 profile_extra、临时店长用户及其 admin.login 审计日志已全部删除；收尾复核 profile_extra=0、pets=0，恢复基线，既有演示数据未受影响"
+  },
+  "boundary_respected": [
+    "不改 vehicles/pets/profile_extra 表结构，不新增主表列，不做多车/多宠按行 extra 隔离重构",
+    "只补 PC 后台详情页回显；会员/客户列表不加扩展属性列；不补车辆/宠物编辑回填表单",
+    "品种字典沿用现有 12 项 + 自定义手填兜底，本步不扩充品种清单；会员端 uni-app 不扩 extra 回传",
+    "不接短信真实服务商/企微 ISV/小程序订阅消息真实下发",
+    "不动团购活动/订单/支付/退款/对账/分账、积分、卡券、优惠券、预约排班、订阅消息链路",
+    "不动信息线 Fresns；两线无内容互推、无账号互通；不新增分销/拉人头/佣金"
+  ],
+  "verification": {
+    "php_env": "PHP 8.3.9，Laravel 10.50.4，sqlite 本地库",
+    "diff_scan": "1 文件 modified，+27/-2；无 var_dump/console.log/TODO 调试残留；.env 与 database.sqlite 未入库",
+    "commit": "ebdc26f，parent 6562eb7，已推送 origin main，client 仓 fast-forward 对齐"
+  },
+  "open_items_next": [
+    "车辆/宠物编辑回填表单（建档后改字段）留后续单独工单",
+    "多车扩展属性按 vehicle_id 隔离属可选重构，待 Owner 评估",
+    "会员端 uni-app 档案扩展属性自助展示与 extra 回传留二阶段",
+    "真实短信/企微 ISV/订阅消息下发、团购支付退款对账分账仍依赖资质后置"
+  ]
+}

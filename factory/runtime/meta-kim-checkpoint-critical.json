@@ -1,0 +1,33 @@
+{
+  "ownerAgent": "Claude Code（factory-lead 主控）",
+  "summary": "AUTOLOOP 链路演示跑通：PRD 收件并起草合同 → 3 个 mock 工单串行执行 → 三单机器核验 VERIFIED → 阶段目标 G-AUTOLOOP-01 reported；记忆写回 team/project/bot 三层共 4 条并有 journal 审计；合同确认与三单签收待 Owner 拍板（已发卡片）。",
+  "evidenceRefs": [
+    "docs/projects/AUTOLOOP/PRD.md",
+    "docs/projects/AUTOLOOP/CONTRACT.md",
+    "docs/projects/AUTOLOOP/plan.json",
+    "evidence/GULI-AUTOLOOP-001/A01/work/summary.json",
+    "evidence/GULI-AUTOLOOP-001/A01/result.json",
+    "evidence/GULI-AUTOLOOP-002/A01/result.json",
+    "evidence/GULI-AUTOLOOP-003/A01/result.json",
+    "docs/agents/memory/journal.jsonl"
+  ],
+  "status": "complete",
+  "record": {
+    "realIntent": "owner 手动派发的 AUTOLOOP 链路演示：验证「PRD 收件 → 合同 → 拆单召集 → mock 执行 → 机器回执 → 核验 → 写记忆」这条链在本机跑得通；执行器一律 mock，不动真实业务数据、不花钱、不联系外部系统。",
+    "publicTitle": "AUTOLOOP 链路演示：3 个 mock 工单机器核验通过，记忆已写回",
+    "successCriteria": [
+      "taskctl prd 校验 docs/demo/prd_website_example.md 八小节全过，并起草 docs/projects/AUTOLOOP/CONTRACT.md",
+      "GULI-AUTOLOOP-001/002/003 三个工单 execution_status=VERIFIED，002 依赖 001、003 依赖 002",
+      "evidence/GULI-AUTOLOOP-00X/A01/work/summary.json 的 qty_grand_total=7.0；result.json 的 executor=mock、source=executor-emitted、exit_code=0",
+      "taskctl memory add 写入 team 2 条、project 1 条、bot 1 条，journal.jsonl 留有改前改后 SHA256 审计",
+      "阶段目标 G-AUTOLOOP-01 到 reported；goal done 未执行，留给 Owner 签收"
+    ],
+    "nonGoals": [
+      "不代替 Owner 签收：approve 与 goal done 都要 --by qingchun 且须有 Owner 明确答复",
+      "不动真实业务数据、不花钱、不联系外部系统",
+      "不改 scripts/taskctl.py、不动他人证据目录、不 git commit"
+    ],
+    "blockingUnknowns": [],
+    "noQuotaClarification": true
+  }
+}

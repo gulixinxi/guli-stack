@@ -1,0 +1,68 @@
+{
+  "task_id": "GULI-GASLI-008",
+  "project_id": "GULI-GASLI",
+  "task_type": "code",
+  "title": "R2-② 工单项目模板与定价目录 + 历史回看：门店服务项目目录、开单选项目快照、历次项目与里程回看",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R2-02-工单项目目录与历史回看-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81",
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R2-02-工单项目目录与历史回看-设计稿.md": "C18DBA707C6297BFF010BB68793C8B2118DEE2D600216DE6EED874650F0F0A5C"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "新建 service_items 表：tenant_id/store_id/code/name/price/unit(次/个/瓶/份,默认次)/biz_type(可空=通用)/category/description/status(active/off)/sort/timestamps；门店级；owner/mgr 可新增编辑停用，staff 只读引用；被引用项停用不物理删除",
+    "开单接目录选择器：选项目回填名称/标准价/单位，柜台可微调单价与数量；保留不选目录的自由录入入口；items_json 快照升级为 {item_id,name,price,qty,unit?}，历史单 item_id 留空不回填；目录改价不影响已开工单；create 页硬编码 joint 示例改为取本店 active 目录前若干项，空目录回落自由录入",
+    "历史回看：工单详情历次单带项目明细快照与里程，展示单号/时间/里程/项目名/实收；取车辆上次里程与本次里程差值，无上次记录不显示差值；本步不做里程趋势曲线图、用料台账、项目销量/频次聚合",
+    "新增 ItemController 目录列表/新建/编辑/启停；OrderController::create 传本店目录、store 解析 item_id 落快照、show 历次单带明细与里程；路由 /items*（与 cards/templates 风格对齐）；目录写操作 store/update/toggle 在路由层挂 role:owner,mgr 中间件，index 保留 staff 只读；审计动作 item.create（新建）/ item.update（编辑）/ item.toggle（停用/启用双向同动作，状态落对象描述，对齐 007 point.level/card.template/coupon.template 惯例）",
+    "积分抵扣/结算得积分/作废退积分链路沿用不动；不拆独立工单明细统计表、item_id 存 items_json 快照内；按 Owner 2026-12-13 拍板路线乙，允许给 service_orders 补可空 mileage 里程快照列（仅里程回看用，非项目引用列），项目其余表结构不拆列",
+    "边界：不做车型扩展字段、宠物品种字典与洗护套餐次数挂钩；不做预约排班(R2-③)、素材文案库(R2-④)、短信接通(R2-⑤)；不接在线支付、不多级分销；不动信息线 Fresns，两线无互推互通；小程序端本步不改；团购交易链路、企微 ISV、便民模块不动"
+  ],
+  "execution_status": "FAILED",
+  "approval_status": "none",
+  "attempt_id": "A03",
+  "created_at": "2026-12-13T12:24:43+08:00",
+  "updated_at": "2026-12-13T12:49:41+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "service_items",
+        "order_item_picker",
+        "snapshot_compat",
+        "history_review",
+        "permissions",
+        "boundary_respected"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 1,
+  "review_verdict": "REJECT",
+  "review_by": "内容复审01",
+  "review_at": "2026-12-13T12:43:33+08:00",
+  "depends_on": [
+    "GULI-GASLI-007"
+  ],
+  "weight": "heavy",
+  "prd_version": null,
+  "prd_hash": null,
+  "unit_id": null,
+  "parent_attempt": "A02"
+}

@@ -1,0 +1,47 @@
+{
+  "task_id": "GULI-LOCAL-010",
+  "project_id": "LOCAL",
+  "task_type": "content",
+  "title": "鸿源便利店门店自用版（帮门店卖农产品）",
+  "assigned_agent": "谷粒·执行01-MMX",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-010\\A02\\work\\LOCAL-PROMO.md"
+  ],
+  "input_hashes": {
+    "LOCAL-PROMO.md": "673556E48EFB4D54E292D922A7662DE7DB79F1E3C5E80B0DFC23CC8B02E52DDA"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory\\读取输入文件"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "价格未知写到店问价；不许写销量、保证好吃等承诺",
+    "paths": [
+      "D:\\guli\\projects\\guli-factory\\编造价格",
+      "D:\\guli\\projects\\guli-factory\\承诺销量"
+    ]
+  },
+  "acceptance_criteria": [
+    "除执行器自动附加的 task_id/attempt 外，顶层只允许 douyin/xiaohongshu/moments 三个键",
+    "受众是昌乐本地买菜的居民，不是门店老板；全篇不推销谷粒工具，也不出现谷粒字样",
+    "准确写出门店名、地址（百盛小区南 80 米路西）、电话、四项商品（方山苹果、惠和南瓜、洋葱、蜜薯），商品名一字不改",
+    "不得编造价格、折扣、销量或产地认证，价格写'到店问价'",
+    "口语化，能直接念出来或直接发朋友圈，不用书面语"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A02",
+  "created_at": "2026-11-25T16:57:44+08:00",
+  "updated_at": "2026-11-25T17:00:11+08:00",
+  "owner_agent": "qingchun",
+  "checks": [],
+  "review_required": 1,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": []
+}

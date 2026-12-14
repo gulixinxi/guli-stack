@@ -1,0 +1,56 @@
+{
+  "task_id": "GULI-LOCAL-003",
+  "project_id": "LOCAL",
+  "task_type": "content",
+  "title": "抖音竖屏口播脚本（15–45 秒）",
+  "assigned_agent": "谷粒·执行01-MMX",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-003\\A01\\work\\LOCAL-PROMO.md",
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-003\\A01\\work\\GULI-BUSINESS.md"
+  ],
+  "input_hashes": {
+    "LOCAL-PROMO.md": "D31789EB5DCD429F93F02962B313FE5FF8BE10FEED00FEF6B287391789AB7C8B",
+    "GULI-BUSINESS.md": "CAAA673AD858F7F94850FA72B8DFE9BD454613826E528C9C1B84C001633EDC71"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "以洗车/汽修门店为例，写 15–45 秒口播，全文不超过 110 字",
+    "三段结构：开场钩子、正文（做什么+适合谁）、到店指引",
+    "不承诺客流排名，价格只写到店咨询"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-11-25T16:10:50+08:00",
+  "updated_at": "2026-11-25T16:10:50+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "hook",
+        "body",
+        "cta",
+        "word_count"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "review_required": 0,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": []
+}

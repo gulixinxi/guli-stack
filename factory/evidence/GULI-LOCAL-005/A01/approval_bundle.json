@@ -1,0 +1,60 @@
+{
+  "task_id": "GULI-LOCAL-005",
+  "attempt_id": "A01",
+  "project_id": "LOCAL",
+  "title": "朋友圈九宫格文案 + 社群三句话",
+  "executor": "minimax-api",
+  "agent": "谷粒·执行01-MMX",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "九宫格每格不超过 25 字，整体不超过 200 字",
+    "社群三句话：干什么、适合谁、怎么来",
+    "不出现承诺词与自拟价格"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "grid",
+        "group_chat"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-005\\A01\\work\\result_from_executor.json",
+      "bytes": 701,
+      "sha256": "4601AF79DB7092200C3DA66056E52B7822B25BEA051472E23E204484DF85D865",
+      "declared_sha256": "4601af79db7092200c3da66056e52b7822b25bea051472e23e204484df85d865",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-005\\A01\\work\\raw_reply.txt",
+      "bytes": 604,
+      "sha256": "F9DFEFCFB9DA0148ED2C4A4D41ED41BA5D5CC32A915CCE1B105BD050EF65F991",
+      "declared_sha256": "f9dfefcfb9da0148ed2c4a4d41ed41ba5d5cc32a915cce1b105bd050ef65f991",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-005\\A01\\work\\prompt.txt",
+      "bytes": 4122,
+      "sha256": "B7AB80212EFE9F7FD9E259274F1C30E7CB5BF187DD68C1501568B7C780C25CFE",
+      "declared_sha256": "b7ab80212efe9f7fd9e259274f1c30e7cb5bf187dd68c1501568b7c780c25cfe",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": null,
+    "by": null,
+    "at": null
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:53:16+08:00",
+  "note": "工作台签收",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "b3cda8edf214747baf68b71cb97a75a3fd1df45a56246deb977a22cd4b7fb349"
+}

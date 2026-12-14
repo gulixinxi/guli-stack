@@ -1,0 +1,176 @@
+{
+  "schemaVersion": "1.0.0",
+  "projectRoot": "D:\\guli\\projects\\guli-factory",
+  "projectRootDigest": "3dda9010d968ebd15f4bedded9f5f4f65e07c2f5c3fbedbebeb49d275260119c",
+  "planRootRelative": ".",
+  "profile": "default",
+  "runtime": "claude_code",
+  "runIdentifierDigest": "6879154a25165f341fb7f96d63039d8ba7f94a191f726312b04a3e0ef159ca27",
+  "runKey": "f4cc415cf88c5fb5e5063d32",
+  "createdAt": "2026-12-13T03:35:27.766Z",
+  "updatedAt": "2026-12-13T09:55:06.448Z",
+  "attestation": {
+    "owner": "meta-conductor",
+    "reviewedAt": "2026-12-13T03:35:27.766Z",
+    "nonce": "7199bc9011a19a5fb1f7dcfa",
+    "snapshot": [
+      {
+        "file": "task_plan.md",
+        "state": "present",
+        "sha256": "f18cd24be150bfca02c7685543467a2234dd57ec79b6f37574583ea376c7eccf",
+        "size": 224
+      },
+      {
+        "file": "findings.md",
+        "state": "present",
+        "sha256": "bc8b3d36e52b459681e92710824276f7eaea32c5b22255bed48da2a6efeff3b0",
+        "size": 127
+      },
+      {
+        "file": "progress.md",
+        "state": "present",
+        "sha256": "7d0f9aa450cb6d7da16c8f6db47b1eb5f0c7a06834354a5c0dff7aae0d1419e6",
+        "size": 114
+      }
+    ],
+    "digest": "8a6ae415bda50da010664d63af2b6481f6874e882ea2945cca7f6a5ffdb606da"
+  },
+  "completionClaim": null,
+  "contextInjection": {
+    "mode": "pointer",
+    "digest": "bd49f1a630c15b35764f82130c55a420330efd23ac4fcfcdf8f0c5af59ebc105",
+    "at": "2026-12-13T09:55:06.448Z"
+  },
+  "stopGate": {
+    "blockedAttempts": 0,
+    "bounded": false
+  },
+  "ledger": {
+    "version": 1,
+    "events": [
+      {
+        "event": "init",
+        "at": "2026-12-13T03:35:27.766Z",
+        "created": [
+          "task_plan.md",
+          "findings.md",
+          "progress.md"
+        ],
+        "preserved": []
+      },
+      {
+        "event": "attest",
+        "at": "2026-12-13T03:35:27.766Z",
+        "mode": "new_files"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T03:35:27.789Z",
+        "mode": "full",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T03:41:55.770Z",
+        "mode": "pointer",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T03:52:01.335Z",
+        "mode": "full",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T03:52:18.909Z",
+        "mode": "pointer",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T04:12:24.749Z",
+        "mode": "full",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T04:12:42.319Z",
+        "mode": "pointer",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T04:52:48.577Z",
+        "mode": "full",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T04:53:06.541Z",
+        "mode": "pointer",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T05:53:12.040Z",
+        "mode": "full",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T05:53:30.016Z",
+        "mode": "pointer",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T06:53:35.696Z",
+        "mode": "full",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T06:53:53.574Z",
+        "mode": "pointer",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T07:53:59.274Z",
+        "mode": "full",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T07:54:17.033Z",
+        "mode": "pointer",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T08:54:22.963Z",
+        "mode": "full",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T08:54:40.834Z",
+        "mode": "pointer",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T09:54:47.486Z",
+        "mode": "full",
+        "digest": "bd49f1a630c1"
+      },
+      {
+        "event": "context_injection",
+        "at": "2026-12-13T09:55:06.448Z",
+        "mode": "pointer",
+        "digest": "bd49f1a630c1"
+      }
+    ]
+  }
+}

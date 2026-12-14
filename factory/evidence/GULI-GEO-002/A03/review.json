@@ -1,0 +1,51 @@
+{
+  "task_id": "GULI-GEO-002",
+  "attempt_id": "A03",
+  "reviewer": "GPT",
+  "reviewer_model": "gpt-6.1-terra",
+  "verdict": "REJECT",
+  "reasons": [
+    "不能核实“不部署、不解析域名、不碰服务器”：tree_change.json 只覆盖本地 docs、data、sites、scripts，且末次采集时间为 18:25:26；账本第 10 行显示首页在 18:25:34 再次修改并重登记。缺少覆盖最终变更及外部操作的独立证据，按派单的证据不足规则处理。"
+  ],
+  "checked": [
+    "2026-12-13 18:29:51 +08:00，Get-FileHash：A03/out/index.html 28487 bytes、949 行、F242E9FA83B20EDC53BAC56FC99118F62C93914C5ACB5652D3B24BCB9222B971；robots.txt 66 bytes、4 行、ED3EFE290CCCEC138AF6814C73D75C9A773FAE5AD168DD08D24B53420D6836D2；sitemap.xml 164 bytes、6 行、3D7BB3F3D2E7FB9B44044271F719D7C44EEAC8C726CB459C3C2D70043B47D01D；llms.txt 1960 bytes、40 行、622AD86FEF5DD1861C5B6466A7FF62AE71303748B7E29AAFDB157D430BD8ACD5；均与派单及对应 sites/guliinfo 文件一致。",
+    "独立解析：3 个服务卡、8 个 FAQ，Organization 和 FAQPage 两段 JSON-LD 可解析，FAQPage 含 8 问；标题与正文含 guliinfo.com，sitemap.xml 可解析；静态检查未发现图片、外部字体或外部样式引用。",
+    "与 A02 差异：index.html 第 6 行已改为建设中、待上线；第 669、895 行不再断言主体没有任何对外承接服务。A02 两项具体事实问题已改，外部操作证据在 A02 已标 NOT_RUN，本次仍未补齐，故仍为 REJECT。"
+  ],
+  "raw_reply": "{\"verdict\":\"REJECT\",\"reasons\":[\"不能核实“不部署、不解析域名、不碰服务器”：tree_change.json 只覆盖本地 docs、data、sites、scripts，且末次采集时间为 18:25:26；账本第 10 行显示首页在 18:25:34 再次修改并重登记。缺少覆盖最终变更及外部操作的独立证据，按派单的证据不足规则处理。\"],\"checked\":[\"2026-12-13 18:29:51 +08:00，Get-FileHash：A03/out/index.html 28487 bytes、949 行、F242E9FA83B20EDC53BAC56FC99118F62C93914C5ACB5652D3B24BCB9222B971；robots.txt 66 bytes、4 行、ED3EFE290CCCEC138AF6814C73D75C9A773FAE5AD168DD08D24B53420D6836D2；sitemap.xml 164 bytes、6 行、3D7BB3F3D2E7FB9B44044271F719D7C44EEAC8C726CB459C3C2D70043B47D01D；llms.txt 1960 bytes、40 行、622AD86FEF5DD1861C5B6466A7FF62AE71303748B7E29AAFDB157D430BD8ACD5；均与派单及对应 sites/guliinfo 文件一致。\",\"独立解析：3 个服务卡、8 个 FAQ，Organization 和 FAQPage 两段 JSON-LD 可解析，FAQPage 含 8 问；标题与正文含 guliinfo.com，sitemap.xml 可解析；静态检查未发现图片、外部字体或外部样式引用。\",\"与 A02 差异：index.html 第 6 行已改为建设中、待上线；第 669、895 行不再断言主体没有任何对外承接服务。A02 两项具体事实问题已改，外部操作证据在 A02 已标 NOT_RUN，本次仍未补齐，故仍为 REJECT。\"]}",
+  "sent_at": "2026-12-13T18:29:32+08:00",
+  "reply_at": "2026-12-13T18:30:41+08:00",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "20eeb77e903bc052",
+  "prompt_sha256": "EE565CD74DDAE75ED21CE37B30663D15E6FF0A04618D55C1AC6C237B48E0272B",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-002\\A03\\out\\index.html",
+      "name": "index.html",
+      "bytes": 28487,
+      "sha256": "F242E9FA83B20EDC53BAC56FC99118F62C93914C5ACB5652D3B24BCB9222B971",
+      "mtime": "2026-12-13T18:25:34+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-002\\A03\\out\\robots.txt",
+      "name": "robots.txt",
+      "bytes": 66,
+      "sha256": "ED3EFE290CCCEC138AF6814C73D75C9A773FAE5AD168DD08D24B53420D6836D2",
+      "mtime": "2026-12-13T18:25:16+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-002\\A03\\out\\sitemap.xml",
+      "name": "sitemap.xml",
+      "bytes": 164,
+      "sha256": "3D7BB3F3D2E7FB9B44044271F719D7C44EEAC8C726CB459C3C2D70043B47D01D",
+      "mtime": "2026-12-13T18:25:16+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-002\\A03\\out\\llms.txt",
+      "name": "llms.txt",
+      "bytes": 1960,
+      "sha256": "622AD86FEF5DD1861C5B6466A7FF62AE71303748B7E29AAFDB157D430BD8ACD5",
+      "mtime": "2026-12-13T18:25:34+08:00"
+    }
+  ]
+}

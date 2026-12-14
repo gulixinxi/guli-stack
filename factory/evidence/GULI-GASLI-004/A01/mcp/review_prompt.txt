@@ -1,0 +1,773 @@
+【本机直连复审】GULI-GASLI-004 / A01
+你只做复审：不执行任务、不改写产物、不调用其他工具。你无法访问文件系统，判定只依据下面内联的原文。
+
+原始目标：R1-③ 行业字典与模板配置化落地
+验收标准：
+- 新增 biz_types 表(code unique/name/icon/profile_kind/fields_json/reminders_json/items_json/default_features_json/sort/status) 与 profile_extra 表(tenant_id/store_id/customer_id/profile_kind/extra_json)，迁移可回滚
+- 种子首批 6 编码 repair/wash/fine/pet/hair/market 入字典、编码兼容；profile_kind 映射 vehicle/vehicle/vehicle/pet/generic/generic，模板 JSON 本步只立骨架占位
+- StoreController 合法枚举与标签改读 biz_types active 字典，不再硬编码数组；门店只能选字典内业态，非法回落 market；批量导入未指定业态回落 market
+- 字典维护动作归 operator，门店只读选用；建档按 reminders_json 带出默认提醒规则，已存在规则不自动回灌
+- 既有 vehicles/pets 专属字段保留不重构；车型/宠物扩展字段、品种字典、驱虫美容提醒内容留 R1-④；PC 前端混排渲染清理留 R1-⑤
+- 不接短信/企微真实触达；不动信息线 Fresns；两线无内容互推、无账号互通；本步不做会员端 uni-app 业态渲染
+明确不做的事：（按验收标准边界）
+
+事实源（原文内联，逐字核对用）：
+--- R1-03-行业字典模板-设计稿.md ｜ 7586 字节 ｜ sha256 810CAEAFBB7D6F77F277E9B3D7C82E8A064F587EDB100EDE620E529D2536E262 ---
+# R1-③ 行业字典与模板配置化 · 设计稿（定案）
+
+> 项目：GULI-GASLI（经营线 / gasli-server）｜基线 `1da5e70`（main，R1-① 已签收）
+> 状态：**定案已签收（2026-12-12 Owner「按推荐默认来」确认），待建单执行**。代码尚未改动、未动线上配置。
+> 性质：**新表 + 业态配置重构，属高风险**（涉及迁移与档案结构）。按工厂规则走完整闸门。
+> 依据清单：`docs/handover/店掌柜-汽修宠物模板-功能清单与二期顺序.md` §九「行业模板配置化（本期改造核心）」、§十 R1 第三条。
+> 上游依赖：GULI-GASLI-002（角色权限分层，已签收）；本步是 R1-④ 字段补齐、R1-⑤ 业态渲染的基础。
+
+## 一、要解决什么
+
+现状车辆、宠物字段和文案**写死在 `vehicles`/`pets` 表与前端页面里**，业态枚举与标签写死在控制器；新增一个行业就要改主表结构、改控制器枚举、改前端判断。
+
+本步目标：把「行业」抽成可配置的字典与模板——行业编码、名称、档案类型、默认字段集、默认提醒项、默认项目模板、默认功能开关收口到字典表；档案可选扩展属性走通用扩展存储，新车/宠物之外的行业不再改主表结构。字段明细补齐（车型扩展、宠物扩展、品种字典）属 R1-④，本步先立字典骨架与扩展机制。
+
+## 二、现状盘点（证据：基线 1da5e70）
+
+### 2.1 业态枚举写死
+
+- `StoreController::index` 第 33 行：`$bizLabels = ['repair'=>'汽修','wash'=>'洗车','fine'=>'精修','pet'=>'宠物','hair'=>'理发','market'=>'社区超市']`。
+- `StoreController::store` 第 71 行：合法枚举 `['repair','wash','fine','pet','hair','market']`，非法回落 `market`；`import` 批量导入一律写 `market`。
+- 无字典表，新增业态要改控制器两处数组。
+
+### 2.2 档案两套主表并列
+
+| 表 | 专属字段 | 适用业态 |
+|---|---|---|
+| `vehicles` | `plate_no`、`brand`、`model`、`mileage`、`last_service_at`、`inspect_due`、`insure_due` | repair / wash / fine（车辆类） |
+| `pets` | `name`、`breed`、`birthday`、`vaccine_due`、`wash_due`、`remark` | pet（宠物类） |
+
+- 两表都挂 `tenant_id / store_id / customer_id`；其余行业（hair/market 等）无对应档案表。
+- 可选扩展字段（车辆：排量/发动机/颜色/购车年份；宠物：性别/体重/绝育/驱虫日期/体型）现缺，且无通用扩展位。
+
+### 2.3 提醒规则未按行业带出
+
+- `reminder_rules`：`biz_type` 取值 `maintain / inspect / insure / card`，含 `advance_days`、`channel`、`enabled`。
+- 建档时**不按业态模板写入默认提醒规则**；规则靠手工或演示种子。
+
+### 2.4 前端业态混排
+
+- PC `members/index.blade.php` 同时渲染车辆与宠物卡片，标题/区块存在「我的车与宠物」混排写死，未按门店 `biz_type` 只显示对应档案卡片（R1-⑤ 前端渲染承接，本步先在字典层给出 `profile_kind` 依据）。
+
+## 三、方案（口径拍板后细化）
+
+### 3.1 新增表：`biz_types`（行业字典，平台维护）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | id | |
+| `code` | string(20) unique | `repair / wash / fine / pet / hair / market …` |
+| `name` | string(40) | 展示名 |
+| `icon` | string(40) nullable | 图标标识（本期可留空） |
+| `profile_kind` | string(20) | `vehicle` 车辆档案 / `pet` 宠物档案 / `generic` 通用档案，决定走哪套档案视图 |
+| `fields_json` | text nullable | 默认档案字段集：字段键、标签、类型(text/date/select/number)、是否必填、选项列表 |
+| `reminders_json` | text nullable | 默认提醒项：提醒 `biz_type` 标签、提前天数、默认渠道 |
+| `items_json` | text nullable | 默认服务项目模板初稿（项目名/排序；定价目录留 R2） |
+| `default_features_json` | text nullable | 建档默认功能开关（如 `{\"card\":0}`） |
+| `sort` | integer default 0 | 展示排序 |
+| `status` | string(10) default `active` | `active / off` |
+| `timestamps` | | |
+
+### 3.2 档案可选扩展属性（不改主表加列）
+
+**推荐口径**：新增通用扩展存储 `profile_extra`：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | id | |
+| `tenant_id` | foreignId index | |
+| `store_id` | foreignId index | |
+| `customer_id` | foreignId index | |
+| `profile_kind` | string(20) | 与字典 `profile_kind` 对齐 |
+| `extra_json` | text nullable | 行业可选属性键值对（车型扩展、宠物扩展等） |
+| `timestamps` | | |
+
+- 既有专属字段（车牌、年检、疫苗等）仍留在 `vehicles`/`pets`；行业特有可选属性进 `extra_json`，新行业无需 ALTER 主表。
+- 备选：直接在 `vehicles`/`pets` 加 `extra_json` 列。**推荐独立扩展表**，避免车辆表背负宠物/行业字段。
+
+### 3.3 提醒规则按模板带出
+
+- 门店建档或切换业态时，按 `biz_types.reminders_json` 写入该门店/租户的 `reminder_rules` 默认行；已存在的规则不自动回灌，提供一次「按模板补齐」的手工动作（本步可先只在建档时带出）。
+
+### 3.4 枚举收口
+
+- 控制器合法枚举与标签改读 `biz_types` 字典（active 状态）；控制器不再硬编码数组。
+- 门店只能从字典里选业态，不能自造编码；字典本身由平台 operator 维护。
+
+## 四、定案（2026-12-12 Owner「按推荐默认来」确认）
+
+1. **首批行业范围**：现有 6 个编码**全部入字典**——`repair / wash / fine / pet / hair / market`，编码保留兼容；后续新行业由平台在字典增补。
+2. **扩展属性存储**：采用独立 `profile_extra` 表（`extra_json`），不在车辆/宠物主表背附加行业字段。
+3. **与 R1-④ 的分界**：本步只立字典骨架、档案类型与扩展机制；车型扩展字段、宠物扩展字段、品种字典、驱虫/美容提醒的**具体内容**放 R1-④ 落地。
+4. **批量导入默认业态**：未指定业态时回落 `market`（通用），不强制选行业模板；门店建档后可在字典可选范围内改业态。
+
+## 五、工程改动面（拍板后据此建单）
+
+- **迁移**：建 `biz_types`、`profile_extra`；种子写入首批行业字典（含现有 6 个编码的默认档案类型与空模板）。
+- **读取收口**：行业字典读取辅助（服务类或模型常量映射），`StoreController` 枚举/标签改读字典。
+- **控制器**：建档/导入/业态选择读字典；档案写入按 `profile_kind` 落对应主表 + `profile_extra`。
+- **视图**：门店业态下拉来自字典；档案区块按 `profile_kind` 出入口（混排文案清理留 R1-⑤）。
+- **路由/权限**：字典维护动作归 operator；门店只读选用。
+
+## 六、本期不做（边界）
+
+- 不重构、不迁移既有 `vehicles`/`pets` 历史数据结构；专属字段保留。
+- 不做服务项目定价目录、历史里程曲线/连贯回看（属 R2）。
+- 不接通短信/企微真实触达；提醒仍只登记日志与订阅消息占位。
+- 不改信息线 Fresns；两线无内容互推、无账号互通。
+- 不在本步实现会员端 uni-app 业态渲染（R1-⑤ 承接，本期先 PC 后台）。
+
+## 七、依赖与顺序
+
+- 上游：GULI-GASLI-002（已签收）。
+- 下游：R1-④ 汽修/宠物字段与提醒补齐（填字典 `fields_json`/品种字典/提醒项）；R1-⑤ 前端按业态渲染（按 `profile_kind` 出卡片）。
+- 与 R1-② 互不依赖，可并行排期。
+
+
+--- 店掌柜-汽修宠物模板-功能清单与二期顺序.md ｜ 9610 字节 ｜ sha256 E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81 ---
+# 店掌柜 · 汽修/宠物模板功能清单与二期顺序
+
+> 状态：只读评估后落档（2026-12-12）。本文只做现状核对与排期，未改业务代码、未动线上配置。
+> 模式定案：系统商，多租户 SaaS，一套系统服务多家纯线下门店，门店轻维护；不做个人团长。
+> 收费：按店月付起步、年付优惠档，不买断；基础店费 + 席位加价；**团购模块单独做增值包**；短信条数、营销素材为其他增值包。
+> 首批行业：**汽修（含洗车、精修）、宠物**。
+
+## 一、现状核对依据
+
+- 后端：`D:\guli\projects\gasli-server\gasli-server\`（Laravel）
+- 前端：`D:\guli\projects\gasli-server\mp-member\`（uni-app Vue3）
+- 核心迁移：
+  - `2026_11_19_000001_create_core_tables.php`：租户、门店、账号、会员、车辆、工单、卡、券、提醒、活动等底座表
+  - `2026_11_19_000002_add_features_to_stores.php`：门店功能开关 `features`
+  - `2026_11_26_000001_create_member_app_tables.php`：会员端登录凭据、宠物档案、预约、服务包
+  - `2026_11_26_000004/000005`：积分表、积分兑换规则
+  - `2026_11_28_100001_group_buy_core.php`：团购一套表（增值包，本期冻结）
+
+图例：✅ 已有　🟡 占位/半成品　⬜ 待建
+
+## 二、底座（多租户与账号）
+
+| 能力 | 状态 | 表 / 接口 / 说明 |
+|---|---|---|
+| 租户 | ✅ | `tenants`：`plan`（basic/standard/flagship）、`status` |
+| 门店 | ✅ | `stores`：`name`、`code`（一店一码）、`biz_type`、`address`、`phone`、`pay_mch_id`（门店商户号预留）、`features`（功能开关 JSON） |
+| 门店员工账号 | ✅ | `users`：`role`（owner 店主 / mgr 店长 / staff 店员 / farmer / buyer），`api_tokens` 登录凭据 |
+| 数据域隔离 | ✅ | 业务表带 `tenant_id`（租户）+ `store_id`（门店）；`staff` 只见本人名下客户（`owner_user_id`） |
+| 平台运营方角色 | ⬜ | 现有 `users` 角色体系里没有平台管理员/审核/财务角色 |
+| 席位计数与套餐开通 | ⬜ | 无按员工席位数统计、无套餐开通/到期台账（收费要用到） |
+
+## 三、会员档案（通用，两行业共用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 客户档案 | ✅ | `customers`：称呼、手机、`level`（high/potential/sleep/lost/new）、`tags`、`source`、`last_visit_at`、归属店员、`openid`、`phone_hash`（脱敏） |
+| 会员端登录 | ✅ | `member_tokens`，与门店后台 token 完全分开，带过期校验 |
+| 等级/标签规则 | 🟡 | 字段已有，分级规则、标签字典未配置 |
+| 会员自助编辑档案 | ⬜ | 现档案由门店后台建档，会员端只读 |
+
+## 四、汽修模板（repair 维修 / wash 洗车 / fine 精修）
+
+### 4.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 车辆档案 | ✅ | `vehicles`：`plate_no`（车牌）、`brand`/`model`（品牌车型）、`mileage`（里程）、`last_service_at`（上次到店）、`inspect_due`（年检到期）、`insure_due`（保险到期） |
+| 到店工单 | ✅ | `service_orders`：`vehicle_id`、`items_json`（项目明细 JSON）、`amount`、`status`（draft 草稿 / done 完成 / void 作废）、`created_by` |
+| 到期提醒规则 | ✅ | `reminder_rules`：`maintain` 保养、`inspect` 年检、`insure` 保险；含 `advance_days`（提前天数）、`channel`（subscribe 订阅消息 / sms 短信 / manual 手动） |
+| 到期清单 | ✅ | 会员端 `dueList`：车年检、保险 60 天内到期项 |
+| 业态文案 | ✅ | 前端映射：repair 汽车维修、wash 洗车养护、fine 精修 |
+
+### 4.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 行业项目字典 | ⬜ | 工单 `items_json` 是自由文本，没有保养/维修/钣喷/美容/洗车的项目模板与定价目录 |
+| 车型扩展字段 | ⬜ | 缺排量、发动机、颜色、购车年份等可选属性 |
+| 洗车/精修/维修区分模板 | 🟡 | 三个 `biz_type` 已区分，但项目、提醒、卡种模板未分别带出 |
+| 历史回看 | 🟡 | 有工单流水，但无里程曲线、上次项目/用料的连贯回看 |
+| 多车管理 | ✅ | 一个客户可挂多辆车（`vehicles.customer_id`），未做数量限制 |
+
+## 五、宠物模板（pet）
+
+### 5.1 已有
+
+| 能力 | 状态 | 表 / 字段 |
+|---|---|---|
+| 宠物档案 | ✅ | `pets`：`name`、`breed`（品种）、`birthday`（生日）、`vaccine_due`（疫苗到期）、`wash_due`（洗澡/美容套餐到期）、`remark` |
+| 到期提醒 | ✅ | 疫苗到期、套餐到期进入会员端 60 天清单 |
+
+### 5.2 缺口（🟡/⬜）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 宠物扩展字段 | ⬜ | 缺性别、体重、绝育、驱虫日期、宠物体型等 |
+| 驱虫/美容提醒 | ⬜ | 现仅疫苗、套餐两项；驱虫提醒、美容洗护次数未纳入 |
+| 品种字典 | ⬜ | `breed` 自由填写，无品种字典与常用品种下拉 |
+| 套餐次数挂钩 | 🟡 | 次卡走通用 `cards`，宠物专属洗护套餐次数未与档案绑定 |
+| 前端混排文案 | 🟡 | 页面标题写死"我的车与宠物"，需按业态只显示对应卡片 |
+
+## 六、卡券、储值、积分（通用）
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 次卡/储值卡 | ✅ | `cards`：`type`（times 次卡 / balance 储值）、`total_times`/`used_times`、`balance`、`expire_at`、`status`；有卡流水台账 |
+| 优惠券 | ✅ | `coupons`：`template_name`、`face_value`、`status`（issued/used/expired）、`expire_at` |
+| 积分 | ✅ | 积分表 + 兑换规则表；`MemberPointService` |
+| 门店端配卡/发券 | 🟡 | Web 后台有 `CardsController`、`CouponController`，模板与规则配置待补齐 |
+| 营销素材/文案库 | ⬜ | `campaigns` 有活动名/受众/渠道/计划时间/状态，但无素材内容模板、文案库 |
+
+## 七、预约与消息触达
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 到店预约 | ✅ | `member_appointments`：手机、车牌/宠物名、期望日期、时段（上午/下午/全天）、项目备注、状态、店员备注；线上只登记、门店回电确认、不收款 |
+| 订阅消息推送 | ✅ | `MemberPushService`：模板 id、授权回报、频控、发送日志；`reminder_logs` 去重 |
+| 短信通道 | 🟡 | `SmsCodeService` 有 provider 抽象；`SMS_DRIVER=none` 时 503，营销/提醒短信未接通 |
+| 企业微信对接 | 🟡 | 仅有 `WeComBotController`（机器人回调）、`WeComKfController`（企微客服）；**未做 ISV 第三方授权流程**（`suite_id` 应用编号、`suite_ticket` 票据、`permanent_code` 永久授权码、可见范围同步） |
+| 预约排班/时段容量 | ⬜ | 无门店排班、时段可约数量控制 |
+
+## 八、团购（增值包，本期冻结占位）
+
+- 表骨架：`group_products`、`group_campaigns`、`group_orders`、`group_payments`、`group_refunds`、`group_settlements`、`group_store_activities`。
+- 现状：下单为 demo 支付（直接记已付，`out_trade_no`/`transaction_id` 为空）；退款写流水非原路真退；无支付回调、退款审核、对账分账打款。
+- 定性：团购作为**单独增值包**，真实交易链路等公司主体、商户号、资质到位后再接，本期不改。
+
+## 九、待建：行业模板配置化（本期改造核心）
+
+现状问题：车辆、宠物字段和文案写死在 `vehicles`/`pets` 表与前端页面里，新增行业要改代码。改造方向：
+
+1. **行业字典表**：`biz_type` 编码、行业名、图标、默认档案字段集、默认提醒项、默认项目模板、默认 `features`、排序。
+2. **档案属性可扩展**：通用扩展属性（JSON 或扩展表），新车/宠物之外的行业不用改主表结构。
+3. **前端按业态渲染**：根据门店 `biz_type` 渲染对应档案卡片与提醒项，去掉"车与宠物"写死文案。
+4. **提醒规则按模板带出**：新门店建档时，按行业模板写入默认提前天数与渠道。
+
+## 十、二期迭代顺序建议
+
+### R1 基础通用层（先把地基和两行业补齐）
+- 平台运营方角色与权限；
+- 席位数统计、套餐开通/到期台账（支撑月付/年付计费）；
+- 行业字典与模板配置化（第九节 1–4）；
+- 汽修：车辆扩展字段、工单项目字典初稿；
+- 宠物：扩展字段、驱虫/美容提醒项、品种字典；
+- 前端业态文案泛化，档案卡片按行业渲染。
+
+### R2 门店经营层
+- 门店端卡/券/积分模板配置；
+- 工单项目模板与定价目录、历史回看；
+- 预约排班与时段容量；
+- 营销素材/文案库；
+- 短信通道接通（driver 从 none 切换到真实服务商）。
+
+### R3 增值包与对外接入
+- 团购增值包：真实支付回调、退款审核原路退、对账分账打款；
+- 企微 ISV 第三方应用：扫码授权安装、通讯录同步、应用上架（需公司主体 + 商户号）；
+- 便民信息模块（常用电话/服务网点/本地新闻）——归属经营线还是信息线待拍板。
+
+## 十一、待拍板事项
+
+1. 基础版含几个店员席位（建议 2–3 席，超出加价）；
+2. 月费/年费/团购增值包具体金额（需先核算服务器分摊、企微接口许可费、短信、运维成本再加毛利）；
+3. 首批目标门店是否已在用企业微信（决定先走企微入口还是自有小程序/H5）；
+4. 便民信息模块归属哪条线；
+5. 团购增值包的功能边界（门店自用卖次卡套餐，还是平台统一运营）。
+
+
+交付物（原文内联）：
+--- 2026_12_13_000001_create_biz_dict_tables.php ｜ 5251 字节 ｜ sha256 E6187B54BC0291485F6D3A53BCC0C97D63B631F4F38273F79F0803403311932D ---
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * R1-③ 行业字典 + 档案通用扩展存储。
+ *
+ * - biz_types：平台维护的行业字典。编码/名称/档案类型(vehicle/pet/generic)/默认字段集/
+ *   默认提醒项/默认项目模板/默认功能开关收口到字典；控制器枚举与标签改读此表，不再硬编码数组。
+ * - profile_extra：档案可选扩展属性通用存储（extra_json 键值对）；车辆/宠物既有专属字段仍留
+ *   vehicles/pets 主表，新行业无需 ALTER 主表。车型/宠物扩展字段明细、品种字典留 R1-④。
+ * - 本步模板 JSON 只立骨架占位；提醒类别明细在 R1-④ 补齐。
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('biz_types', function (Blueprint $t) {
+            $t->id();
+            $t->string('code', 20)->unique();            // repair/wash/fine/pet/hair/market …
+            $t->string('name', 40);                        // 展示名
+            $t->string('icon', 40)->nullable();           // 图标标识，本期留空
+            $t->string('profile_kind', 20);                // vehicle / pet / generic
+            $t->text('fields_json')->nullable();           // 默认档案字段集骨架
+            $t->text('reminders_json')->nullable();        // 默认提醒项骨架
+            $t->text('items_json')->nullable();           // 默认服务项目模板初稿骨架
+            $t->text('default_features_json')->nullable();// 建档默认功能开关
+            $t->integer('sort')->default(0);
+            $t->string('status', 10)->default('active');  // active / off
+            $t->timestamps();
+        });
+
+        Schema::create('profile_extra', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('tenant_id')->index();
+            $t->foreignId('store_id')->nullable()->index();
+            $t->foreignId('customer_id')->index();
+            $t->string('profile_kind', 20);                // 与字典 profile_kind 对齐
+            $t->text('extra_json')->nullable();            // 行业可选属性键值对
+            $t->timestamps();
+        });
+
+        // 首批 6 个现有编码全部入字典，编码保留兼容；模板 JSON 本步只立骨架占位。
+        $bizTypes = [
+            [
+                'code' => 'repair', 'name' => '汽修', 'profile_kind' => 'vehicle', 'sort' => 1,
+                'reminders' => [
+                    ['type' => 'maintain', 'label' => '保养提醒', 'advance_days' => '7', 'channel' => 'subscribe'],
+                    ['type' => 'inspect', 'label' => '年检提醒', 'advance_days' => '45,30,7', 'channel' => 'subscribe+sms'],
+                    ['type' => 'insure', 'label' => '保险提醒', 'advance_days' => '60,30,7', 'channel' => 'subscribe+sms'],
+                ],
+            ],
+            [
+                'code' => 'wash', 'name' => '洗车', 'profile_kind' => 'vehicle', 'sort' => 2,
+                'reminders' => [
+                    ['type' => 'maintain', 'label' => '护理提醒', 'advance_days' => '30', 'channel' => 'subscribe'],
+                ],
+            ],
+            [
+                'code' => 'fine', 'name' => '精修', 'profile_kind' => 'vehicle', 'sort' => 3,
+                'reminders' => [
+                    ['type' => 'maintain', 'label' => '保养提醒', 'advance_days' => '7', 'channel' => 'subscribe'],
+                ],
+            ],
+            [
+                'code' => 'pet', 'name' => '宠物', 'profile_kind' => 'pet', 'sort' => 4,
+                'reminders' => [
+                    ['type' => 'vaccine', 'label' => '疫苗提醒', 'advance_days' => '30', 'channel' => 'subscribe'],
+                    ['type' => 'wash', 'label' => '美容提醒', 'advance_days' => '30', 'channel' => 'subscribe'],
+                ],
+            ],
+            [
+                'code' => 'hair', 'name' => '理发', 'profile_kind' => 'generic', 'sort' => 5,
+                'reminders' => [],
+            ],
+            [
+                'code' => 'market', 'name' => '社区超市', 'profile_kind' => 'generic', 'sort' => 6,
+                'reminders' => [],
+            ],
+        ];
+
+        foreach ($bizTypes as $b) {
+            DB::table('biz_types')->insertOrIgnore([
+                'code' => $b['code'],
+                'name' => $b['name'],
+                'icon' => null,
+                'profile_kind' => $b['profile_kind'],
+                'fields_json' => json_encode([], JSON_UNESCAPED_UNICODE),
+                'reminders_json' => json_encode($b['reminders'], JSON_UNESCAPED_UNICODE),
+                'items_json' => json_encode([], JSON_UNESCAPED_UNICODE),
+                'default_features_json' => json_encode(['card' => 0], JSON_UNESCAPED_UNICODE),
+                'sort' => $b['sort'],
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('profile_extra');
+        Schema::dropIfExists('biz_types');
+    }
+};
+
+
+--- BizTypeService.php ｜ 2794 字节 ｜ sha256 6A0019F633E672E81047636D6A7B153149F8BE6C64667A1D9E1D01F06B5F0504 ---
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 行业字典收口（R1-③）。
+ *
+ * - 合法业态与展示名统一读 biz_types（status=active），控制器不再硬编码枚举/标签数组。
+ * - 门店只能选字典内业态；传入未知编码回落 market（通用）。
+ * - 字典本身由平台 operator 维护，本服务只做读取与解析，不写字典。
+ */
+class BizTypeService
+{
+    /** 非法/缺失业态回落的通用编码 */
+    const FALLBACK = 'market';
+
+    /** 平台可见的活跃行业字典（按排序） */
+    public function allActive()
+    {
+        return DB::table('biz_types')
+            ->where('status', 'active')
+            ->orderBy('sort')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /** 取字典行；不存在返回 null */
+    public function row(string $code): ?object
+    {
+        return DB::table('biz_types')->where('code', $code)->where('status', 'active')->first();
+    }
+
+    /** 合法编码列表 */
+    public function codes(): array
+    {
+        return $this->allActive()->pluck('code')->all();
+    }
+
+    /** code => name 标签映射，供下拉与徽标渲染 */
+    public function labels(): array
+    {
+        return $this->allActive()->pluck('name', 'code')->all();
+    }
+
+    /** 是否字典内合法业态 */
+    public function isValid(string $code): bool
+    {
+        return $this->row($code) !== null;
+    }
+
+    /** 合法编码原样返回；非法回落 market */
+    public function resolve(string $code): string
+    {
+        return $this->isValid($code) ? $code : self::FALLBACK;
+    }
+
+    /** 档案类型 vehicle/pet/generic；未知回落 generic */
+    public function profileKind(string $code): string
+    {
+        $row = $this->row($code);
+        $kind = $row->profile_kind ?? 'generic';
+
+        return in_array($kind, ['vehicle', 'pet', 'generic'], true) ? $kind : 'generic';
+    }
+
+    /** 字典行内 JSON 字段解码为数组（容错） */
+    private function decode(?string $json, array $fallback = []): array
+    {
+        if ($json === null || $json === '') {
+            return $fallback;
+        }
+        $decoded = json_decode($json, true);
+
+        return is_array($decoded) ? $decoded : $fallback;
+    }
+
+    /** 业态默认提醒项（reminders_json）：[{type,label,advance_days,channel}] */
+    public function reminders(string $code): array
+    {
+        $row = $this->row($code);
+
+        return $row ? $this->decode($row->reminders_json, []) : [];
+    }
+
+    /** 建档默认功能开关（default_features_json） */
+    public function defaultFeatures(string $code): array
+    {
+        $row = $this->row($code);
+
+        return $row ? $this->decode($row->default_features_json, ['card' => 0]) : ['card' => 0];
+    }
+}
+
+
+--- StoreController.php ｜ 10916 字节 ｜ sha256 36A58DB24B4F633E57DE4ACB52A9FD6E2911435A04F1A18ADA5C167CB734B8DB ---
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Services\BizTypeService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 门店设置（PC 后台）
+ * 功能开关按店开：洗车店默认开次卡储值，汽修/精修默认关，可在本页手改。
+ * 只有老板能改；店长/店员只读（能看到本店配置，不能动）。
+ */
+class StoreController extends Controller
+{
+    public function index(Request $request, BizTypeService $biz)
+    {
+        $user = $request->attributes->get('user');
+        $tenantId = (int) $user->tenant_id;
+
+        $query = DB::table('stores');
+        if (!$user->isOperator()) {
+            // 门店角色：只看本店；平台运营跨租户看全部
+            $query->where('tenant_id', $tenantId)->where('id', $user->store_id);
+        }
+
+        $stores = $query->orderBy('id')->get();
+
+        foreach ($stores as $s) {
+            $s->features_arr = json_decode($s->features ?? '{}', true) ?: [];
+        }
+
+        // 业态标签读字典（active），不再硬编码数组
+        $bizLabels = $biz->labels();
+
+        return view('stores.index', compact('user', 'stores', 'bizLabels'));
+    }
+
+    /**
+     * 新增门店（团购要用的社区超市主要走这个入口，也可用批量导入）
+     */
+    public function store(Request $request, BizTypeService $biz)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可新增门店');
+        }
+        $tenantId = $user->tenant_id ?: (int) DB::table('tenants')->value('id');
+
+        $name = trim((string) $request->input('name'));
+        $code = strtolower(trim((string) $request->input('code')));
+        if ($name === '' || $code === '') {
+            return back()->with('flash', ['ok' => false, 'msg' => '门店名和门店码都要填']);
+        }
+        if (!preg_match('/^[a-z0-9_-]{2,20}$/', $code)) {
+            return back()->with('flash', ['ok' => false, 'msg' => '门店码只能用字母数字，2-20 位']);
+        }
+        if (DB::table('stores')->where('code', $code)->exists()) {
+            return back()->with('flash', ['ok' => false, 'msg' => '门店码 '.$code.' 已被占用']);
+        }
+
+        // 一小区只授权一家，新增时就要拦，不能等到改设置才发现
+        $community = trim((string) $request->input('community_name'));
+        if ($community !== '') {
+            $dup = DB::table('stores')->where('tenant_id', $tenantId)->where('community_name', $community)->first();
+            if ($dup) {
+                return back()->with('flash', ['ok' => false, 'msg' => '小区「'.$community.'」已经归「'.$dup->name.'」了，一个小区只能有一家']);
+            }
+        }
+
+        // 业态只能选字典内编码；非法回落 market（通用）
+        $bizCode = $biz->resolve((string) $request->input('biz_type', 'market'));
+
+        $id = DB::table('stores')->insertGetId([
+            'tenant_id' => $tenantId,
+            'name' => mb_substr($name, 0, 60),
+            'code' => $code,
+            'biz_type' => $bizCode,
+            'address' => mb_substr(trim((string) $request->input('address')), 0, 120) ?: null,
+            'phone' => mb_substr(trim((string) $request->input('phone')), 0, 20) ?: null,
+            'community_name' => $community !== '' ? mb_substr($community, 0, 60) : null,
+            'commission_rate' => max(0, min(30, (float) $request->input('commission_rate', 5))),
+            'group_on' => $request->boolean('group_on') ? 1 : 0,
+            'features' => json_encode($biz->defaultFeatures($bizCode), JSON_UNESCAPED_UNICODE),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // 按业态模板带出默认提醒规则；租户已存在的同类规则不自动回灌
+        $this->seedReminderRules($tenantId, $biz, $bizCode);
+
+        $this->log($tenantId, (int) $user->id, 'store.create', 'store:'.$id.' | '.$name.' | '.$bizCode);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已新增门店：'.$name.'（门店码 '.$code.'）']);
+    }
+
+    /**
+     * 批量粘贴导入：一行一家，格式 门店名,小区名,电话,推广费率
+     */
+    public function import(Request $request, BizTypeService $biz)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可批量导入');
+        }
+        $tenantId = $user->tenant_id ?: (int) DB::table('tenants')->value('id');
+
+        $text = (string) $request->input('rows', '');
+        $lines = preg_split('/\r\n|\r|\n/', $text);
+        $ok = 0;
+        $skip = [];
+        $used = DB::table('stores')->pluck('code')->map(fn ($c) => strtolower((string) $c))->all();
+
+        foreach ($lines as $ln => $line) {
+            $line = trim($line);
+            if ($line === '' || mb_strpos($line, '门店名') === 0) {
+                continue;
+            }
+            $cols = array_map('trim', preg_split('/[,\x{FF0C}\t]/u', $line));
+            $name = $cols[0] ?? '';
+            if ($name === '') {
+                continue;
+            }
+            $community = $cols[1] ?? '';
+            $phone = $cols[2] ?? '';
+            $rate = isset($cols[3]) && $cols[3] !== '' ? max(0, min(30, (float) $cols[3])) : 5.0;
+
+            // 门店码按拼音首字母不稳，这里用 sh + 序号兜底
+            $seq = count($used) + 1;
+            do {
+                $code = 'sh'.$seq;
+                $seq++;
+            } while (in_array($code, $used, true));
+            $used[] = $code;
+
+            DB::table('stores')->insert([
+                'tenant_id' => $tenantId,
+                'name' => mb_substr($name, 0, 60),
+                'code' => $code,
+                'biz_type' => 'market',
+                'phone' => $phone !== '' ? mb_substr($phone, 0, 20) : null,
+                'community_name' => $community !== '' ? mb_substr($community, 0, 60) : null,
+                'commission_rate' => $rate,
+                'group_on' => 1,
+                'features' => json_encode($biz->defaultFeatures('market'), JSON_UNESCAPED_UNICODE),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $ok++;
+        }
+
+        $this->log($tenantId, (int) $user->id, 'store.import', 'count:'.$ok);
+
+        return back()->with('flash', [
+            'ok' => $ok > 0,
+            'msg' => $ok > 0 ? '已导入 '.$ok.' 家门店，门店码自动给了 sh 开头的编号，可在列表里改' : '没读到有效行，检查格式：门店名,小区名,电话,费率',
+        ]);
+    }
+
+    /**
+     * 团购设置：一店一小区 + 推广费率 + 开团开关
+     */
+    public function groupSettings(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可改团购设置');
+        }
+        $tenantId = $user->tenant_id ?: (int) DB::table('tenants')->value('id');
+        $store = DB::table('stores')->where('id', $id)->first();
+        if (!$store) {
+            abort(404);
+        }
+
+        $community = trim((string) $request->input('community_name'));
+        if ($community !== '') {
+            $dup = DB::table('stores')->where('id', '!=', $id)
+                ->where('community_name', $community)->first();
+            if ($dup) {
+                return back()->with('flash', ['ok' => false, 'msg' => '小区「'.$community.'」已经归「'.$dup->name.'」了，一个小区只能有一家']);
+            }
+        }
+
+        DB::table('stores')->where('id', $id)->update([
+            'community_name' => $community !== '' ? mb_substr($community, 0, 60) : null,
+            'commission_rate' => max(0, min(30, (float) $request->input('commission_rate', 5))),
+            'group_on' => $request->boolean('group_on') ? 1 : 0,
+            'updated_at' => now(),
+        ]);
+
+        $this->log($tenantId, (int) $user->id, 'store.group', 'store:'.$id.' | '.$community);
+
+        return back()->with('flash', ['ok' => true, 'msg' => '已保存「'.$store->name.'」的团购设置']);
+    }
+
+    /**
+     * 按业态模板补默认提醒规则。
+     * 仅在租户尚无该提醒类别时插入；已存在规则不自动回灌、不覆盖人工调整。
+     */
+    private function seedReminderRules(int $tenantId, BizTypeService $biz, string $code): void
+    {
+        foreach ($biz->reminders($code) as $r) {
+            $type = (string) ($r['type'] ?? '');
+            if ($type === '') {
+                continue;
+            }
+            $exists = DB::table('reminder_rules')
+                ->where('tenant_id', $tenantId)
+                ->where('biz_type', $type)
+                ->exists();
+            if ($exists) {
+                continue;
+            }
+            DB::table('reminder_rules')->insert([
+                'tenant_id' => $tenantId,
+                'biz_type' => $type,
+                'advance_days' => (string) ($r['advance_days'] ?? '7'),
+                'channel' => (string) ($r['channel'] ?? 'subscribe'),
+                'enabled' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+    }
+
+    private function log(int $tenantId, int $userId, string $action, string $object): void
+    {
+        DB::table('audit_logs')->insert([
+            'tenant_id' => $tenantId, 'user_id' => $userId, 'action' => $action,
+            'object' => $object, 'ip' => request()->ip(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function updateFeatures(Request $request, int $id)
+    {
+        $user = $request->attributes->get('user');
+
+        if (!$user->isOperator()) {
+            abort(403, '仅平台运营方可改门店功能开关');
+        }
+
+        $store = DB::table('stores')->where('id', $id)->first();
+        if (!$store) {
+            abort(404);
+        }
+        $tenantId = $store->tenant_id;
+
+        $features = ['card' => $request->boolean('card') ? 1 : 0];
+
+        DB::table('stores')->where('id', $id)->update([
+            'features'   => json_encode($features, JSON_UNESCAPED_UNICODE),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('audit_logs')->insert([
+            'tenant_id'  => $tenantId,
+            'user_id'    => $user->id,
+            'action'     => 'store.features',
+            'object'     => 'store:' . $id . ' | card=' . $features['card'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('flash', [
+            'ok'  => true,
+            'msg' => $features['card'] ? '已开启次卡储值，这家店能看到入口了' : '已关闭次卡储值，入口隐藏（历史卡数据还在）',
+        ]);
+    }
+}
+
+
+机器核验结果（taskctl 直接读文件计算，已入证据。这部分不是给你复算的）：
+（本单未配置机器核验项）
+
+判定规则：
+1) 字数、条数、标签数、地址/电话/商品名是否逐字出现、有没有价格数字——一律以上面的机器核验结果为准。不得自行复算字数，不得以字数超限/不足驳回，也不得推翻机器已判过的项。
+2) 你只判机器判不了的三类：a) 某句能否在事实源里找到依据；b) 主观承诺或夸大（如「不费事」「更稳妥」「最好」）；c) 与事实源直接矛盾。
+3) 同一批事实同一套标准，不临时加严或放宽；新增判据必须写明对应验收标准的哪一条。
+4) 机器核验已判 FAIL 的项，直接 REJECT 并引用机器结论，不要另算。
+
+只输出一行 JSON，不要解释、不要代码块：
+{"verdict":"PASS|REJECT","reasons":["..."],"checked":["..."]}

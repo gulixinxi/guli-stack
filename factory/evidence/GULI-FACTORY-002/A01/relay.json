@@ -1,0 +1,12 @@
+{
+  "task_id": "GULI-FACTORY-002",
+  "attempt_id": "A01",
+  "group": "GULI-PILOT-001 隔离试点",
+  "sent_at": "2026-11-25T08:27:30+08:00",
+  "reply_at": "2026-11-25T08:27:35+08:00",
+  "reply_from": "试点审查",
+  "reply_text": "{\"task_id\":\"GULI-FACTORY-002\",\"rows\":2,\"qty_total\":7,\"amount_total\":25}",
+  "after": 1795566450064,
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "ce751620ba0c005e"
+}

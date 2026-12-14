@@ -1,0 +1,44 @@
+{
+  "verdict": "不可",
+  "findings": [
+    {
+      "id": "MANIFEST-ORDER",
+      "severity": "blocking",
+      "title": "唯一 manifest 与严格执行顺序未闭合",
+      "evidence": {
+        "main_document_order_omits": [
+          "B7",
+          "B8",
+          "B9",
+          "B10",
+          "B11",
+          "B12",
+          "B13",
+          "B14"
+        ],
+        "supplement_document_order_omits": [
+          "B13",
+          "B14"
+        ],
+        "claimed_task_count": 33.00,
+        "actual_active_task_id_count": 42.00,
+        "actual_count_basis": {
+          "backend": 15.00,
+          "frontend": 27.00,
+          "excluded_or_undefined": [
+            "B6",
+            "F6",
+            "F19"
+          ]
+        }
+      },
+      "required_change": "合并两份文档为一份权威 manifest 与严格顺序：将 B7–B14 纳入测试站到生产站的后端阶段，显式加入 B13（依赖 B1）及 B14→F21，删除含糊的 F1–F29 范围写法，并按有效任务编号将数量修正为 42.00。"
+    }
+  ],
+  "blocking": [
+    {
+      "id": "MANIFEST-ORDER",
+      "reason": "当前严格顺序会漏排后端任务，且执行清单数量与实际编号不符，不能作为编码阶段的唯一验收基线。"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{"finding_id":"DEMAND-001","verdict":"accept","reason":"可执行类：§3.2 与 §8.1 口径冲突确有原文，夹具写流水的验收入口不依赖本期不做项","evidence_anchor":"§3.2「不做零售订单」；§8.1「零售出库后 LIB_BATCH.balance_qty 不变」；§4.4","fact_conflict":"none","executable":"pass"}
+{"finding_id":"DEMAND-002","verdict":"needs-owner","reason":"依赖未确认项：§4.6 明列 D2 为 Owner 待定，补字段还是另立关联须 Owner 拍","evidence_anchor":"§5.3 步骤2「采购单带 order_type=LIBRARY 和 batch_no 占位」；§9 D2","fact_conflict":"none","executable":"partial"}
+{"finding_id":"DEMAND-003","verdict":"accept","reason":"可执行类：§5.2 预占与出库都写负数流水、§8.2 定余额=入-出，结转口径未定义，验收可机器判","evidence_anchor":"§5.2 allocated/outbound；§8.2「余额 = 入 - 出」","fact_conflict":"none","executable":"pass"}
+{"finding_id":"DEMAND-004","verdict":"needs-owner","reason":"依赖未确认项：§4.5 限定无源只做骨架，试点可下发的发布门槛随 D3 由 Owner 定","evidence_anchor":"§4.5；§8.4「MARC 可下发」；§9 D3","fact_conflict":"none","executable":"partial"}
+{"finding_id":"DEMAND-005","verdict":"needs-owner","reason":"依赖 Owner 选范围：returned 标可选，退货是否入本期属产品范围选择","evidence_anchor":"§5.1 取消规则；§5.2「returned(可选)」；§6.2 权限矩阵","fact_conflict":"none","executable":"partial"}
+{"finding_id":"DEMAND-006","verdict":"accept","reason":"可执行类：§3.1 折扣口径占位、§6.1 仅有 price_snapshot，快照形成时点与缺失阻断可机器判","evidence_anchor":"§3.1 第6条「折扣口径占位」；§6.1 SalesOrderLine；§8.5","fact_conflict":"none","executable":"pass"}
+{"finding_id":"DEMAND-007","verdict":"accept","reason":"可执行类：§8.3 要求每跳有引用对，§6.1 仅在 StockMovement 明列，逐跳列键可查可判","evidence_anchor":"§8.3「每跳都有 ref_type + ref_id」；§6.1 核心对象","fact_conflict":"none","executable":"pass"}
+{"finding_id":"BOUNDARY-001","verdict":"needs-owner","reason":"依赖 Owner 选业务规则：是否允许一单多批次、分批到货，属对客户的交付承诺","evidence_anchor":"§5.1 状态链；§5.3 步骤3-4；§6.1 SalesOrderLine 单 batch_id","fact_conflict":"none","executable":"partial"}
+{"finding_id":"BOUNDARY-002","verdict":"needs-owner","reason":"依赖 Owner 选范围：取消后状态可由架构定，出库后退货边界须 Owner 定是否入本期","evidence_anchor":"§5.1 取消规则；§5.2 returned；§6.2 权限矩阵","fact_conflict":"none","executable":"partial"}
+{"finding_id":"BOUNDARY-003","verdict":"accept","reason":"可执行类：§6.1 池键四维、§8.2 只覆盖缺批次与订单类型错，维度不匹配四类负例可机器判","evidence_anchor":"§3.1 第3条池键；§6.1 InventoryPool；§8.2","fact_conflict":"none","executable":"pass"}
+{"finding_id":"BOUNDARY-004","verdict":"accept","reason":"可执行类：§7 余额不足须拒绝，§5.2 预占口径未定；并发抢批为独立场景，可单独立用例","evidence_anchor":"§5.2 available/allocated/outbound；§7「批次余额不足」；§8.2","fact_conflict":"none","executable":"pass"}
+{"finding_id":"BOUNDARY-005","verdict":"accept","reason":"可执行类：§6.1 LibraryBatch/StockMovement 未列 org_id、§6.2 按 org_id+role 判定，归属判定用例可机器判","evidence_anchor":"§6.1 核心对象；§6.2「权限按 org_id + role 判定」；§8.6","fact_conflict":"none","executable":"pass"}
+{"finding_id":"BOUNDARY-006","verdict":"accept","reason":"可执行类：§7 只写去重返回原结果、§8.7 只数条数，幂等作用域与中断恢复可判定","evidence_anchor":"§7「以 idempotency_key 去重」；§8.7 幂等","fact_conflict":"none","executable":"pass"}
+{"finding_id":"BOUNDARY-007","verdict":"needs-owner","reason":"依赖 Owner 放行口径：带差异草稿能否关单结算属金额放行规则，PRD 未定","evidence_anchor":"§5.1 closed「允许结算」；§7 应收与订单行不一致；§8.5","fact_conflict":"none","executable":"partial"}
+{"finding_id":"BOUNDARY-008","verdict":"accept","reason":"可执行类：§7 迁移失败行与同节回滚原则自相矛盾，且与 §4.7 无 migrations 事实冲突，须落命令","evidence_anchor":"§7「回滚 migration，保留旧 stockQty 读路径」与「只回滚代码/配置」；§4.7","fact_conflict":"§7 迁移失败行 与 §7 回滚原则 直接矛盾；§7「回滚 migration」与 §4.7 无 migrations 冲突","executable":"pass"}
+{"finding_id":"BOUNDARY-009","verdict":"needs-owner","reason":"依赖未确认项：§4.6 D2 未定，字段能力缺失时的停止条件随 D2 口径落","evidence_anchor":"§4.6；§5.3 步骤2-3；§9 D2","fact_conflict":"none","executable":"partial"}
+{"finding_id":"BOUNDARY-010","verdict":"accept","reason":"可执行类：§4.5 限定无源只做骨架、§7 只覆盖字段不全，三种情形可分别验收，不依赖 D3 答案","evidence_anchor":"§4.5；§7「MARC_INCOMPLETE，不生成可下发记录」；§8.4","fact_conflict":"none","executable":"pass"}
+{"finding_id":"ACCEPTANCE-001","verdict":"accept","reason":"可执行类：§8.1 两项断言在零售未扣减时也会通过，双向扣减加前后余额可机器判","evidence_anchor":"§1.1 第1条；§8.1 库存不串；§3.2","fact_conflict":"none","executable":"pass"}
+{"finding_id":"ACCEPTANCE-002","verdict":"accept","reason":"可执行类：§8.2 以通用 4xx 判拒、未断言无副作用，逐项业务错误加前后余额可机器判","evidence_anchor":"§8.2「必须 4xx」；§7「出库缺 batch_id」行","fact_conflict":"none","executable":"pass"}
+{"finding_id":"ACCEPTANCE-003","verdict":"reject","reason":"重复类：逐跳引用对取证与对照已含在 DEMAND-007 的验收内，无独立增量","evidence_anchor":"§8.3；§6.1（与 DEMAND-007 同源）","fact_conflict":"none","executable":"partial"}
+{"finding_id":"ACCEPTANCE-004","verdict":"accept","reason":"可执行类：§8.4 只查 READY、§6.1 的 sha256 未定义核验对象，导出产物与复算可判，不依赖 D3","evidence_anchor":"§3.1 第2条 MarcRecord sha256；§7 MARC 字段不完整行；§8.4","fact_conflict":"none","executable":"pass"}
+{"finding_id":"ACCEPTANCE-005","verdict":"accept","reason":"可执行类：§8.6 只点名订单与库存，未覆盖按批次/ISBN 查询与无授权管理员，403 加无数据可判","evidence_anchor":"§3.1 第8条只读查询；§6.2 权限矩阵；§8.6 权限隔离","fact_conflict":"none","executable":"pass"}
+{"finding_id":"ACCEPTANCE-006","verdict":"accept","reason":"可执行类：§8.7 只数流水条数，余额只变一次、状态只推进一次、批次不重复创建均可读回断言","evidence_anchor":"§5.1 received/shipped；§7 重复到货行；§8.7 幂等","fact_conflict":"none","executable":"pass"}
+{"finding_id":"ACCEPTANCE-007","verdict":"accept","reason":"可执行类：§7 已定余额不足行为但 §8 未列用例，三类拒绝后状态与占用可机器判","evidence_anchor":"§7「批次余额不足」行；§5.3 步骤4「订单停在 received」；§8.2","fact_conflict":"none","executable":"pass"}
+{"finding_id":"ACCEPTANCE-008","verdict":"accept","reason":"可执行类：§8.5 只有公式、§7 仅列 variance_ref，独立算总额与读回前后值可机器判","evidence_anchor":"§5.3 步骤6；§7「落差异单，不改原单金额」；§8.5","fact_conflict":"none","executable":"pass"}
+{"finding_id":"ACCEPTANCE-009","verdict":"reject","reason":"重复类：回填中断、双写单边失败、旧路径预期与对账粒度已含在 BOUNDARY-008 验收内","evidence_anchor":"§7 迁移失败行；§8.8 迁移安全（与 BOUNDARY-008 同源）","fact_conflict":"none","executable":"partial"}
+
+26 条逐条判定已出。与验收位此前那份口径有 4 处不同：DEMAND-001、ACCEPTANCE-001 判 accept（两条验收自带夹具退路，不依赖零售订单与 D1–D4，可直接机器判）；BOUNDARY-004 判 accept（并发抢批是 DEMAND-003 没有的独立场景，可单独立用例）；BOUNDARY-007 判 needs-owner（带差异草稿能否关单结算是金额放行规则，不是技术项）。两条 reject（ACCEPTANCE-003、ACCEPTANCE-009）与验收位一致。
+
+LIB-G0-03 合同已落盘待 Owner 签（上一条已交三数）：docs/projects/LIBRETAIL/CONTRACT-01.md sha256 CCADDE464A7A9F16B75F987598F3F8253C99C9059D3046DBA1145D55C9294E66；docs/projects/LIBRETAIL/CONTRACT.md sha256 4BCD1F4D2D262EF6BFB1849B2A2D3FDE705EC6C299ABF3251FB7A5ABF896DBD8。

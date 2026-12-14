@@ -1,0 +1,77 @@
+{
+  "record_id": "D1-D4-CONFIRMATION-20261127",
+  "prd_id": "PRD-LIBRETAIL-PILOT-01",
+  "addendum_to": "PRD-PILOT-01.md",
+  "status": "D1_D4_CONFIRMED_D2_INVENTORY_SALES_IMPLEMENTED_D3_SAMPLE_DONE_SOURCE_PENDING",
+  "decidedBy": "Owner",
+  "decidedAt": "2026-11-27T06:37:06+08:00",
+  "decidedAt_note": "以本地 Asia/Shanghai 时间记录",
+  "d2_revised_at": "2026-11-27T08:45:00+08:00",
+  "d2_revision": "Owner 改判支持分批；以 DEC-052 为准",
+  "inventory_implemented_at": "2026-11-27T09:05:00+08:00",
+  "d3_sales_implemented_at": "2026-11-27T09:20:00+08:00",
+  "sales_release_cancel_implemented_at": "2026-11-27T09:34:23+08:00",
+  "mvp_close_tag": "mvp-close-20261127",
+  "prd_body_hash_at_step08": "D362D419A0547B99CB05C6D0D7C05F77060C67AE08A64B6F890E4EE533FF0452",
+  "decisions": [
+    {
+      "id": "D1",
+      "title": "两池是否允许互调、以哪池记账",
+      "status": "DECIDED",
+      "choice": "NO_TRANSFER",
+      "decision": "本期馆配池 LIB_BATCH 与零售池 RETAIL 不允许互调；同一 ISBN 在两个池分别建账、分别记流水，不设跨池转移链路。后续如要互调，另开决策并补库存转移单、审批和出一进两条流水，不能直接改余额。",
+      "impact": "§8.1 的库存不串验收按两池隔离执行；本期不需要库存转移单、转移审批和跨池成本分摊。",
+      "next_actions": [
+        "不新增跨池转移接口或入口",
+        "用同一 ISBN 建两池，验证零售扣减不改馆配池余额",
+        "在验收记录里注明“互调”为后续能力，不写成本期可用",
+        "如后续要做，先补转移单、双流水、审批与失败回滚设计"
+      ]
+    },
+    {
+      "id": "D2",
+      "title": "采购单是否已有 order_type、batch_no",
+      "status": "IMPLEMENTED",
+      "choice": "ADD_FIELDS_LIBRARY_BATCH_PARTIAL",
+      "carried_from": "DEC-047 / Step08 D-D2-PURCHASE-FIELDS=A；DEC-052 改判支持分批",
+      "decision": "本期在采购单上新增 order_type 与 batch_no；order_type 默认 LIBRARY。图书馆配支持分批到货：每张入库单确认后创建一条 LibraryBatch，purchase_order.batch_no 只保留首批基准号，后续批次按 -02、-03 递增。",
+      "impact": "已新增 3 条 migration、采购单创建/查询 API 和收货确认绑定；活库业务 25 表 / 306 字段 / 44 外键；分批冒烟和负例隔离通过。库存池、流水、收货入池和馆配出库已另行落地。",
+      "next_actions": [
+        "补销售订单、订单分配和自动批次选择",
+        "补库存预占与释放",
+        "零售出库按 D-RETAIL-OUTBOUND-SCOPE=A 继续不做",
+        "保持 LibraryBatch 的 batch_no、receipt_id 唯一约束",
+        "任何生产回滚先备份 library_batch、inventory_pool、stock_movement 和 purchase_order"
+      ]
+    },
+    {
+      "id": "D3",
+      "title": "ISBN/MARC 书目源、提供方、更新频率",
+      "status": "SAMPLE_SKELETON_IMPLEMENTED_SOURCE_PENDING",
+      "choice": "ADAPTER_SKELETON_ONLY",
+      "carried_from": "DEC-047 / Step08 D-D3-MARC-RELEASE=A",
+      "decision": "本期只交付书目适配器骨架和样例级验收；D3 来源未确认前，不承诺试点 MARC 可下发，不把样例当真实来源验证。",
+      "impact": "`marc_record` 已建；20 条 SAMPLE 中 18 READY、2 MARC_INCOMPLETE；导出只含 READY。真实提供方、覆盖范围、格式、更新频率、授权费用仍待确认。",
+      "next_actions": [
+        "确认真实书目来源：供应商、图书馆、采购平台或授权数据方",
+        "确认真实格式是 MARC21 还是 CNMARC，以及完整字段集",
+        "接真实来源后重跑 20 条样例与导出规则",
+        "来源确认后再验提供方、覆盖范围和更新频率，不提前宣称可下发"
+      ]
+    },
+    {
+      "id": "D4",
+      "title": "馆配与零售是否同一开票主体",
+      "status": "DECIDED",
+      "choice": "SAME_BILLING_ENTITY",
+      "decision": "本期馆配与零售按同一开票主体、同一税号处理；不新增开票主体维度，结算草稿和发票不按两个主体拆分。上线前由财务复核发票抬头、税号和收款账户。",
+      "impact": "§8.5 应收与结算按同一主体记账；不设计跨主体对冲、分主体发票和分主体权限。",
+      "next_actions": [
+        "不新增 billing_entity 字段或分主体结算表",
+        "验收时确认馆配订单与零售订单的结算草稿使用同一开票主体",
+        "上线前由财务确认发票抬头、税号、收款账户",
+        "如后续改为不同主体，另开决策并补主体维度、分账和权限"
+      ]
+    }
+  ]
+}

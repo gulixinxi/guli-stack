@@ -1,0 +1,70 @@
+{
+  "task_id": "GULI-GASLI-010",
+  "project_id": "GULI-GASLI",
+  "task_type": "code",
+  "title": "R2-④ 营销素材/文案库：行业+场景文案模板、内置/私有归属、提醒与活动文本回填",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R2-04-营销素材文案库-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R2-04-营销素材文案库-设计稿.md": "DB1F2B242894BFE54887ACC5838A979B12767CFF9C36A01241B85383A77AD0B3",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "新建 marketing_templates 表：scope(builtin/store)/tenant_id/store_id/biz_type/scene/title/body/placeholders_json/status/sort/creator_id/image/media_json/timestamps；内置 tenant_id/store_id 为空，私有挂 tenant_id+store_id；owner/mgr 可写私有模板，staff 只读；内置只读可另存；被引用项停用不物理删除",
+    "内置种子：迁移种入内置初稿，首批 repair/wash/fine/pet/hair/market + generic，覆盖开业/促销/节日/召回/会员日/邀约/新品/公告八场景；门店不可改写内置原稿，只能另存为私有副本",
+    "归类筛选：按 biz_type + scene 双维度筛选，通用挂 generic；场景键 opening/promo/festival/recall/member_day/invite/new/notice",
+    "取用链路：PC 素材库列表/筛选/查看/复制；提醒登记页挂模板选择器一键回填文本(reminder_logs.content 或团购 note)；回填后门店人工确认发出，本步不代发、不群发",
+    "占位变量：七固定占位 {店名}{客户称呼}{项目/服务}{优惠内容}{有效期}{地址}{电话}；店名/地址/电话自动回填，称呼/项目/优惠/有效期手填；行业专属变量(车牌/宠物名)留后续",
+    "权限与审计：模板写操作路由挂 role:owner,mgr，index 保留 staff 只读；审计 material.create/material.update/material.toggle/material.copy(对齐 007/008/009 同构惯例)",
+    "边界：本期纯文本，不上传图片、不做海报/视频富媒体(image/media_json 仅预留空列)；不做群发/批量推送/短信(R2-⑤)；不动积分/卡券/优惠券/团购交易/退款/对账/结算；不做分销拉人头佣金；不动信息线 Fresns，两线无互推互通；小程序端本步不做，会员端取用留二阶段；企微 ISV、便民模块不动"
+  ],
+  "checks": [
+    {
+      "type": "json_has_keys",
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "template_scope",
+        "placeholders",
+        "pickup_flow",
+        "permissions",
+        "boundary_respected"
+      ]
+    }
+  ],
+  "depends_on": [
+    "GULI-GASLI-009"
+  ],
+  "weight": "heavy",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-13T18:03:14+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

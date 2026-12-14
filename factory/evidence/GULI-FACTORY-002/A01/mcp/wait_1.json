@@ -1,0 +1,44 @@
+{
+  "payload": {
+    "done": true,
+    "working": false,
+    "messages": [
+      {
+        "kind": "bot",
+        "from": "试点审查",
+        "text": "{\"task_id\":\"GULI-FACTORY-002\",\"rows\":2,\"qty_total\":7,\"amount_total\":25}",
+        "time": 1795566455779
+      }
+    ],
+    "after": 1795566455779
+  },
+  "raw": {
+    "http_status": 200,
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 270121259,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"done\":true,\"working\":false,\"messages\":[{\"kind\":\"bot\",\"from\":\"试点审查\",\"text\":\"{\\\"task_id\\\":\\\"GULI-FACTORY-002\\\",\\\"rows\\\":2,\\\"qty_total\\\":7,\\\"amount_total\\\":25}\",\"time\":1795566455779}],\"after\":1795566455779}"
+          }
+        ],
+        "structuredContent": {
+          "done": true,
+          "working": false,
+          "messages": [
+            {
+              "kind": "bot",
+              "from": "试点审查",
+              "text": "{\"task_id\":\"GULI-FACTORY-002\",\"rows\":2,\"qty_total\":7,\"amount_total\":25}",
+              "time": 1795566455779
+            }
+          ],
+          "after": 1795566455779
+        }
+      }
+    },
+    "text": "{\"done\":true,\"working\":false,\"messages\":[{\"kind\":\"bot\",\"from\":\"试点审查\",\"text\":\"{\\\"task_id\\\":\\\"GULI-FACTORY-002\\\",\\\"rows\\\":2,\\\"qty_total\\\":7,\\\"amount_total\\\":25}\",\"time\":1795566455779}],\"after\":1795566455779}"
+  }
+}

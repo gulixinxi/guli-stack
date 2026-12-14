@@ -1,0 +1,318 @@
+{
+  "table": {
+    "organization": [
+      {
+        "COLUMN_NAME": "id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "code",
+        "COLUMN_TYPE": "varchar(50)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "name",
+        "COLUMN_TYPE": "varchar(100)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "channel",
+        "COLUMN_TYPE": "varchar(32)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "status",
+        "COLUMN_TYPE": "varchar(32)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "ACTIVE"
+      },
+      {
+        "COLUMN_NAME": "created_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      },
+      {
+        "COLUMN_NAME": "updated_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      },
+      {
+        "COLUMN_NAME": "deleted_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": null
+      }
+    ],
+    "inventory_pool": [
+      {
+        "COLUMN_NAME": "id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "pool_key",
+        "COLUMN_TYPE": "varchar(160)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "book_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "org_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "pool_type",
+        "COLUMN_TYPE": "varchar(32)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "batch_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "balance_qty",
+        "COLUMN_TYPE": "int",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "0"
+      },
+      {
+        "COLUMN_NAME": "version",
+        "COLUMN_TYPE": "int",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "0"
+      },
+      {
+        "COLUMN_NAME": "created_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      },
+      {
+        "COLUMN_NAME": "updated_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      }
+    ],
+    "stock_movement": [
+      {
+        "COLUMN_NAME": "id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "pool_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "qty_delta",
+        "COLUMN_TYPE": "int",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "ref_type",
+        "COLUMN_TYPE": "varchar(32)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "ref_id",
+        "COLUMN_TYPE": "varchar(64)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "idempotency_key",
+        "COLUMN_TYPE": "varchar(128)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "actor_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "YES",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "created_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      }
+    ]
+  },
+  "indexes": {
+    "organization": [
+      {
+        "INDEX_NAME": "idx_organization_channel",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "channel"
+      },
+      {
+        "INDEX_NAME": "PRIMARY",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "id"
+      },
+      {
+        "INDEX_NAME": "uq_organization_code",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "code"
+      }
+    ],
+    "inventory_pool": [
+      {
+        "INDEX_NAME": "idx_inventory_pool_batch_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "batch_id"
+      },
+      {
+        "INDEX_NAME": "idx_inventory_pool_book_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "book_id"
+      },
+      {
+        "INDEX_NAME": "idx_inventory_pool_org_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "org_id"
+      },
+      {
+        "INDEX_NAME": "PRIMARY",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "id"
+      },
+      {
+        "INDEX_NAME": "uq_inventory_pool_pool_key",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "pool_key"
+      }
+    ],
+    "stock_movement": [
+      {
+        "INDEX_NAME": "fk_stock_movement_actor_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "actor_id"
+      },
+      {
+        "INDEX_NAME": "idx_stock_movement_pool_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "pool_id"
+      },
+      {
+        "INDEX_NAME": "idx_stock_movement_ref",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "ref_type"
+      },
+      {
+        "INDEX_NAME": "idx_stock_movement_ref",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 2,
+        "COLUMN_NAME": "ref_id"
+      },
+      {
+        "INDEX_NAME": "PRIMARY",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "id"
+      },
+      {
+        "INDEX_NAME": "uq_stock_movement_idempotency_key",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "idempotency_key"
+      }
+    ]
+  },
+  "rows": {
+    "organization": 2,
+    "inventory_pool": 2,
+    "stock_movement": 2
+  },
+  "organizations": [
+    {
+      "id": "1",
+      "code": "ORG-LIB-001",
+      "name": "图书馆配池",
+      "channel": "LIBRARY",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "2",
+      "code": "ORG-RETAIL-001",
+      "name": "零售池",
+      "channel": "RETAIL",
+      "status": "ACTIVE"
+    }
+  ],
+  "totals": {
+    "book_stock_total": 9,
+    "pool_balance_total": 9,
+    "movement_qty_total": 9,
+    "pool_minus_book": 0,
+    "movement_minus_pool": 0
+  },
+  "migrations": [
+    {
+      "migration_name": "20261127000000_baseline",
+      "finished_at": "2026-11-27 00:14:52.165000",
+      "applied_steps_count": 0,
+      "rolled_back_at": "None"
+    },
+    {
+      "migration_name": "20261127090000_add_purchase_order_type_batch_no",
+      "finished_at": "2026-11-27 00:26:29.587000",
+      "applied_steps_count": 1,
+      "rolled_back_at": "None"
+    },
+    {
+      "migration_name": "20261127091500_alter_purchase_order_order_type_varchar",
+      "finished_at": "2026-11-27 00:27:39.085000",
+      "applied_steps_count": 1,
+      "rolled_back_at": "None"
+    },
+    {
+      "migration_name": "20261127094500_add_library_batch",
+      "finished_at": "2026-11-27 00:38:00.076000",
+      "applied_steps_count": 1,
+      "rolled_back_at": "None"
+    },
+    {
+      "migration_name": "20261127100000_add_organization_inventory_pool",
+      "finished_at": "2026-11-27 00:52:00.266000",
+      "applied_steps_count": 1,
+      "rolled_back_at": "None"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "task_id": "GULI-GASLI-005",
+  "project_id": "GULI-GASLI",
+  "task_type": "code",
+  "title": "R1-④ 汽修/宠物档案字段与提醒补齐",
+  "assigned_agent": "谷粒·执行",
+  "executor": "doubao",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R1-04-汽修宠物字段与提醒-设计稿.md",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md"
+  ],
+  "input_hashes": {
+    "D:\\guli\\projects\\guli-factory\\docs\\projects\\GULI-GASLI\\R1-04-汽修宠物字段与提醒-设计稿.md": "9E88C2723D0C6556FAF1D83BB677C3508A2B99DD10A289DAFAD85D6E7824AFF5",
+    "D:\\guli\\projects\\gasli-server\\docs\\handover\\店掌柜-汽修宠物模板-功能清单与二期顺序.md": "E15B8DBCFE86FBA2BFF00DAF98DB85C940132BFD3037318D37B16996A332AC81"
+  },
+  "allowed_scope": {
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ],
+    "commands": [],
+    "network": false
+  },
+  "forbidden_scope": {
+    "paths": [],
+    "notes": ""
+  },
+  "acceptance_criteria": [
+    "车辆扩展字段 displacement/engine/color/purchase_year 采进 profile_extra(profile_kind=vehicle)；宠物扩展 gender/weight/neutered/size 进 profile_extra(profile_kind=pet)，deworm_due 落 pets 主表列（推荐口径）；按 profile_kind 读/写 extra_json，已存在 extra 行更新不重复插",
+    "宠物品种常用品种下拉来自 biz_types pet 字典 fields_json.breed 选项，保留自定义补录兜底；本步不建独立品种维护后台",
+    "补 deworm 驱虫提醒类别：reminder_rules 种子、pet reminders_json、DueService STAGES/channelOf、视图标签文案；vaccine/wash/deworm 三类进 PC 看板",
+    "DueService::dueItems 增加 join pets，宠物 vaccine/wash/deworm 到期项进看板，口径与 MemberPushService::dueDigest 对齐",
+    "迁移可 down/up 回滚；既有 vehicles/pets 专属字段保留不重构",
+    "边界：不接真实短信/企微触达；不动信息线 Fresns、两线无互推无互通；不做项目定价目录与套餐次数挂钩(R2)；前端业态混排清理留 R1-⑤"
+  ],
+  "checks": [],
+  "depends_on": [
+    "GULI-GASLI-004"
+  ],
+  "weight": "heavy",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "execution_status": "PENDING",
+  "approval_status": "none",
+  "execution_identity": {
+    "claimed": null,
+    "observed": null
+  },
+  "timestamps": {
+    "created": "2026-12-13T07:13:02+08:00",
+    "assigned": null,
+    "started": null,
+    "finished": null,
+    "verified": null,
+    "approved": null
+  }
+}

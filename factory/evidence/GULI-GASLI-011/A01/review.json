@@ -1,0 +1,88 @@
+{
+  "task_id": "GULI-GASLI-011",
+  "attempt_id": "A01",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "通道层复用：SmsChannel 抽取 aliyun/kaixintong 签名与 HTTP，SmsCodeService 与 NotifySmsService 共用 driver 判定/签名/超时/错误码；readyForCode/readyForNotify 分别覆盖验证码与通知模板",
+    "NotifySmsService 入参 customer/kind/bizKey/body/params；kind 白名单仅 due/service，promo 跳过；未就绪返回 skipped 不抛 503；写 sms_notify_logs，失败仅记 provider_code 与截断 error，phone_hash 沿用 Phone::hash，不打印验证码",
+    "sms_notify_logs 迁移字段与验收一致，未改 member_verify_codes/member_push_logs/reminder_rules/logs 结构",
+    "DueController::send()/batchSend() 登记后对 channel 含 sms 调 NotifySmsService，按真实结果回写 reminder_logs.result，失败不阻断批量循环，去重沿用唯一键，批量上限 50 人工触发",
+    "通道状态只读展示 SMS_DRIVER 与就绪标签，不回显密钥；config/member.php 补 template_notify 与 notify 时段/上限；.env.example 补占位注释，生产密钥未填",
+    "合规边界：单会员单类型当日上限默认 3、时段 09:00-20:00、号码缺失 skipped 不占额度、停机失败不重试、换号取最新、停用不发、正文无违规广告用语",
+    "未动 MemberPushService、积分/卡券/优惠券/项目目录/预约时段/团购交易/退款/对账/分账、分销佣金、Fresns、企微 ISV、便民模块"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "211c988b-0388-4068-8b05-ef7f06665124",
+  "finish_reason": "stop",
+  "prompt_sha256": "9F6AE51C420B9F0957425A7D2D6E223ACB2D033E037F1B6E0DFDB0CF8794521A",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-011\\A01\\out\\.env.example",
+      "name": ".env.example",
+      "bytes": 3265,
+      "sha256": "885F567607AA18E88A5CEA60634BD4F757C38675BDAD3BDA8CC2FF654BE0CA4D",
+      "mtime": "2026-12-13T18:59:28+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-011\\A01\\out\\2026_12_13_000007_create_sms_notify_logs.php",
+      "name": "2026_12_13_000007_create_sms_notify_logs.php",
+      "bytes": 2140,
+      "sha256": "C86EECD0619F92251DF765196FBBDE53D487930A93B49DADDD95D15FA1559929",
+      "mtime": "2026-12-13T18:59:28+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-011\\A01\\out\\config__member.php",
+      "name": "config__member.php",
+      "bytes": 2836,
+      "sha256": "DDADF504BDCC5B3D251DCC81871C4D9FAFCA8AFBB049B65115B4594B9E45A987",
+      "mtime": "2026-12-13T18:59:28+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-011\\A01\\out\\due__index.blade.php",
+      "name": "due__index.blade.php",
+      "bytes": 6557,
+      "sha256": "33DE16EE7FFC132F377AA1861B99E8306E6801A16C996ADB9B2D613313A543A3",
+      "mtime": "2026-12-13T18:59:28+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-011\\A01\\out\\DueController.php",
+      "name": "DueController.php",
+      "bytes": 12106,
+      "sha256": "4211090E818F0034F9FE6D29B521D47FCBE69EF06EAE7177B833F1E9293C49DB",
+      "mtime": "2026-12-13T18:59:28+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-011\\A01\\out\\NotifySmsService.php",
+      "name": "NotifySmsService.php",
+      "bytes": 7446,
+      "sha256": "C92766A8241B754E668C16D8582EFB7FB94394C2646354DE389DDD859717C74A",
+      "mtime": "2026-12-13T18:59:28+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-011\\A01\\out\\routes__web.php",
+      "name": "routes__web.php",
+      "bytes": 13297,
+      "sha256": "527D5FE71F886899CB48FC19A62B5EDA95FE509BA08BD163C93AB02A597E306B",
+      "mtime": "2026-12-13T18:59:28+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-011\\A01\\out\\SmsChannel.php",
+      "name": "SmsChannel.php",
+      "bytes": 6400,
+      "sha256": "79749BCCE5733BF599C1E3D6218E71F6F55912AF6B9B1AC6A46DC8C21ECFB0FD",
+      "mtime": "2026-12-13T18:59:28+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-011\\A01\\out\\SmsCodeService.php",
+      "name": "SmsCodeService.php",
+      "bytes": 6969,
+      "sha256": "EAE6122ECAF1A0AC6E5C16AFBE586968CB26A02932347AF9B37548EFB776235F",
+      "mtime": "2026-12-13T18:59:28+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-13T19:00:06+08:00"
+}

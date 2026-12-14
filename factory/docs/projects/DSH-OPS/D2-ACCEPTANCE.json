@@ -1,0 +1,226 @@
+{
+  "status": "D2_READY",
+  "record_id": "BOOK-WHOLESALE-D2-20261127",
+  "scope": "purchase_order_fields_library_batch_partial_receipt",
+  "checked_at": "2026-11-27T08:52:00+08:00",
+  "checks": 62,
+  "passed": 62,
+  "failed": [],
+  "git": {
+    "commit": "1275b0de8595c0b316d2f551200e0fdd1a221835",
+    "branch": "main",
+    "commits": 5,
+    "tag": "baseline-20261127",
+    "tracked_files": 229
+  },
+  "database": {
+    "business_tables": 25,
+    "business_columns": 306,
+    "foreign_keys": 44,
+    "order_type": {
+      "COLUMN_NAME": "order_type",
+      "COLUMN_TYPE": "varchar(32)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "LIBRARY"
+    },
+    "batch_no": {
+      "COLUMN_NAME": "batch_no",
+      "COLUMN_TYPE": "varchar(64)",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    "batch_index": {
+      "INDEX_NAME": "idx_purchase_order_batch_no",
+      "NON_UNIQUE": 1,
+      "SEQ_IN_INDEX": 1,
+      "COLUMN_NAME": "batch_no"
+    },
+    "purchase_order_rows": {
+      "total": 0,
+      "library_rows": null,
+      "retail_rows": null,
+      "null_batch_rows": null
+    },
+    "library_batch_columns": [
+      {
+        "COLUMN_NAME": "id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "batch_no",
+        "COLUMN_TYPE": "varchar(64)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "purchase_order_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "receipt_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "supplier_id",
+        "COLUMN_TYPE": "bigint unsigned",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "total_qty",
+        "COLUMN_TYPE": "int",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "0"
+      },
+      {
+        "COLUMN_NAME": "received_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      },
+      {
+        "COLUMN_NAME": "status",
+        "COLUMN_TYPE": "varchar(32)",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "RECEIVED"
+      },
+      {
+        "COLUMN_NAME": "created_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+      },
+      {
+        "COLUMN_NAME": "updated_at",
+        "COLUMN_TYPE": "datetime",
+        "IS_NULLABLE": "NO",
+        "COLUMN_DEFAULT": null
+      }
+    ],
+    "library_batch_indexes": [
+      {
+        "INDEX_NAME": "idx_library_batch_purchase_order_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "purchase_order_id"
+      },
+      {
+        "INDEX_NAME": "idx_library_batch_status",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "status"
+      },
+      {
+        "INDEX_NAME": "idx_library_batch_supplier_id",
+        "NON_UNIQUE": 1,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "supplier_id"
+      },
+      {
+        "INDEX_NAME": "PRIMARY",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "id"
+      },
+      {
+        "INDEX_NAME": "uq_library_batch_batch_no",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "batch_no"
+      },
+      {
+        "INDEX_NAME": "uq_library_batch_receipt_id",
+        "NON_UNIQUE": 0,
+        "SEQ_IN_INDEX": 1,
+        "COLUMN_NAME": "receipt_id"
+      }
+    ],
+    "library_batch_rows": {
+      "total": 0
+    },
+    "migrations": [
+      {
+        "migration_name": "20261127000000_baseline",
+        "checksum": "c36f68d01bece93d0f5a03c145f72a372ae8ae737370dcedd9bf0828b031a3b9",
+        "finished_at": "2026-11-27T00:14:52.165000",
+        "applied_steps_count": 0,
+        "rolled_back_at": null
+      },
+      {
+        "migration_name": "20261127090000_add_purchase_order_type_batch_no",
+        "checksum": "039efcaebe57981ff6f61fbe2bca18064e2dc07ce4b2830b4af0c6758569677a",
+        "finished_at": "2026-11-27T00:26:29.587000",
+        "applied_steps_count": 1,
+        "rolled_back_at": null
+      },
+      {
+        "migration_name": "20261127091500_alter_purchase_order_order_type_varchar",
+        "checksum": "202bea52b2a970633297dfc2583e0297bf42461c79ff67b86406605650132ab2",
+        "finished_at": "2026-11-27T00:27:39.085000",
+        "applied_steps_count": 1,
+        "rolled_back_at": null
+      },
+      {
+        "migration_name": "20261127094500_add_library_batch",
+        "checksum": "1a5238d0e6698508caba29508fd11f15c006c739cff23913c413ce0b89056445",
+        "finished_at": "2026-11-27T00:38:00.076000",
+        "applied_steps_count": 1,
+        "rolled_back_at": null
+      }
+    ]
+  },
+  "smoke": {
+    "status": "D2_BATCH_SMOKE_PASS",
+    "orderNo": "D2-T-1795740337724",
+    "batchNos": [
+      "B-D2-T-1795740337724",
+      "B-D2-T-1795740337724-02"
+    ],
+    "batchQty": [
+      4,
+      6
+    ],
+    "finalStatus": "completed",
+    "orderReceivedQty": 10,
+    "purchaseOrderBatchNo": "B-D2-T-1795740337724"
+  },
+  "negative": {
+    "status": "D2_NEGATIVE_PASS",
+    "checks": [
+      "invalid_order_type_rejected",
+      "rejected_receipt_stays_draft",
+      "rejected_creates_no_batch",
+      "rejected_does_not_change_stock",
+      "same_isbn_orders_bind_own_batches",
+      "same_isbn_orders_have_distinct_batch_no"
+    ],
+    "invalidOrderTypeMessage": "采购单类型非法：UNKNOWN",
+    "orderA": "D2-N-A-1795740328791",
+    "orderB": "D2-N-B-1795740328791",
+    "batchA": "B-D2-N-A-1795740328791",
+    "batchB": "B-D2-N-B-1795740328791",
+    "stockDelta": 2
+  },
+  "known_not_done": [
+    "InventoryPool / StockMovement 库存真相未实现",
+    "批次级库存余额、批次分配和出库扣减未实现"
+  ],
+  "scope_note": "D2 快照在 1275b0d；库存池、流水、回填与馆配出库见 INVENTORY-ACCEPTANCE（5cf3a47）",
+  "evidence": {
+    "schema": "D:\\guli\\projects\\book-wholesale\\book-server\\prisma\\schema.prisma",
+    "add_migration": "D:\\guli\\projects\\book-wholesale\\book-server\\prisma\\migrations\\20261127090000_add_purchase_order_type_batch_no\\migration.sql",
+    "varchar_migration": "D:\\guli\\projects\\book-wholesale\\book-server\\prisma\\migrations\\20261127091500_alter_purchase_order_order_type_varchar\\migration.sql",
+    "library_batch_migration": "D:\\guli\\projects\\book-wholesale\\book-server\\prisma\\migrations\\20261127094500_add_library_batch\\migration.sql",
+    "rollback": "D:\\guli\\projects\\book-wholesale\\book-server\\prisma\\rollback\\20261127-D2-rollback.sql",
+    "db_verify": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\D2-DB-VERIFY.json",
+    "smoke": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\D2-BATCH-SMOKE.json",
+    "negative": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\D2-NEGATIVE.json",
+    "implementation_doc": "D:\\guli\\projects\\guli-factory\\docs\\projects\\LIBRETAIL\\D2-IMPLEMENTATION.md"
+  }
+}

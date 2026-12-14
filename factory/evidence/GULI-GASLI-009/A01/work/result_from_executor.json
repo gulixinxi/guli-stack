@@ -1,0 +1,72 @@
+{
+  "task_id": "GULI-GASLI-009",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "R2-③ 预约排班与时段容量，按 Owner 默认口径（粗槽上午/下午/晚上、每天通用、门店级容量、14 天可约、不做员工工位排班与候补）落地。代码由 MainAgent（豆包）在云主机沙箱提交推送，本机仓经 GitHub main 同步到同一提交 20d9bb8。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "20d9bb8",
+  "parent_commit": "216d2b7",
+  "changed_files": [
+    {"path": "gasli-server/database/migrations/2026_12_13_000005_appointment_slots.php", "change": "added", "role": "建 appointment_slots 表（tenant_id/store_id/slot_key/slot_label/weekday/capacity/status/sort/timestamps，store_id+slot_key 唯一）；member_appointments 补可空 slot_key；每家店种 morning/afternoon/evening 三档默认容量；down 反向 drop 列与表"},
+    {"path": "gasli-server/app/Http/Controllers/Web/SlotController.php", "change": "added", "role": "时段模板 index/store/update/toggle；validateSlot（slot_key 限 morning/afternoon/evening、label≤20、capacity 1..50）；店内 slot_key 唯一校验；私有 ctx/stores/resolveStore/findStore/audit；启停审计 slot.toggle"},
+    {"path": "gasli-server/resources/views/slots/index.blade.php", "change": "added", "role": "时段模板列表 + 新建/编辑表单（时段/时段名/每日上限/排序）；停用启用；行内回填编辑；staff 只读隐藏表单；槽键选中文案自动带出时段名"},
+    {"path": "gasli-server/app/Http/Controllers/MemberAppController.php", "change": "modified", "role": "appointmentIndex 返回本店 active 时段（slot_key/label/capacity）；appointmentStore 解析 slot_key（老客户端文本映射兜底）、校验模板归属本店且 active、14 天上限、同店同日同槽 pending+confirmed 占位达上限拦截、去重改按 slot_key；落库 slot_key 与 want_slot=模板 label"},
+    {"path": "gasli-server/app/Http/Controllers/Web/MemberServiceController.php", "change": "modified", "role": "index 拉本店 active 模板与容量，按 日期+槽键 聚合 pending+confirmed 占位，传 slots/slotCap/load 给视图；apptSlotKey 对历史空 slot_key 按 want_slot 文本兜底映射"},
+    {"path": "gasli-server/resources/views/layouts/app.blade.php", "change": "modified", "role": "会员服务导航后新增「预约时段」入口，slots* 选中态高亮"},
+    {"path": "gasli-server/resources/views/members/index.blade.php", "change": "modified", "role": "预约时间列按槽键算已约/上限，满员标红；历史单按文本兜底映射槽键"},
+    {"path": "gasli-server/routes/web.php", "change": "modified", "role": "注册 /slots GET、/slots POST、/slots/{id} POST、/slots/{id}/toggle POST；三条写路由挂 role:owner,mgr 中间件，GET index 保留 staff 只读"}
+  ],
+  "slot_template": {
+    "table": "appointment_slots",
+    "scope": "门店级 tenant_id + store_id，store_id+slot_key 唯一",
+    "columns": "id, tenant_id, store_id, slot_key(morning/afternoon/evening), slot_label(≤20), weekday(0=每天通用), capacity(1..50), status(active/off), sort, timestamps",
+    "granularity": "本步粗槽（上午/下午/晚上）+ 每天通用；不做 30/60 分钟时分槽、不做按星期区分",
+    "crud": "owner/mgr 可新增/编辑/启停；staff 只读；被预约引用过的槽位置 off 不物理删除，历史预约保留原时段展示",
+    "audit": "slot.create（新建）/ slot.update（编辑）/ slot.toggle（停用/启用双向同动作，状态落对象描述）写 audit_logs，对齐 007/008 惯例"
+  },
+  "capacity_guard": {
+    "count_scope": "同店 + 同日期 + 同 slot_key，仅 pending + confirmed 计入占位；done/cancel 不计入",
+    "full_block": "占位 >= capacity 时新预约 429 满员拦截，不落库；非本店 active 槽位 422 拦截",
+    "advance_limit": "只能约未来 14 天内的日期；过去日期拦截沿用",
+    "dedup": "同人同日同 slot_key 且 pending/confirmed 视为重复 409；改按 slot_key 去重",
+    "history_compat": "member_appointments.slot_key 可空；历史单 slot_key 留空不回填，want_slot 文本保留展示；视图/API 按文本兜底映射到槽键",
+    "no_payment": "预约仍线上只登记、门店回电确认、不收款；不接在线定金/支付"
+  },
+  "schedule_view": {
+    "template_page": "独立 /slots 模板配置页：时段/名称/每日上限/排序/启停，与项目目录页同风格",
+    "appointment_group": "会员服务预约列表按日期+槽位展示，每槽显示 已约 x/上限 y，满员标红",
+    "flow_kept": "确认/完成/取消状态流转、店员备注、订阅消息推送、member:sweep-appointments 逾期兜底全部沿用现状未改",
+    "not_done": "不做周/月复杂日历视图、不做顾客自助改约流、不做临时休息日/节假日日历、不做满员候补队列"
+  },
+  "permissions": {
+    "write": "时段模板 store/update/toggle 在路由层挂 role:owner,mgr 中间件；控制器内对 staff 再返 flash 提示找店长，双闸；GET index 未挂写闸，staff 只读",
+    "isolation": "模板按 tenant_id + store_id 隔离，跨店不可选；编辑/启停均限定本店归属",
+    "roles": "owner=老板, mgr=店长, staff=店员；沿用既有 ctx/stores/resolveStore/audit 辅助",
+    "audit": "slot.create/slot.update/slot.toggle 写 audit_logs，沿用既有审计口径"
+  },
+  "boundary_respected": [
+    "未做员工/工位排班绑定、分人分位排期、技师技能与工时匹配",
+    "未做跨店预约、顾客自助改约流、满员候补名单、节假日临时关店日历、周/月日历视图",
+    "未接通短信通道（R2-⑤，SMS_DRIVER=none 维持）；订阅消息推送沿用现状",
+    "未动信息线 Fresns，两线无内容互推、无账号互通",
+    "小程序端本步仅 API 返回时段与余量、表单可按 slot_key 提交；完整顾客自助排班留第二阶段，未跑 uni-app 构建",
+    "团购交易链路、企微 ISV、便民信息模块未动；积分抵扣/结算得积分/作废退积分链路沿用未改",
+    "未新增退款/对账/分账/佣金/多级分销相关代码"
+  ],
+  "verification": {
+    "php_lint": "迁移 / SlotController / MemberServiceController / MemberAppController / routes/web.php php -l 通过（PHP 8.3.9，No syntax errors detected）",
+    "migrate": "artisan migrate 执行 2026_12_13_000005_appointment_slots DONE；tinker 核对槽位表已种 3 店 × 3 槽，member_appointments.slot_key 列存在",
+    "blade_compile": "artisan view:cache 全量 Blade 预编译成功，含 slots/index 与 members/index 改造视图，无模板编译错误",
+    "route_middleware": "route:list --path=slots 核对：三条 POST 挂 RequireRole:owner,mgr，GET index 仅 AdminSession（staff 可读）",
+    "capacity_check": "tinker 只读核对门店 morning 槽 capacity=3、pending+confirmed 占位=0；演示库无历史预约",
+    "diff_scan": "累计 8 文件 +487/-19；无 var_dump/console.log/TODO 调试残留；无 pay/refund/share/commission/分销越界关键词"
+  },
+  "open_items_next": [
+    "R2-④ 营销素材/文案库；R2-⑤ 短信通道接通（driver 从 none 切真实服务商）",
+    "R3：团购真实支付回调/退款/对账分账；企微 ISV；便民信息模块归属待拍板",
+    "时分槽、按星期营业日历、员工/工位排班、候补队列留后续迭代；mp-member 本步未改、未跑 uni-app 构建"
+  ]
+}

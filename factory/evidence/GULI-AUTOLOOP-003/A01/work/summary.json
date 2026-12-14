@@ -1,0 +1,14 @@
+{
+  "task_id": "GULI-AUTOLOOP-003",
+  "attempt_id": "A01",
+  "generated_at": "2026-12-02T02:53:48+08:00",
+  "executor": "mock",
+  "summaries": [
+    {
+      "file": "m3_orders.csv",
+      "rows": 2,
+      "qty_total": 7.0
+    }
+  ],
+  "qty_grand_total": 7.0
+}

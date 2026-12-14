@@ -1,0 +1,146 @@
+{
+  "generated_at": "2026-11-26T21:29:30.126Z",
+  "status": "STEP09_ACCEPTED",
+  "checks_total": 25,
+  "checks_passed": 25,
+  "failed": [],
+  "checks": [
+    {
+      "name": "usage report exists",
+      "pass": true,
+      "detail": "D:/guli/projects/guli-factory/docs/projects/DSH-OPS/gpt-usage-report-20261127.json"
+    },
+    {
+      "name": "usage calls=3",
+      "pass": true,
+      "detail": 3
+    },
+    {
+      "name": "usage failed=0",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "usage failure_rate=0",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "usage result ok",
+      "pass": true,
+      "detail": "USAGE_REPORT_OK"
+    },
+    {
+      "name": "usage source hash matches",
+      "pass": true,
+      "detail": "6377AAADAA39A91B9D9A2D9754254A157D7E9B07A972D0B594586161EB1572D7"
+    },
+    {
+      "name": "quota source hash matches",
+      "pass": true,
+      "detail": "51D33338B68F948B7295F21735CDDC1601F8EBA78D9FD7D96799AA6CE7BA91A3"
+    },
+    {
+      "name": "usage by_purpose has 3 purposes",
+      "pass": true,
+      "detail": "empty-run,read-only-probe,synthetic-pre-review"
+    },
+    {
+      "name": "kill switch exists",
+      "pass": true,
+      "detail": "D:/guli/projects/guli-factory/docs/projects/DSH-OPS/gpt-kill-switch.json"
+    },
+    {
+      "name": "kill switch armed",
+      "pass": true,
+      "detail": "ARMED"
+    },
+    {
+      "name": "kill switch blocks=false",
+      "pass": true,
+      "detail": false
+    },
+    {
+      "name": "kill switch stop threshold=90",
+      "pass": true,
+      "detail": 90
+    },
+    {
+      "name": "kill switch hard stop=20",
+      "pass": true,
+      "detail": 20
+    },
+    {
+      "name": "sim 89 exists",
+      "pass": true,
+      "detail": "D:/guli/projects/guli-factory/docs/projects/DSH-OPS/gpt-kill-switch.sim-89.json"
+    },
+    {
+      "name": "sim 89 tripped",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "name": "sim 89 reason weekly budget",
+      "pass": true,
+      "detail": "WEEKLY_BUDGET_10_PCT_REACHED"
+    },
+    {
+      "name": "sim 2 failures tripped",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "name": "sim 2 failures reason",
+      "pass": true,
+      "detail": "CONSECUTIVE_FAILURES_2"
+    },
+    {
+      "name": "preflight allows actual",
+      "pass": true,
+      "detail": "exit=0"
+    },
+    {
+      "name": "preflight blocks sim 89",
+      "pass": true,
+      "detail": "exit=1"
+    },
+    {
+      "name": "state hash unchanged",
+      "pass": true,
+      "detail": "A3D590A01639BDAA0A6E79DF07DF6FD320FB243924AC0074AB414F3A88DDE1B7"
+    },
+    {
+      "name": "GPT bot still exists",
+      "pass": true,
+      "detail": "谷粒·GPT审稿"
+    },
+    {
+      "name": "GPT bot name unchanged",
+      "pass": true,
+      "detail": "谷粒·GPT审稿"
+    },
+    {
+      "name": "GPT bot permission read-only",
+      "pass": true,
+      "detail": "read-only"
+    },
+    {
+      "name": "no credential strings in step09 outputs",
+      "pass": true,
+      "detail": "checked four step09 json files"
+    }
+  ],
+  "evidence": {
+    "report": "D:/guli/projects/guli-factory/docs/projects/DSH-OPS/gpt-usage-report-20261127.json",
+    "report_sha256": "BE5AA2C722BADE2FECEE0CB50B5A4837362544DE0EEB525E8A6EA78F7FFA0F78",
+    "switch": "D:/guli/projects/guli-factory/docs/projects/DSH-OPS/gpt-kill-switch.json",
+    "switch_sha256": "8F7C15B853B215B4498856F5B505D901323FDB989E31AECE842DE3A5E277E0C5",
+    "sim89": "D:/guli/projects/guli-factory/docs/projects/DSH-OPS/gpt-kill-switch.sim-89.json",
+    "sim89_sha256": "2A5A3F71D8E390CDE3393A152EA915B088A9FAFED3DED099BBC00415571BED6F",
+    "sim2fail": "D:/guli/projects/guli-factory/docs/projects/DSH-OPS/gpt-kill-switch.sim-2fail.json",
+    "sim2fail_sha256": "214F1185692B490BF2B377CD469E2C5BEB5186F6C1804F35C1023F07EBC51202",
+    "state": "C:/Users/Administrator/.dsh/bot/state.json",
+    "state_sha256": "A3D590A01639BDAA0A6E79DF07DF6FD320FB243924AC0074AB414F3A88DDE1B7"
+  }
+}

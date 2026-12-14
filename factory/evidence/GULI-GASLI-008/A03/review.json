@@ -1,0 +1,89 @@
+{
+  "task_id": "GULI-GASLI-008",
+  "attempt_id": "A03",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "service_items 表字段与门店级 tenant_id/store_id 符合验收标准",
+    "unit 默认次、biz_type 可空、status active/off、sort/timestamps 齐备",
+    "被引用项停用不物理删除：toggle 仅改 status，无删除路由",
+    "items_json 快照升级为 {item_id,name,price,qty,unit?}，历史单 item_id 留空不回填",
+    "目录改价不影响已开工单：store 落快照，show 读快照",
+    "create 页硬编码 joint 改为取本店 active 目录前 3 项，空目录回落自由录入",
+    "保留自由录入入口：目录下拉含空选项，可手填名称/单价/数量",
+    "历史回看：show 的 others 带 items_json 与 mileage，展示单号/时间/里程/项目名/实收",
+    "里程差值：取同车上一单 mileage，无上次记录不显示差值",
+    "不做里程趋势图、用料台账、项目销量/频次聚合，符合边界",
+    "ItemController 提供 index/store/update/toggle，审计 item.create/item.update/item.toggle 双向同动作",
+    "路由 /items* 与 cards/templates 风格对齐，写操作挂 role:owner,mgr，index 保留 staff 只读",
+    "service_orders 仅补可空 mileage 列，未拆项目明细表，符合 Owner 路线乙",
+    "积分抵扣/结算得积分/作废退积分链路未改动",
+    "未涉及车型扩展、宠物品种字典、预约排班、素材库、短信、在线支付、分销、Fresns、小程序端、团购/企微/便民模块"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "19f42a1b-de2d-42de-809b-c067694cda47",
+  "finish_reason": "stop",
+  "prompt_sha256": "6A2B994FD9E1E9D450B3FE71FE04D6D35DB45BBB9DBE138C158C3D86260FDCEC",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A03\\out\\2026_12_13_000004_service_items.php",
+      "name": "2026_12_13_000004_service_items.php",
+      "bytes": 2320,
+      "sha256": "C56463CDEF43A462D350ADA61A49BFFBEB5126B80D4FBB70BB7E6C11BCA30CB0",
+      "mtime": "2026-12-13T12:50:29+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A03\\out\\ItemController.php",
+      "name": "ItemController.php",
+      "bytes": 7159,
+      "sha256": "6CBC6E79AE1B1BECB80AEB307251D945A0F81DF90B85049FEA5C11E246E9968F",
+      "mtime": "2026-12-13T12:50:29+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A03\\out\\items__index.blade.php",
+      "name": "items__index.blade.php",
+      "bytes": 6797,
+      "sha256": "49266122882EDC68FFD7D0AD798BA05A3E74488AD2EFC256805A3AD1118D3E03",
+      "mtime": "2026-12-13T12:50:29+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A03\\out\\layouts__app.blade.php",
+      "name": "layouts__app.blade.php",
+      "bytes": 7068,
+      "sha256": "B1A837C3FD83C5CE78811FE197CB6CCE4AEE72AE26525611B11B474F50B97A9D",
+      "mtime": "2026-12-13T12:50:29+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A03\\out\\OrderController.php",
+      "name": "OrderController.php",
+      "bytes": 15908,
+      "sha256": "D00B646BAA07538B8174D25A4B2C9F99439B88149A84972A4D3918CC74E1CDA6",
+      "mtime": "2026-12-13T12:50:29+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A03\\out\\orders__create.blade.php",
+      "name": "orders__create.blade.php",
+      "bytes": 13236,
+      "sha256": "D0AFA9B3B5017D57F58B89FCA4FD7B503683A4891BBAE505F6DE1359854D0BB7",
+      "mtime": "2026-12-13T12:50:29+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A03\\out\\orders__show.blade.php",
+      "name": "orders__show.blade.php",
+      "bytes": 6330,
+      "sha256": "D6D0194AA7BC64491B0FA4E9AE44F83F89824CF8B3FEC168707DE5399F99F424",
+      "mtime": "2026-12-13T12:50:29+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A03\\out\\routes__web.php",
+      "name": "routes__web.php",
+      "bytes": 11896,
+      "sha256": "29019DF9C14632FD4184BB8A9CA5530193B411F1E882E49E26FD9634B9EC51FB",
+      "mtime": "2026-12-13T12:50:29+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-13T12:50:38+08:00"
+}

@@ -1,0 +1,61 @@
+{
+  "task_id": "GULI-LOCAL-006",
+  "attempt_id": "A01",
+  "project_id": "LOCAL",
+  "title": "打包清单与发布前检查表",
+  "executor": "deepseek-api",
+  "agent": "谷粒·复审01-DS",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "列出四个渠道素材各自的状态：可发/缺依据/待确认",
+    "列出发布前必须由 Owner 填的三项（门店信息、主推项目、是否买量）",
+    "给出发布顺序建议与检查清单，不承诺效果"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "task_id",
+        "packages",
+        "owner_fill",
+        "publish_order"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-006\\A01\\work\\result_from_executor.json",
+      "bytes": 2538,
+      "sha256": "8E72420A8AB3258DD6557316E147ABA2B6D54B9AE1EE19EEE23BEB5C7CF7168D",
+      "declared_sha256": "8e72420a8ab3258dd6557316e147aba2b6d54b9ae1ee19eee23beb5c7cf7168d",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-006\\A01\\work\\raw_reply.txt",
+      "bytes": 2129,
+      "sha256": "51DEBA6C200B7A2D9BE986EED62CADFBBCC855800003D9477DE52BDB276EE03D",
+      "declared_sha256": "51deba6c200b7a2d9be986eed62cadfbbcc855800003d9477de52bdb276ee03d",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-006\\A01\\work\\prompt.txt",
+      "bytes": 4749,
+      "sha256": "0FBA2DD80DA90DCF1131BABF4BA674AF4B7D9C836EA66FA6BD1BFDEDD925E6B5",
+      "declared_sha256": "0fba2dd80da90dcf1131babf4ba674af4b7d9c836ea66fa6bd1bfdedd925e6b5",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": "PASS",
+    "by": "试点审查",
+    "at": "2026-11-25T16:14:02+08:00"
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:50:58+08:00",
+  "note": "工作台签收",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "0f03a1b6fe08bf0e7a0aba57ebf8fddadf855cd73f701f230dfb8ec3e7750a9f"
+}

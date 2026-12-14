@@ -1,0 +1,35 @@
+{
+  "task_id": "GULI-BRIDGE-003",
+  "attempt_id": "A02",
+  "reviewer": "谷粒·复审-DS",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [],
+  "checked": [
+    "顶层含 task_id/supply/demand/open_questions，回执为单一 JSON",
+    "仅产出 supply 与 demand 两视角，无代办视角、无 HTML/CSS、无落盘产物",
+    "字段均可在 fs_posts/fs_market_quotes/fs_farms/fs_activitys/fs_activityapplys/fs_groups 事实源中找到，拿不准处填 null（如原生帖联系方式、waterlist 筛选参数、本人活动/报名接口）",
+    "行情卡 contact 固定 none、无电话与拨号，符合行情纯比价硬口径",
+    "货源/基地/活动卡 contact 为 owner，notes 写明货主电话优先、代发备选、均缺则隐藏，符合联系规则",
+    "全稿无支付/成团/购买/钱包/购物车/会员/充值入口，活动仅报名登记",
+    "价格仅以「面议」标注，无承诺收购价/售价，无编造价格、门店名、电话",
+    "视角仅影响默认排序、筛选与快捷入口，notes 明确不授予后台权限，fs_roles 未被复用为身份",
+    "五菜单与分组编号（17/18/19/20）与事实源一致",
+    "open_questions 覆盖身份命名、post_type、接口缺口、必填字段、有效期、联系方式脱敏等占位口径"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "743aa1bb-e57f-44c3-b8e3-e91b334dc637",
+  "finish_reason": "stop",
+  "prompt_sha256": "94324BEAE3145E6C50AE93D1E0AD710E47DC8B782D924377CA56DE4FD6349ABE",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-BRIDGE-003\\A02\\out\\result_from_executor.json",
+      "name": "result_from_executor.json",
+      "bytes": 8300,
+      "sha256": "38F3C13A1CAE1043F7D3C7DAED9393126B3A75129B3068948A9AF5F75F756122",
+      "mtime": "2026-12-01T02:26:41+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-01T02:26:56+08:00"
+}

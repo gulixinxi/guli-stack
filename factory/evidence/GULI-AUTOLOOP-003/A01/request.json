@@ -1,0 +1,68 @@
+{
+  "task_id": "GULI-AUTOLOOP-003",
+  "project_id": "AUTOLOOP",
+  "task_type": "content",
+  "title": "页脚交付单元：门店名/地址/备案位占位（mock 演示）",
+  "assigned_agent": "谷粒·执行",
+  "executor": "mock",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-AUTOLOOP-003\\A01\\work\\m3_orders.csv"
+  ],
+  "input_hashes": {
+    "m3_orders.csv": "9B2C9C005C6475C42BB8D7F3DAA34E36005224CA6E571738B9EED31525C19065"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "",
+    "paths": []
+  },
+  "acceptance_criteria": [
+    "产出 work/summary.json，含 task_id、attempt_id、executor、qty_grand_total、summaries 五个字段",
+    "summary.json 的 qty_grand_total=7.0（输入 docs/demo/m3_orders.csv 的 qty 求和）",
+    "回执 result.json 的 executor=mock、source=executor-emitted、exit_code=0",
+    "前置单 GULI-AUTOLOOP-002 未 VERIFIED 前不得开跑"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A01",
+  "created_at": "2026-12-02T02:53:48+08:00",
+  "updated_at": "2026-12-02T02:53:48+08:00",
+  "owner_agent": "qingchun",
+  "checks": [
+    {
+      "file": "work/summary.json",
+      "keys": [
+        "task_id",
+        "attempt_id",
+        "executor",
+        "qty_grand_total",
+        "summaries"
+      ],
+      "type": "json_has_keys"
+    },
+    {
+      "field": "qty_grand_total",
+      "file": "work/summary.json",
+      "type": "json_equals",
+      "value": 7.0
+    },
+    {
+      "file": "work/run.log",
+      "type": "file_exists"
+    }
+  ],
+  "review_required": 0,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": [
+    "GULI-AUTOLOOP-002"
+  ],
+  "weight": "standard"
+}

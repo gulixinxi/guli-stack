@@ -1,0 +1,79 @@
+{
+  "task_id": "GULI-GASLI-013",
+  "attempt_id": "A01",
+  "parent_attempt": null,
+  "executor": "doubao",
+  "source": "mainagent-sandbox",
+  "note": "R3-② 素材富媒体/海报：在 010 纯文本素材库基础上启用预留的 image 列，给门店私有模板补单张海报/配图的上传、本地 public disk 存储、列表缩略图与编辑回显、移除置 null（不物理删）、副本引用同路径。media_json 本期仍预留不启用。代码由 MainAgent（豆包）在云主机沙箱提交推送，本机仓经 GitHub main 同步到同一提交 6562eb7。",
+  "repo": "gulixinxi/gasli-server",
+  "branch": "main",
+  "commit": "6562eb7",
+  "parent_commit": "93669b4",
+  "changed_files": [
+    {
+      "path": "gasli-server/app/Http/Controllers/Web/MaterialController.php",
+      "change": "modified",
+      "role": "引入 Storage；新增 saveImage(request, existing)：勾选 remove_image 置 null；无上传保留原图；有上传校验 MIME(jpeg/png/webp) 与 ≤5MB，落 public disk marketing/YYYYMM 返回相对路径；非法格式/超限抛 ValidationException 不落库。store/update/copy 三处写入启用 image：store 落新图、update 基于原图保留或替换、copy 引用源 image（源无图则 null）；media_json 仍恒 null；审计动作沿用 material.create/material.update/material.copy"
+    },
+    {
+      "path": "gasli-server/resources/views/materials/index.blade.php",
+      "change": "modified",
+      "role": "表单改 multipart/form-data；加单图文件控件(accept jpg/png/webp)、已传图预览、移除已传图勾选；列表新增配图列(64x64 object-fit cover 缩略图，无图显示「无图」)；tplMap 带 image，editTpl 回显预览与移除勾选，resetForm/renderImage 清空；选新图时隐藏移除勾选；图片不进剪贴板，pickTpl 仍只复制正文"
+    }
+  ],
+  "upload_storage": {
+    "column": "image（string(255) nullable，沿用 010 既有列，本步不 ALTER 表结构）",
+    "disk": "public disk，目录 marketing/YYYYMM（参照 offers 模块本地存储范式）",
+    "path_stored": "库内存相对路径 marketing/YYYYMM/<random>.<ext>，展示 asset('storage/'.path)",
+    "mime_whitelist": ["image/jpeg", "image/png", "image/webp"],
+    "max_size": "5MB 单张",
+    "reject_behavior": "MIME 不在白名单或超 5MB 抛 ValidationException，302 回退带错误，不落库、不占盘",
+    "media_json": "本期仍预留不启用，写入恒 null，不做多图清单/视频",
+    "local_note": "vm 本地自测前补建 public/storage 软链(storage:link)；上线 1Panel 环境需核对软链存在，否则图片 URL 404"
+  },
+  "image_display": {
+    "list": "素材库列表新增配图列，有图渲染 img 缩略图(width/height 64px, object-fit:cover, 圆角边框)，无图显示灰色「无图」占位",
+    "edit_echo": "编辑私有模板时回显已传图预览(72px)并显示「移除已传图」勾选；新建/无图时只显示文件控件",
+    "builtin": "scope=builtin 内置稿仍纯文本、不带图、不可改图，门店只能另存副本后自传",
+    "clipboard": "图片不进剪贴板，pickTpl 仅复制回填后的正文；图文一体携带留后续批次",
+    "render_check": "本地 serve GET /materials?store=1 返回 200，页面含 fImage 文件控件、配图列与缩略图引用"
+  },
+  "copy_reference": {
+    "mode": "copy 时副本引用源模板同一相对路径，不重复上传、不重复占盘",
+    "source_no_image": "源为纯文本(image=null)时副本 image=null",
+    "self_test": "自测私有模板 id=17 上传 png 后另存副本 id=18，两行 image 路径完全相同，磁盘仅一份文件",
+    "plain_edit_keeps_image": "不带图、不勾选移除的纯文本编辑(update)保留原 image 路径，不清空"
+  },
+  "permissions_boundary": {
+    "write_roles": "写口沿用既有路由中间件 role:owner,mgr；owner/mgr 可上传/更换/移除私有模板图，staff 只读引用",
+    "builtin_readonly": "内置稿只读，不可上传/改图，仅可另存私有副本",
+    "audit": "审计并入既有 material.create / material.update / material.copy 动作，未新增独立审计动作",
+    "remove_policy": "移除勾选后 image 置 null，不立即物理删文件（避免他店副本引用同路径被误删）；物理清理留后续定时任务",
+    "no_new_route": "本步未新增/删除写口路由，沿用既有 /materials 与 /materials/{id}、/copy"
+  },
+  "boundary_respected": [
+    "不建新表、不改 marketing_templates 列结构；media_json 本期不启用",
+    "不做在线设计器/模板文字排版叠加/AI 生图；不上传视频；不做多图清单",
+    "不做素材点赞/收藏/转发/审核流/跨店联合编辑",
+    "不代发、不群发、不接短信订阅消息/企微 ISV；图片不自动回填提醒内容或团购 note",
+    "不动团购活动/订单/支付/退款/对账/分账、积分、卡券、优惠券、预约排班、订阅消息",
+    "会员端/小程序不展示素材图；不接云存储(OSS/COS)适配层；不设素材计费墙",
+    "不动信息线 Fresns；两线无内容互推、无账号互通；不新增分销/拉人头/佣金"
+  ],
+  "verification": {
+    "php_lint": "MaterialController.php php -l 通过（PHP 8.3.9，No syntax errors detected）；视图经 serve 渲染 200，Blade 编译无错",
+    "serve": "本地 serve 127.0.0.1:8899；mgr 13800000002/store cg 登录后 GET /materials?store=1 返回 200",
+    "upload_ok": "合法 1x1 PNG 上传建私有模板，image=marketing/202612/<random>.png，storage/app/public 下文件存在，media_json=null",
+    "reject_bad_mime": "纯文本伪装 png 上传被拒，302 回退，库内无坏记录",
+    "copy_same_path": "另存副本引用同一相对路径，未重复落盘",
+    "remove_null_keeps_file": "勾选移除后 image=NULL，旧文件仍保留在磁盘未物理删",
+    "plain_edit_keeps_image": "不带图编辑副本，image 路径保留不变",
+    "cleanup": "自测模板 17/18 及关联 material.create/copy/update 审计日志已删除；自测落盘图与 scratch/serve 日志/0 字节临时 db 已清理；既有演示模板与数据未受影响",
+    "diff_scan": "2 文件（2 modified），+78/-6；无 var_dump/console.log/TODO 调试残留；无 pay/refund/share/commission/分销越界关键词；.env 与 database.sqlite 未入库"
+  },
+  "open_items_next": [
+    "图文一体携带（海报随文案回填到提醒内容/团购说明）留后续批次；media_json 多图/视频占位待后续评估",
+    "内置平台统一图库素材、素材点赞收藏/审核流留后续；物理清理无引用图片的定时任务待补",
+    "上线前核对 1Panel 环境 public/storage 软链；真实短信/企微 ISV/团购支付回调与退款对账分账仍依赖资质后置"
+  ]
+}

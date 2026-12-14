@@ -1,0 +1,47 @@
+{
+  "task_id": "GULI-LOCAL-009",
+  "project_id": "LOCAL",
+  "task_type": "content",
+  "title": "鸿源便利店三渠道文案（真实门店信息版）",
+  "assigned_agent": "谷粒·执行01-MMX",
+  "executor": "minimax-api",
+  "input_files": [
+    "D:\\guli\\projects\\guli-factory\\evidence\\GULI-LOCAL-009\\A02\\work\\LOCAL-PROMO.md"
+  ],
+  "input_hashes": {
+    "LOCAL-PROMO.md": "673556E48EFB4D54E292D922A7662DE7DB79F1E3C5E80B0DFC23CC8B02E52DDA"
+  },
+  "allowed_scope": {
+    "commands": [],
+    "network": false,
+    "paths": [
+      "D:\\guli\\projects\\guli-factory\\读取输入文件"
+    ]
+  },
+  "forbidden_scope": {
+    "notes": "价格未知，一律写到店问价；不承诺客流",
+    "paths": [
+      "D:\\guli\\projects\\guli-factory\\编造价格",
+      "D:\\guli\\projects\\guli-factory\\承诺客流量"
+    ]
+  },
+  "acceptance_criteria": [
+    "除执行器自动附加的 task_id/attempt 外，顶层只允许 douyin/xiaohongshu/moments 三个键",
+    "必须准确写出门店地址、电话、四项主推商品（方山苹果、惠和南瓜、洋葱、蜜薯），商品名一字不改",
+    "不得编造任何价格、折扣或销量数字，价格一律写'到店问价'",
+    "讲述视角为谷粒向昌乐本地门店老板介绍工具，鸿源便利店作为已验证的农品零售试点门店出现",
+    "每个渠道最多给一条成稿，不做分镜、不写合规说明清单"
+  ],
+  "execution_status": "ASSIGNED",
+  "approval_status": "none",
+  "attempt_id": "A02",
+  "created_at": "2026-11-25T16:57:04+08:00",
+  "updated_at": "2026-11-25T16:58:29+08:00",
+  "owner_agent": "qingchun",
+  "checks": [],
+  "review_required": 1,
+  "review_verdict": null,
+  "review_by": null,
+  "review_at": null,
+  "depends_on": []
+}

@@ -1,0 +1,98 @@
+{
+  "task_id": "GULI-GASLI-008",
+  "attempt_id": "A01",
+  "reviewer": "内容复审01",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "REJECT",
+  "reasons": [
+    "验收标准要求「service_orders 表结构不变」，但迁移 2026_12_13_000004_service_items.php 对 service_orders 执行 Schema::table 新增 mileage 列（after vehicle_id），直接违反该条；设计稿 §3.6/§五 亦明确「service_orders 表结构不变」。",
+    "验收标准要求「目录增改停写审计日志」，设计稿 §3.5 指定动作为 item.create / item.update / item.off；ItemController::toggle 实际写 action='item.toggle'，与 item.off 口径不一致（停用/启用共用 toggle），审计动作未按验收标准落地。",
+    "orders__create.blade.php 中 DOMContentLoaded 调用 addRow(it.name, it.price, it.qty)，但 addRow 签名为 addRow(it = {})，预填目录项时传入的是字符串/数字而非对象，it.item_id/it.name 均取不到，导致 create 页目录预填（验收标准「create 页硬编码 joint 示例改为取本店 active 目录前若干项」）实际失效，仅回落空行。",
+    "orders__create.blade.php 的 pickItem 只回填 item_id/name/price，未回填单位（unit），与验收标准「选项目回填名称/标准价/单位」不符；且行内无单位输入/展示，unit 仅由服务端从目录补写。",
+    "验收标准要求「历史单 item_id 留空不回填」，OrderController::store 对历史自由录入行 item_id 留空符合；但迁移为 service_orders 增列 mileage 属结构性改动，与「表结构不变」冲突（同上第 1 条）。"
+  ],
+  "checked": [
+    "service_items 表字段与门店级 tenant_id/store_id 口径",
+    "owner/mgr 可写、staff 只读的目录权限",
+    "被引用项停用不物理删除（toggle 置 off）",
+    "开单选目录回填名称/标准价/单位",
+    "保留自由录入入口",
+    "items_json 快照结构 {item_id,name,price,qty,unit?}",
+    "目录改价不影响已开工单（快照固化）",
+    "create 页 joint 取本店 active 目录前若干项、空目录回落",
+    "工单详情历次单带项目明细与里程",
+    "本次与上次里程差值、无上次不显示",
+    "ItemController 列表/新建/编辑/启停",
+    "路由 /items* 与 cards/templates 风格对齐",
+    "目录写操作 role 限 owner/mgr",
+    "目录增改停审计日志",
+    "积分抵扣/结算得积分/作废退积分链路未改",
+    "service_orders 表结构不变",
+    "不拆独立工单明细统计表",
+    "边界：不做车型扩展、品种字典、预约排班、素材库、短信、在线支付、分销、Fresns、小程序端、团购/企微/便民"
+  ],
+  "channel": "local-api",
+  "endpoint": "https://api.deepseek.com/v1/chat/completions",
+  "response_id": "9e357c94-2bef-4206-9626-2b426da84972",
+  "finish_reason": "stop",
+  "prompt_sha256": "0A2207691CAAA6F3BB2A995077EA9B3D14EE5C219E5CF4E31384FE9D54EDAF06",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A01\\out\\2026_12_13_000004_service_items.php",
+      "name": "2026_12_13_000004_service_items.php",
+      "bytes": 2320,
+      "sha256": "C56463CDEF43A462D350ADA61A49BFFBEB5126B80D4FBB70BB7E6C11BCA30CB0",
+      "mtime": "2026-12-13T12:35:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A01\\out\\ItemController.php",
+      "name": "ItemController.php",
+      "bytes": 7159,
+      "sha256": "6CBC6E79AE1B1BECB80AEB307251D945A0F81DF90B85049FEA5C11E246E9968F",
+      "mtime": "2026-12-13T12:35:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A01\\out\\items__index.blade.php",
+      "name": "items__index.blade.php",
+      "bytes": 6797,
+      "sha256": "49266122882EDC68FFD7D0AD798BA05A3E74488AD2EFC256805A3AD1118D3E03",
+      "mtime": "2026-12-13T12:35:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A01\\out\\layouts__app.blade.php",
+      "name": "layouts__app.blade.php",
+      "bytes": 7068,
+      "sha256": "B1A837C3FD83C5CE78811FE197CB6CCE4AEE72AE26525611B11B474F50B97A9D",
+      "mtime": "2026-12-13T12:35:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A01\\out\\OrderController.php",
+      "name": "OrderController.php",
+      "bytes": 15733,
+      "sha256": "BC50BDBB870417F970AAA51823821C9E34175651A817AEE9B028FAB844E0B3FC",
+      "mtime": "2026-12-13T12:35:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A01\\out\\orders__create.blade.php",
+      "name": "orders__create.blade.php",
+      "bytes": 12773,
+      "sha256": "94E5388E895AA59383E6735BCF3BCC377CBE18F5466A95A4256CC308DAFDF2DC",
+      "mtime": "2026-12-13T12:35:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A01\\out\\orders__show.blade.php",
+      "name": "orders__show.blade.php",
+      "bytes": 6323,
+      "sha256": "119E5BAA2B5958192FBEFDCAFA02E4BA6BCFDD61685D825F485FB8E6B58A9F63",
+      "mtime": "2026-12-13T12:35:47+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-008\\A01\\out\\routes__web.php",
+      "name": "routes__web.php",
+      "bytes": 11806,
+      "sha256": "C1D19BC05077D56F88CBF008DF6A938ABEDD224201E04FEF896E977EFDDFFAA2",
+      "mtime": "2026-12-13T12:35:47+08:00"
+    }
+  ],
+  "reviewed_at": "2026-12-13T12:36:13+08:00"
+}

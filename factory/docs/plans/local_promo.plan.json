@@ -1,0 +1,181 @@
+{
+  "project": "LOCAL",
+  "budget": {
+    "max_tasks": 8,
+    "max_rounds": 5,
+    "max_concurrency": 3
+  },
+  "note": "同城推广打包 L 级任务；口径未知处一律 null + 待确认，不编价格",
+  "tasks": [
+    {
+      "task_id": "GULI-LOCAL-001",
+      "type": "research",
+      "title": "四渠道推广规格确认表（未知留空+列问题）",
+      "agent": "谷粒·执行01-MMX",
+      "executor": "minimax-api",
+      "inputs": [
+        "docs/knowledge/LOCAL-PROMO.md",
+        "docs/knowledge/GULI-BUSINESS.md"
+      ],
+      "criteria": [
+        "四个渠道：抖音同城、小红书本地、朋友圈/社群、本地生活团购",
+        "每个渠道给出必备字段（尺寸/时长/发布频次/是否买量/谁出镜），有依据才填，查不到填 null",
+        "每条 null 对应一条待确认问题，写清问谁、为什么必须问"
+      ],
+      "checks": [
+        {
+          "type": "json_has_keys",
+          "file": "work/result_from_executor.json",
+          "keys": [
+            "task_id",
+            "channel_specs",
+            "open_questions"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "GULI-LOCAL-002",
+      "type": "research",
+      "title": "三类门店画像与卖点表（可说什么/不可说什么）",
+      "agent": "谷粒·执行01-MMX",
+      "executor": "minimax-api",
+      "inputs": [
+        "docs/knowledge/GULI-BUSINESS.md",
+        "docs/knowledge/LOCAL-PROMO.md"
+      ],
+      "criteria": [
+        "覆盖汽修/洗车、餐饮、农品三类",
+        "每类给主推项目、目标顾客、可说的话、不许说的话",
+        "不许出现真实门店名、电话、地址"
+      ],
+      "checks": [
+        {
+          "type": "json_has_keys",
+          "file": "work/result_from_executor.json",
+          "keys": [
+            "task_id",
+            "segments"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "GULI-LOCAL-003",
+      "type": "content",
+      "title": "抖音竖屏口播脚本（15–45 秒）",
+      "agent": "谷粒·执行01-MMX",
+      "executor": "minimax-api",
+      "inputs": [
+        "docs/knowledge/LOCAL-PROMO.md",
+        "docs/knowledge/GULI-BUSINESS.md"
+      ],
+      "criteria": [
+        "以洗车/汽修门店为例，写 15–45 秒口播，全文不超过 110 字",
+        "三段结构：开场钩子、正文（做什么+适合谁）、到店指引",
+        "不承诺客流排名，价格只写到店咨询"
+      ],
+      "checks": [
+        {
+          "type": "json_has_keys",
+          "file": "work/result_from_executor.json",
+          "keys": [
+            "task_id",
+            "hook",
+            "body",
+            "cta",
+            "word_count"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "GULI-LOCAL-004",
+      "type": "content",
+      "title": "小红书图文脚本（封面+6 图）",
+      "agent": "谷粒·执行01-MMX",
+      "executor": "minimax-api",
+      "inputs": [
+        "docs/knowledge/LOCAL-PROMO.md",
+        "docs/knowledge/GULI-BUSINESS.md"
+      ],
+      "criteria": [
+        "封面文案一句不超过 20 字，不喊'必看''爆款'",
+        "6 张图各自一个重点，每张文案不超过 25 字",
+        "结尾写清到店/私信方式，不写虚假优惠"
+      ],
+      "checks": [
+        {
+          "type": "json_has_keys",
+          "file": "work/result_from_executor.json",
+          "keys": [
+            "task_id",
+            "cover",
+            "cards"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "GULI-LOCAL-005",
+      "type": "content",
+      "title": "朋友圈九宫格文案 + 社群三句话",
+      "agent": "谷粒·执行01-MMX",
+      "executor": "minimax-api",
+      "inputs": [
+        "docs/knowledge/LOCAL-PROMO.md",
+        "docs/knowledge/GULI-BUSINESS.md"
+      ],
+      "criteria": [
+        "九宫格每格不超过 25 字，整体不超过 200 字",
+        "社群三句话：干什么、适合谁、怎么来",
+        "不出现承诺词与自拟价格"
+      ],
+      "checks": [
+        {
+          "type": "json_has_keys",
+          "file": "work/result_from_executor.json",
+          "keys": [
+            "task_id",
+            "grid",
+            "group_chat"
+          ]
+        }
+      ]
+    },
+    {
+      "task_id": "GULI-LOCAL-006",
+      "type": "review",
+      "title": "打包清单与发布前检查表",
+      "agent": "谷粒·复审01-DS",
+      "executor": "deepseek-api",
+      "inputs": [
+        "docs/knowledge/LOCAL-PROMO.md",
+        "docs/projects/LOCAL/PRD.md"
+      ],
+      "criteria": [
+        "列出四个渠道素材各自的状态：可发/缺依据/待确认",
+        "列出发布前必须由 Owner 填的三项（门店信息、主推项目、是否买量）",
+        "给出发布顺序建议与检查清单，不承诺效果"
+      ],
+      "checks": [
+        {
+          "type": "json_has_keys",
+          "file": "work/result_from_executor.json",
+          "keys": [
+            "task_id",
+            "packages",
+            "owner_fill",
+            "publish_order"
+          ]
+        }
+      ],
+      "review": true,
+      "depends_on": [
+        "GULI-LOCAL-003",
+        "GULI-LOCAL-004",
+        "GULI-LOCAL-005"
+      ]
+    }
+  ]
+}

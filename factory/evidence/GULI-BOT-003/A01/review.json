@@ -1,0 +1,23 @@
+{
+  "task_id": "GULI-BOT-003",
+  "attempt_id": "A01",
+  "reviewer": "谷粒 DeepSeek",
+  "reviewer_model": "deepseek-flash",
+  "verdict": "PASS",
+  "reasons": [
+    "输出为单条 JSON，符合验收标准；无依据字段均留空为 null，未编造条款"
+  ],
+  "checked": [
+    "交付物为单个 JSON 对象，非多段或附加说明",
+    "valid_for、times、unit_price、car_types、transferable、refund_rule 六项在无输入依据下均为 null，符合“缺依据处留空”",
+    "open_questions 逐项对应空字段向 Owner 求证，说明了为什么要问",
+    "talk_tracks 将有效期、次数、车型、转让、退款口径归到卡面与店内公示，未做口头承诺或臆测",
+    "未出现真实门店名与电话，无与输入矛盾之处"
+  ],
+  "raw_reply": "{\"verdict\":\"PASS\",\"reasons\":[\"输出为单条 JSON，符合验收标准；无依据字段均留空为 null，未编造条款\"],\"checked\":[\"交付物为单个 JSON 对象，非多段或附加说明\",\"valid_for、times、unit_price、car_types、transferable、refund_rule 六项在无输入依据下均为 null，符合“缺依据处留空”\",\"open_questions 逐项对应空字段向 Owner 求证，说明了为什么要问\",\"talk_tracks 将有效期、次数、车型、转让、退款口径归到卡面与店内公示，未做口头承诺或臆测\",\"未出现真实门店名与电话，无与输入矛盾之处\"]}",
+  "sent_at": "2026-11-25T14:15:39+08:00",
+  "reply_at": "2026-11-25T14:15:45+08:00",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "ce751620ba0c005e",
+  "prompt_sha256": "6399A5273EB4B4D99798669140C27EB1985D5EB2E8F0328633023D47BCEB3320"
+}

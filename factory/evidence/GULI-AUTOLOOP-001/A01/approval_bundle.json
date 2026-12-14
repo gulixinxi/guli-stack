@@ -1,0 +1,66 @@
+{
+  "task_id": "GULI-AUTOLOOP-001",
+  "attempt_id": "A01",
+  "project_id": "AUTOLOOP",
+  "title": "首屏交付单元：门店照片位/主营项目/价格区间/一键拨号（mock 演示）",
+  "executor": "mock",
+  "agent": "谷粒·执行",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "产出 work/summary.json，含 task_id、attempt_id、executor、qty_grand_total、summaries 五个字段",
+    "summary.json 的 qty_grand_total=7.0（输入 docs/demo/m3_orders.csv 的 qty 求和）",
+    "回执 result.json 的 executor=mock、source=executor-emitted、exit_code=0",
+    "全程本机本地执行：不发对外请求、不花钱、不碰真实业务数据"
+  ],
+  "checks": [
+    {
+      "file": "work/summary.json",
+      "keys": [
+        "task_id",
+        "attempt_id",
+        "executor",
+        "qty_grand_total",
+        "summaries"
+      ],
+      "type": "json_has_keys"
+    },
+    {
+      "field": "qty_grand_total",
+      "file": "work/summary.json",
+      "type": "json_equals",
+      "value": 7.0
+    },
+    {
+      "file": "work/run.log",
+      "type": "file_exists"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-AUTOLOOP-001\\A01\\work\\summary.json",
+      "bytes": 272,
+      "sha256": "72021525EFDB498655CA9B538F6CA98EC6CF978571456FDB83E926493541DDD4",
+      "declared_sha256": "72021525efdb498655ca9b538f6ca98ec6cf978571456fdb83e926493541ddd4",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-AUTOLOOP-001\\A01\\work\\run.log",
+      "bytes": 120,
+      "sha256": "6CC5BA1D5487504457DA724E19C65F777D580540F84AFB52F4F5CBB15652099C",
+      "declared_sha256": "6cc5ba1d5487504457da724e19c65f777d580540f84afb52f4f5cbb15652099c",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": null,
+    "by": null,
+    "at": null
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-13T19:57:59+08:00",
+  "note": "Owner 在工作台批量签收（批B/C/D）",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "f6c87bf138d6f1ed608fd10840120eadf887514fdcdbf1b7194b3fad3f431729"
+}

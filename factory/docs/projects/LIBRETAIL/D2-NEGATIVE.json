@@ -1,0 +1,17 @@
+{
+  "status": "D2_NEGATIVE_PASS",
+  "checks": [
+    "invalid_order_type_rejected",
+    "rejected_receipt_stays_draft",
+    "rejected_creates_no_batch",
+    "rejected_does_not_change_stock",
+    "same_isbn_orders_bind_own_batches",
+    "same_isbn_orders_have_distinct_batch_no"
+  ],
+  "invalidOrderTypeMessage": "采购单类型非法：UNKNOWN",
+  "orderA": "D2-N-A-1795740328791",
+  "orderB": "D2-N-B-1795740328791",
+  "batchA": "B-D2-N-A-1795740328791",
+  "batchB": "B-D2-N-B-1795740328791",
+  "stockDelta": 2
+}

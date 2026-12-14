@@ -1,0 +1,68 @@
+{
+  "task_id": "GULI-GASLI-016",
+  "attempt_id": "A01",
+  "project_id": "GULI-GASLI",
+  "title": "R3-⑤ 通用行业档案编辑：generic 客户档案编辑回填与 update 落库，extra 全量重建",
+  "executor": "doubao",
+  "agent": "谷粒·执行",
+  "prd_version": null,
+  "prd_hash": null,
+  "acceptance_criteria": [
+    "generic 既有客户出独立编辑表单，回填姓名/来源与字典扩展字段，update 落库；extra 走 replace 全量重建，清空已填字段不残留旧键；白名单外键丢弃；手机只读、等级/归属人/门店不动；权限与审计沿用建档口径。边界：不改表结构、不做多实体、不改手机加密hash与会员绑定、不接短信/企微ISV/订阅消息、不动团购交易/支付/退款/对账/分账/积分/卡券/优惠券/预约、不动信息线Fresns两线无互通、不新增分销佣金"
+  ],
+  "checks": [
+    {
+      "file": "work/result_from_executor.json",
+      "keys": [
+        "changed_files",
+        "generic_edit_form",
+        "extra_replace_rebuild",
+        "permission_audit",
+        "regression_ok",
+        "boundary_respected"
+      ],
+      "type": "json_has_keys"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-016\\A01\\out\\Web__CustomerController.php",
+      "bytes": 25002,
+      "sha256": "E5BB6AABFE36FCEEE828E568EABD6304050B68D9DF530A8464476CB96A1F81FD",
+      "declared_sha256": "e5bb6aabfe36fceee828e568eabd6304050b68d9df530a8464476cb96a1f81fd",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-016\\A01\\out\\customers__show.blade.php",
+      "bytes": 14666,
+      "sha256": "C62E47A1125CCD6CD49186B3746BC9F24513452B2B5BB82153005A7A3DFA3CCD",
+      "declared_sha256": "c62e47a1125ccd6cd49186b3746bc9f24513452b2b5bb82153005a7a3dfa3ccd",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-016\\A01\\out\\customers__generic-edit.blade.php",
+      "bytes": 3508,
+      "sha256": "0AF5465069E8240F2ABC2B3E615D7A507CD00A9600B473D680E3D0BE8C62C4BE",
+      "declared_sha256": "0af5465069e8240f2abc2b3e615d7a507cd00a9600b473d680e3d0be8c62c4be",
+      "agree": true
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GASLI-016\\A01\\out\\web.php",
+      "bytes": 14061,
+      "sha256": "2E8A775310148E7022B0ABEFB7F0EC4A136C890C97015D452648499ECD186A81",
+      "declared_sha256": "2e8a775310148e7022b0abefb7f0ec4a136c890c97015d452648499ecd186a81",
+      "agree": true
+    }
+  ],
+  "review": {
+    "verdict": "PASS",
+    "by": "内容复审01",
+    "at": "2026-12-14T00:44:06+08:00"
+  },
+  "verification": null,
+  "approved_by": "qingchun",
+  "approved_at": "2026-12-14T00:52:44+08:00",
+  "note": "Owner 同意签收 016，R3-⑤ generic 档案编辑收口",
+  "schema": "guli-approval-bundle/1",
+  "bundle_hash": "d6b6bebdedda07eab2e0aad0af51e6b18d2b4a32b772769766b8ba6254667aea"
+}

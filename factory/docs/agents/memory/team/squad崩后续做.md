@@ -1,0 +1,1 @@
+- [2026-12-02T02:54:19+08:00] squad 建单阶段崩掉后，已建的 task_id 不会释放：taskctl create 遇同 task_id 会报已存在不可复用，squad 也不能重跑；续做要用单条命令 assign → run → complete → verify 一单一单补齐。（主脑）

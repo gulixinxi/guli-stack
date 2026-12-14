@@ -1,0 +1,44 @@
+{
+  "payload": {
+    "done": true,
+    "working": false,
+    "messages": [
+      {
+        "kind": "bot",
+        "from": "谷粒 DeepSeek",
+        "text": "{\"verdict\":\"PASS\",\"reasons\":[\"交付物为单条 JSON，含 item_count=2.0、total_qty=7.0、total_amount=25.0、currency=\\\"CNY\\\"，字段齐全，无解释文字\",\"按 item 汇总可复算：apple 5×3.2=16.00，pear 2×4.5=9.00，qty 合计 7，金额合计 25.00，与交付逐项一致，无编造\",\"item_count=2 与输入两行数据一致，无遗漏或重复；item_count 以 2.0 表示不改变取值，且符合“保留两位小数”要求\",\"currency 严格等于 \\\"CNY\\\"\",\"result_from_executor.json 与 raw_reply.txt 的业务数值一致，task_id 为 GULI-MMX-002 与工单一致\"],\"checked\":[\"验收标准逐条比对（按 item 汇总数量与金额）\",\"输出为单条 JSON 且无解释\",\"四字段 item_count/total_qty/total_amount/currency 完整性\",\"currency 等于 CNY\",\"数值真实性内存复算（16.00 + 9.00 = 25.00，qty 7）\",\"与输入 m3_orders.csv 一致性\",\"result_from_executor.json 与 raw_reply.txt 一致性及 task_id 一致性\"]}",
+        "time": 1795581276485
+      }
+    ],
+    "after": 1795581276485
+  },
+  "raw": {
+    "http_status": 200,
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 284944990,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"done\":true,\"working\":false,\"messages\":[{\"kind\":\"bot\",\"from\":\"谷粒 DeepSeek\",\"text\":\"{\\\"verdict\\\":\\\"PASS\\\",\\\"reasons\\\":[\\\"交付物为单条 JSON，含 item_count=2.0、total_qty=7.0、total_amount=25.0、currency=\\\\\\\"CNY\\\\\\\"，字段齐全，无解释文字\\\",\\\"按 item 汇总可复算：apple 5×3.2=16.00，pear 2×4.5=9.00，qty 合计 7，金额合计 25.00，与交付逐项一致，无编造\\\",\\\"item_count=2 与输入两行数据一致，无遗漏或重复；item_count 以 2.0 表示不改变取值，且符合“保留两位小数”要求\\\",\\\"currency 严格等于 \\\\\\\"CNY\\\\\\\"\\\",\\\"result_from_executor.json 与 raw_reply.txt 的业务数值一致，task_id 为 GULI-MMX-002 与工单一致\\\"],\\\"checked\\\":[\\\"验收标准逐条比对（按 item 汇总数量与金额）\\\",\\\"输出为单条 JSON 且无解释\\\",\\\"四字段 item_count/total_qty/total_amount/currency 完整性\\\",\\\"currency 等于 CNY\\\",\\\"数值真实性内存复算（16.00 + 9.00 = 25.00，qty 7）\\\",\\\"与输入 m3_orders.csv 一致性\\\",\\\"result_from_executor.json 与 raw_reply.txt 一致性及 task_id 一致性\\\"]}\",\"time\":1795581276485}],\"after\":1795581276485}"
+          }
+        ],
+        "structuredContent": {
+          "done": true,
+          "working": false,
+          "messages": [
+            {
+              "kind": "bot",
+              "from": "谷粒 DeepSeek",
+              "text": "{\"verdict\":\"PASS\",\"reasons\":[\"交付物为单条 JSON，含 item_count=2.0、total_qty=7.0、total_amount=25.0、currency=\\\"CNY\\\"，字段齐全，无解释文字\",\"按 item 汇总可复算：apple 5×3.2=16.00，pear 2×4.5=9.00，qty 合计 7，金额合计 25.00，与交付逐项一致，无编造\",\"item_count=2 与输入两行数据一致，无遗漏或重复；item_count 以 2.0 表示不改变取值，且符合“保留两位小数”要求\",\"currency 严格等于 \\\"CNY\\\"\",\"result_from_executor.json 与 raw_reply.txt 的业务数值一致，task_id 为 GULI-MMX-002 与工单一致\"],\"checked\":[\"验收标准逐条比对（按 item 汇总数量与金额）\",\"输出为单条 JSON 且无解释\",\"四字段 item_count/total_qty/total_amount/currency 完整性\",\"currency 等于 CNY\",\"数值真实性内存复算（16.00 + 9.00 = 25.00，qty 7）\",\"与输入 m3_orders.csv 一致性\",\"result_from_executor.json 与 raw_reply.txt 一致性及 task_id 一致性\"]}",
+              "time": 1795581276485
+            }
+          ],
+          "after": 1795581276485
+        }
+      }
+    },
+    "text": "{\"done\":true,\"working\":false,\"messages\":[{\"kind\":\"bot\",\"from\":\"谷粒 DeepSeek\",\"text\":\"{\\\"verdict\\\":\\\"PASS\\\",\\\"reasons\\\":[\\\"交付物为单条 JSON，含 item_count=2.0、total_qty=7.0、total_amount=25.0、currency=\\\\\\\"CNY\\\\\\\"，字段齐全，无解释文字\\\",\\\"按 item 汇总可复算：apple 5×3.2=16.00，pear 2×4.5=9.00，qty 合计 7，金额合计 25.00，与交付逐项一致，无编造\\\",\\\"item_count=2 与输入两行数据一致，无遗漏或重复；item_count 以 2.0 表示不改变取值，且符合“保留两位小数”要求\\\",\\\"currency 严格等于 \\\\\\\"CNY\\\\\\\"\\\",\\\"result_from_executor.json 与 raw_reply.txt 的业务数值一致，task_id 为 GULI-MMX-002 与工单一致\\\"],\\\"checked\\\":[\\\"验收标准逐条比对（按 item 汇总数量与金额）\\\",\\\"输出为单条 JSON 且无解释\\\",\\\"四字段 item_count/total_qty/total_amount/currency 完整性\\\",\\\"currency 等于 CNY\\\",\\\"数值真实性内存复算（16.00 + 9.00 = 25.00，qty 7）\\\",\\\"与输入 m3_orders.csv 一致性\\\",\\\"result_from_executor.json 与 raw_reply.txt 一致性及 task_id 一致性\\\"]}\",\"time\":1795581276485}],\"after\":1795581276485}"
+  }
+}

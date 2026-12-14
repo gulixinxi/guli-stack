@@ -1,0 +1,53 @@
+{
+  "task_id": "GULI-GEO-002",
+  "attempt_id": "A02",
+  "reviewer": "GPT",
+  "reviewer_model": "gpt-6.1-terra",
+  "verdict": "REJECT",
+  "reasons": [
+    "index.html 第 6 行 meta description 仍写主体“提供生成式引擎可见性监测、官网与内容建设、运营复盘与巡检服务”，与第 742、769 行“三项待上线，当前不对外承接”直接矛盾；上轮已指出的当前服务事实缺出处问题尚未清除。",
+    "第 669、895 行进一步断言“当前没有对外承接的服务”；所给 PRD 是 GEO 项目目标和交付计划，不足以证明该主体当前所有对外业务的状态，缺事实应标“待补”。"
+  ],
+  "checked": [
+    "2026-12-13 18:22:54 +08:00，Get-FileHash：A02/out/index.html 28093 bytes、949 行、B13C55A3EED2F7C6AE1913DEE1758AA446912764A8486CD5695B8F9EEC9D0993；robots.txt 66 bytes、4 行、ED3EFE290CCCEC138AF6814C73D75C9A773FAE5AD168DD08D24B53420D6836D2；sitemap.xml 164 bytes、6 行、3D7BB3F3D2E7FB9B44044271F719D7C44EEAC8C726CB459C3C2D70043B47D01D；llms.txt 1909 bytes、40 行、5E3DD3307B02303AFBB79FF8274EFCE81EDA6A9379F4248F6034736D65951F00；均与派单和对应 sites/guliinfo 文件一致。",
+    "独立解析：3 个服务卡、8 个 FAQ；Organization 和 FAQPage 两段 JSON-LD 可解析，FAQPage 含 8 问；标题及正文含 guliinfo.com，sitemap.xml 可解析。",
+    "与 A01 差异：正文及 JSON-LD 已将三项服务和报告能力改为建设中或建成后；但 meta description 保留了原来的当前服务断言，故按同一事实来源判据仍为 REJECT。",
+    "NOT_RUN：是否曾部署、解析域名或修改服务器；现有账本与变更记录不足以独立证明未发生。"
+  ],
+  "raw_reply": "{\"verdict\":\"REJECT\",\"reasons\":[\"index.html 第 6 行 meta description 仍写主体“提供生成式引擎可见性监测、官网与内容建设、运营复盘与巡检服务”，与第 742、769 行“三项待上线，当前不对外承接”直接矛盾；上轮已指出的当前服务事实缺出处问题尚未清除。\",\"第 669、895 行进一步断言“当前没有对外承接的服务”；所给 PRD 是 GEO 项目目标和交付计划，不足以证明该主体当前所有对外业务的状态，缺事实应标“待补”。\"],\"checked\":[\"2026-12-13 18:22:54 +08:00，Get-FileHash：A02/out/index.html 28093 bytes、949 行、B13C55A3EED2F7C6AE1913DEE1758AA446912764A8486CD5695B8F9EEC9D0993；robots.txt 66 bytes、4 行、ED3EFE290CCCEC138AF6814C73D75C9A773FAE5AD168DD08D24B53420D6836D2；sitemap.xml 164 bytes、6 行、3D7BB3F3D2E7FB9B44044271F719D7C44EEAC8C726CB459C3C2D70043B47D01D；llms.txt 1909 bytes、40 行、5E3DD3307B02303AFBB79FF8274EFCE81EDA6A9379F4248F6034736D65951F00；均与派单和对应 sites/guliinfo 文件一致。\",\"独立解析：3 个服务卡、8 个 FAQ；Organization 和 FAQPage 两段 JSON-LD 可解析，FAQPage 含 8 问；标题及正文含 guliinfo.com，sitemap.xml 可解析。\",\"与 A01 差异：正文及 JSON-LD 已将三项服务和报告能力改为建设中或建成后；但 meta description 保留了原来的当前服务断言，故按同一事实来源判据仍为 REJECT。\",\"NOT_RUN：是否曾部署、解析域名或修改服务器；现有账本与变更记录不足以独立证明未发生。\"]}",
+  "sent_at": "2026-12-13T18:22:45+08:00",
+  "reply_at": "2026-12-13T18:23:34+08:00",
+  "endpoint": "http://127.0.0.1:8797/mcp",
+  "token_fp": "20eeb77e903bc052",
+  "prompt_sha256": "10331CCCAB6FAE9AD7E3018222A80B8F32C5EAD9652C81E6AA84E3D1D7DBDAD7",
+  "reviewed_files": [
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-002\\A02\\out\\index.html",
+      "name": "index.html",
+      "bytes": 28093,
+      "sha256": "B13C55A3EED2F7C6AE1913DEE1758AA446912764A8486CD5695B8F9EEC9D0993",
+      "mtime": "2026-12-13T18:18:59+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-002\\A02\\out\\robots.txt",
+      "name": "robots.txt",
+      "bytes": 66,
+      "sha256": "ED3EFE290CCCEC138AF6814C73D75C9A773FAE5AD168DD08D24B53420D6836D2",
+      "mtime": "2026-12-13T18:18:59+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-002\\A02\\out\\sitemap.xml",
+      "name": "sitemap.xml",
+      "bytes": 164,
+      "sha256": "3D7BB3F3D2E7FB9B44044271F719D7C44EEAC8C726CB459C3C2D70043B47D01D",
+      "mtime": "2026-12-13T18:18:59+08:00"
+    },
+    {
+      "path": "D:\\guli\\projects\\guli-factory\\evidence\\GULI-GEO-002\\A02\\out\\llms.txt",
+      "name": "llms.txt",
+      "bytes": 1909,
+      "sha256": "5E3DD3307B02303AFBB79FF8274EFCE81EDA6A9379F4248F6034736D65951F00",
+      "mtime": "2026-12-13T18:18:59+08:00"
+    }
+  ]
+}
